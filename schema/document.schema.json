@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cobalt.local/schema/document.schema.json",
+  "title": "Page Builder Document",
+  "description": "One page or template built in the builder. Spec v1, sections 2-9. Cross-node invariants (section 10) are enforced by DocumentValidator, not by this schema.",
+  "type": "object",
+  "required": ["schemaVersion", "rootId", "breakpoints", "nodes"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "rootId": { "$ref": "#/$defs/nodeId" },
+    "breakpoints": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/breakpoint" },
+      "prefixItems": [
+        {
+          "properties": {
+            "id": { "const": "desktop" },
+            "maxWidth": { "type": "null" }
+          }
+        }
+      ]
+    },
+    "nodes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/nodeId" },
+      "additionalProperties": { "$ref": "#/$defs/node" }
+    }
+  },
+  "$defs": {
+    "nodeId": {
+      "type": "string",
+      "pattern": "^(root|n_[a-z0-9]{6,10})$"
+    },
+    "breakpointId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "breakpoint": {
+      "type": "object",
+      "required": ["id", "label", "width", "maxWidth"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/breakpointId" },
+        "label": { "type": "string" },
+        "width": { "type": "integer", "minimum": 1 },
+        "maxWidth": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "plainValue": {
+      "description": "Plain values only: strings, numbers, booleans, null, and arrays or objects of those.",
+      "anyOf": [
+        { "type": ["string", "number", "boolean", "null"] },
+        { "type": "array", "items": { "$ref": "#/$defs/plainValue" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/plainValue" } }
+      ]
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "type", "parent", "children", "props", "styles", "bindings", "flags"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/nodeId" },
+        "type": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+        "name": { "type": "string" },
+        "parent": { "anyOf": [{ "$ref": "#/$defs/nodeId" }, { "type": "null" }] },
+        "children": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/nodeId" }
+        },
+        "props": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/plainValue" }
+        },
+        "layout": { "$ref": "#/$defs/layout" },
+        "frame": { "$ref": "#/$defs/frame" },
+        "styles": { "$ref": "#/$defs/styles" },
+        "bindings": { "$ref": "#/$defs/bindings" },
+        "flags": {
+          "type": "object",
+          "required": ["hidden", "locked"],
+          "additionalProperties": false,
+          "properties": {
+            "hidden": { "type": "boolean" },
+            "locked": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "layoutValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["freeform", "flex", "grid", "flow"] },
+        "direction": { "enum": ["row", "column", "row-reverse", "column-reverse"] },
+        "gap": { "type": "string" },
+        "align": { "enum": ["start", "center", "end", "stretch", "baseline"] },
+        "justify": { "enum": ["start", "center", "end", "between", "around", "evenly"] },
+        "wrap": { "type": "boolean" },
+        "columns": { "type": "string" },
+        "rows": { "type": "string" },
+        "columnGap": { "type": "string" },
+        "rowGap": { "type": "string" }
+      }
+    },
+    "layout": {
+      "description": "base holds desktop values; each breakpoint id key holds only its overrides.",
+      "type": "object",
+      "properties": {
+        "base": { "$ref": "#/$defs/layoutValues" }
+      },
+      "propertyNames": { "$ref": "#/$defs/breakpointId" },
+      "additionalProperties": { "$ref": "#/$defs/layoutValues" }
+    },
+    "frameSize": {
+      "anyOf": [{ "type": "number", "minimum": 0 }, { "enum": ["auto", "fill"] }]
+    },
+    "frameValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "$ref": "#/$defs/frameSize" },
+        "h": { "$ref": "#/$defs/frameSize" },
+        "rotate": { "type": "number" },
+        "z": { "type": "integer" }
+      }
+    },
+    "frame": {
+      "description": "Position inside a freeform parent. Values are stored unscaled.",
+      "type": "object",
+      "properties": {
+        "base": { "$ref": "#/$defs/frameValues" }
+      },
+      "propertyNames": { "$ref": "#/$defs/breakpointId" },
+      "additionalProperties": { "$ref": "#/$defs/frameValues" }
+    },
+    "styleValues": {
+      "description": "camelCase CSS property names mapped to CSS strings. The allowlist lives in style-properties.json.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-zA-Z]*$" },
+      "additionalProperties": {
+        "type": "string",
+        "not": { "pattern": "[;{}<]|expression\\(" }
+      }
+    },
+    "responsiveStyles": {
+      "type": "object",
+      "properties": {
+        "base": { "$ref": "#/$defs/styleValues" }
+      },
+      "propertyNames": { "$ref": "#/$defs/breakpointId" },
+      "additionalProperties": { "$ref": "#/$defs/styleValues" }
+    },
+    "styles": {
+      "type": "object",
+      "properties": {
+        "base": { "$ref": "#/$defs/styleValues" },
+        "states": {
+          "type": "object",
+          "propertyNames": { "enum": ["hover", "focus", "active"] },
+          "additionalProperties": { "$ref": "#/$defs/responsiveStyles" }
+        }
+      },
+      "propertyNames": { "$ref": "#/$defs/breakpointId" },
+      "additionalProperties": { "$ref": "#/$defs/styleValues" }
+    },
+    "binding": {
+      "type": "object",
+      "required": ["source", "key", "context"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "description": "Built-in sources are post, meta, acf, term, user, option and woo. Further sources are registered via a filter.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "key": { "type": "string", "minLength": 1 },
+        "context": { "type": "string", "pattern": "^(current|post:[0-9]+)$" },
+        "fallback": { "type": ["string", "number", "boolean", "null"] },
+        "format": { "type": ["string", "null"] }
+      }
+    },
+    "bindings": {
+      "description": "Keyed by the bound prop name.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/binding" }
+    }
+  }
+}

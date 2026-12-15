@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "rootId": "root",
+  "breakpoints": [
+    {
+      "id": "desktop",
+      "label": "Desktop",
+      "width": 1440,
+      "maxWidth": null
+    },
+    {
+      "id": "tablet",
+      "label": "Tablet",
+      "width": 834,
+      "maxWidth": 1024
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "width": 390,
+      "maxWidth": 767
+    }
+  ],
+  "nodes": {
+    "root": {
+      "id": "root",
+      "type": "root",
+      "parent": null,
+      "children": [
+        "n_hero01"
+      ],
+      "props": {},
+      "layout": {
+        "base": {
+          "mode": "flow"
+        }
+      },
+      "styles": {},
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
+    },
+    "n_hero01": {
+      "id": "n_hero01",
+      "type": "box",
+      "name": "Hero",
+      "parent": "root",
+      "children": [
+        "n_title1"
+      ],
+      "props": {
+        "tag": "section"
+      },
+      "layout": {
+        "base": {
+          "mode": "freeform"
+        },
+        "mobile": {
+          "mode": "flex",
+          "direction": "column",
+          "gap": "16px"
+        }
+      },
+      "styles": {
+        "base": {
+          "minHeight": "640px",
+          "backgroundColor": "var(--pb-color-surface)"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
+    },
+    "n_title1": {
+      "id": "n_title1",
+      "type": "text",
+      "name": "Title",
+      "parent": "n_hero01",
+      "children": [],
+      "props": {
+        "tag": "h1",
+        "content": "Welcome"
+      },
+      "frame": {
+        "base": {
+          "x": 120,
+          "y": 160,
+          "w": 640,
+          "h": "auto",
+          "rotate": 0,
+          "z": 1
+        }
+      },
+      "styles": {
+        "base": {
+          "fontSize": "64px",
+          "lineHeight": "1.1"
+        },
+        "mobile": {
+          "fontSize": "36px"
+        }
+      },
+      "bindings": {
+        "content": {
+          "source": "post",
+          "key": "post_title",
+          "context": "current",
+          "fallback": "Welcome",
+          "format": null
+        }
+      },
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
+    },
+    "n_orphan1": {
+      "id": "n_orphan1",
+      "type": "box",
+      "parent": null,
+      "children": [],
+      "props": {},
+      "styles": {},
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
+    }
+  }
+}

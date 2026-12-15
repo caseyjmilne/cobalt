@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite build --watch",
-    "build": "vite build"
+    "prebuild": "node scripts/export-style-properties.mjs",
+    "build": "vite build",
+    "export:styles": "node scripts/export-style-properties.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

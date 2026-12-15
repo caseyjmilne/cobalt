@@ -19,6 +19,18 @@ define( 'COBALT_VERSION', '0.1.0' );
 define( 'COBALT_PATH', plugin_dir_path( __FILE__ ) );
 define( 'COBALT_URL', plugin_dir_url( __FILE__ ) );
 
-require_once COBALT_PATH . 'includes/AdminPage.php';
+spl_autoload_register(
+	function ( $class ) {
+		$prefix = __NAMESPACE__ . '\\';
+		if ( 0 !== strpos( $class, $prefix ) ) {
+			return;
+		}
+
+		$file = COBALT_PATH . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+		if ( file_exists( $file ) ) {
+			require $file;
+		}
+	}
+);
 
 ( new AdminPage() )->register();

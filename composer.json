@@ -1,0 +1,25 @@
+{
+  "name": "caseyjmilne/cobalt",
+  "description": "Cobalt page builder plugin.",
+  "type": "wordpress-plugin",
+  "license": "proprietary",
+  "require": {
+    "php": ">=7.4"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "Cobalt\\": "includes/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Cobalt\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit"
+  }
+}
