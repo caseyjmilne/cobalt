@@ -12,13 +12,13 @@ Editor UI, rendering, drag-and-drop, the element registry implementation and CSS
 
 | Item | Location |
 |---|---|
-| Document JSON | Post meta `_pb_document` (string, JSON-encoded) |
+| Document JSON | Post meta `_cobalt_document` (string, JSON-encoded) |
 | Schema version | Inside the JSON (`schemaVersion`) |
-| Compiled cache | Post meta `_pb_compiled` (written on save, never edited directly) |
+| Compiled cache | Post meta `_cobalt_compiled` (written on save, never edited directly) |
 
 - Encode with `wp_json_encode()` and store with `wp_slash()` so backslashes survive `update_post_meta`.
 - Decode with `json_decode($raw, true)`. Treat invalid JSON as an empty document and log the error.
-- Never store compiled HTML or CSS inside `_pb_document`.
+- Never store compiled HTML or CSS inside `_cobalt_document`.
 
 ## 2. Top-level shape
 
