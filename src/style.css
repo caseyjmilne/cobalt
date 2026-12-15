@@ -203,19 +203,47 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   background: rgba(34, 197, 94, 0.06);
 }
 
+/* Landing strip: a band centred on the gap where the node will land, constant size on screen. */
 .cobalt-drop-line {
+  --cobalt-strip: calc(14px / var(--cobalt-scale, 1));
+  --cobalt-strip-line: calc(2px / var(--cobalt-scale, 1));
   position: absolute;
+  box-sizing: border-box;
   pointer-events: none;
+  border-radius: calc(4px / var(--cobalt-scale, 1));
+  background: rgba(34, 197, 94, 0.22);
+  outline: calc(1px / var(--cobalt-scale, 1)) solid rgba(34, 197, 94, 0.6);
+}
+
+.cobalt-drop-line::after {
+  content: "";
+  position: absolute;
   background: #22c55e;
 }
 
 .cobalt-drop-line--vertical {
-  height: calc(3px / var(--cobalt-scale, 1));
+  height: var(--cobalt-strip);
+  transform: translateY(-50%);
+}
+
+.cobalt-drop-line--vertical::after {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--cobalt-strip-line);
   transform: translateY(-50%);
 }
 
 .cobalt-drop-line--horizontal {
-  width: calc(3px / var(--cobalt-scale, 1));
+  width: var(--cobalt-strip);
+  transform: translateX(-50%);
+}
+
+.cobalt-drop-line--horizontal::after {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--cobalt-strip-line);
   transform: translateX(-50%);
 }
 
