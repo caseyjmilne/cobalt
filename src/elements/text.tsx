@@ -9,6 +9,7 @@ type TextProps = { tag: string; content: string };
 export const textElement: ElementDefinition<TextProps> = {
   type: 'text',
   label: 'Text',
+  icon: 'text',
   defaultProps: { tag: 'p', content: 'Text' },
   allowedChildren: [],
   render: ({ props, attributes }) =>

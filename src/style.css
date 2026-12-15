@@ -235,3 +235,159 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   pointer-events: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
+
+/* Left sidebar: elements on top, layers fill the rest. */
+.cobalt-left {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Layers panel */
+.cobalt-layers {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid #26262a;
+}
+
+.cobalt-layers .cobalt-panel__title {
+  padding: 0 14px;
+}
+
+.cobalt-layers__list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.cobalt-layer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  padding-right: 6px;
+  font-size: 12px;
+  color: #d4d4d8;
+  cursor: default;
+  user-select: none;
+}
+
+.cobalt-layer--hovered {
+  background: #1f1f23;
+  box-shadow: inset 0 0 0 1px #3b82f6;
+}
+
+.cobalt-layer--selected {
+  background: #1e3a8a;
+  color: #fff;
+}
+
+.cobalt-layer--hidden .cobalt-layer__type,
+.cobalt-layer--hidden .cobalt-layer__name {
+  opacity: 0.45;
+}
+
+.cobalt-layer--root .cobalt-layer__name {
+  font-weight: 600;
+}
+
+.cobalt-layer__chevron,
+.cobalt-layer__chevron-space {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.cobalt-layer__chevron,
+.cobalt-layer__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cobalt-layer__chevron .cobalt-icon {
+  width: 10px;
+  height: 10px;
+  transition: transform 0.1s;
+}
+
+.cobalt-layer__chevron--open .cobalt-icon {
+  transform: rotate(90deg);
+}
+
+.cobalt-layer__type {
+  display: inline-flex;
+  flex: none;
+  color: #a1a1aa;
+}
+
+.cobalt-layer--selected .cobalt-layer__type {
+  color: inherit;
+}
+
+.cobalt-layer__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cobalt-layer__rename {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid #3b82f6;
+  border-radius: 3px;
+  background: #0b0b0c;
+  color: #fff;
+  font: inherit;
+  outline: none;
+}
+
+.cobalt-layer__badge {
+  display: inline-flex;
+  flex: none;
+  color: #a78bfa;
+}
+
+.cobalt-layer__actions {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.cobalt-layer__action {
+  width: 20px;
+  height: 20px;
+  visibility: hidden;
+  color: #a1a1aa;
+}
+
+.cobalt-layer__action:hover {
+  background: #2e2e33;
+  color: #fff;
+}
+
+/* Shown on row hover, and always when on (hidden or locked). */
+.cobalt-layer:hover .cobalt-layer__action,
+.cobalt-layer__action--on {
+  visibility: visible;
+}
+
+.cobalt-layer__action--on {
+  color: #e4e4e7;
+}

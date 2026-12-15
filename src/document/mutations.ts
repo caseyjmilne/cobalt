@@ -192,3 +192,25 @@ function insertAt(list: NodeId[], id: NodeId, index?: number): NodeId[] {
   const at = index === undefined ? list.length : Math.max(0, Math.min(index, list.length));
   return [...list.slice(0, at), id, ...list.slice(at)];
 }
+
+/** Sets a node's layer name. An empty or null name removes it, so the registry label is shown. */
+export function renameNode(document: Document, id: NodeId, name: string | null): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The root node cannot be renamed.');
+
+  const trimmed = name?.trim() ?? '';
+  const { name: _previous, ...rest } = node;
+  const renamed: Node = trimmed === '' ? rest : { ...rest, name: trimmed };
+
+  return { ...document, nodes: { ...document.nodes, [id]: renamed } };
+}
+
+/** Sets a node's hidden and/or locked flags. */
+export function setNodeFlags(document: Document, id: NodeId, flags: Partial<Node['flags']>): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The root node cannot be hidden or locked.');
+
+  return { ...document, nodes: { ...document.nodes, [id]: { ...node, flags: { ...node.flags, ...flags } } } };
+}

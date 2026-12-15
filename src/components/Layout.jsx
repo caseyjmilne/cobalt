@@ -1,5 +1,6 @@
 import Canvas from './Canvas';
 import ElementsPanel from '../panels/ElementsPanel';
+import LayersPanel from '../panels/layers/LayersPanel';
 
 export default function Layout() {
   return (
@@ -7,6 +8,7 @@ export default function Layout() {
       <header className="cobalt-panel cobalt-header" />
       <aside className="cobalt-panel cobalt-left">
         <ElementsPanel />
+        <LayersPanel />
       </aside>
       <main className="cobalt-main">
         <Canvas />

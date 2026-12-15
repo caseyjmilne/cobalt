@@ -5,6 +5,8 @@ import {
   moveNode,
   MutationError,
   removeNode,
+  renameNode,
+  setNodeFlags,
   updateFrame,
   type InsertNodeInput,
   type MoveNodeOptions,
@@ -22,6 +24,10 @@ interface DocumentState {
   removeNode: (id: NodeId) => boolean;
   /** Merges values into the node's frame. Returns false when not allowed. */
   updateFrame: (id: NodeId, values: Partial<FrameValues>, breakpoint?: 'base' | BreakpointId) => boolean;
+  /** Sets the layer name; empty or null clears it. Returns false when not allowed. */
+  renameNode: (id: NodeId, name: string | null) => boolean;
+  /** Sets hidden and/or locked. Returns false when not allowed. */
+  setNodeFlags: (id: NodeId, flags: Partial<Node['flags']>) => boolean;
 }
 
 export const useDocumentStore = create<DocumentState>()((set, get) => {
@@ -53,6 +59,9 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
     removeNode: (id) => apply((document) => ({ document: removeNode(document, id), result: true }), false),
     updateFrame: (id, values, breakpoint) =>
       apply((document) => ({ document: updateFrame(document, id, values, breakpoint), result: true }), false),
+    renameNode: (id, name) => apply((document) => ({ document: renameNode(document, id, name), result: true }), false),
+    setNodeFlags: (id, flags) =>
+      apply((document) => ({ document: setNodeFlags(document, id, flags), result: true }), false),
   };
 });
 

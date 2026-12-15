@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import minimal from '../../tests/fixtures/documents/minimal.json';
-import { insertNode, moveNode, MutationError, removeNode, updateFrame } from './mutations';
+import { insertNode, moveNode, MutationError, removeNode, renameNode, setNodeFlags, updateFrame } from './mutations';
 import { useDocumentStore } from './store';
 import type { Document } from './types';
 import { validateDocument } from './validate';
@@ -147,6 +147,36 @@ describe('updateFrame', () => {
     expect(() => updateFrame(fixture(), 'n_title1', { z: 1.5 })).toThrow(MutationError);
     expect(() => updateFrame(fixture(), 'n_title1', { x: 1 }, 'wide')).toThrow(MutationError);
     expect(() => updateFrame(fixture(), 'root', { x: 1 })).toThrow(MutationError);
+  });
+});
+
+describe('renameNode', () => {
+  it('sets a trimmed name', () => {
+    const document = renameNode(fixture(), 'n_title1', '  Headline ');
+    expectValid(document);
+    expect(document.nodes.n_title1.name).toBe('Headline');
+  });
+
+  it('clears the name for empty input', () => {
+    expect('name' in renameNode(fixture(), 'n_title1', '   ').nodes.n_title1).toBe(false);
+    expect('name' in renameNode(fixture(), 'n_title1', null).nodes.n_title1).toBe(false);
+  });
+
+  it('rejects the root', () => {
+    expect(() => renameNode(fixture(), 'root', 'Home')).toThrow(MutationError);
+  });
+});
+
+describe('setNodeFlags', () => {
+  it('sets hidden and locked', () => {
+    const document = setNodeFlags(fixture(), 'n_title1', { hidden: true });
+    expectValid(document);
+    expect(document.nodes.n_title1.flags).toEqual({ hidden: true, locked: false });
+  });
+
+  it('rejects hiding or locking the root', () => {
+    expect(() => setNodeFlags(fixture(), 'root', { hidden: true })).toThrow(MutationError);
+    expect(() => setNodeFlags(fixture(), 'root', { locked: true })).toThrow(MutationError);
   });
 });
 

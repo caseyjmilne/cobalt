@@ -18,6 +18,8 @@ export interface ElementRenderProps<P extends Props = Props> {
 export interface ElementDefinition<P extends Props = Props> {
   type: string;
   label: string;
+  /** Icon name shown in the layers panel. */
+  icon: 'page' | 'box' | 'text';
   defaultProps: P;
   /** Styles a newly inserted node starts with. */
   defaultStyles?: Styles;
