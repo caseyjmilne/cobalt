@@ -1,10 +1,14 @@
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
-import { breakpoints } from '../breakpoints.js';
+import { useDocumentStore } from '../document/store';
+import DocumentRenderer from '../renderer/DocumentRenderer';
 import Frame from './Frame.jsx';
 import Controls from './Controls.jsx';
-import Page from './Page.jsx';
 
 export default function Canvas() {
+  // Desktop only for now: the base breakpoint is always first.
+  const desktop = useDocumentStore((state) => state.document.breakpoints[0]);
+  const frames = [desktop];
+
   return (
     <div className="cobalt-canvas">
       <TransformWrapper
@@ -20,13 +24,13 @@ export default function Canvas() {
           wrapperStyle={{ width: '100%', height: '100%' }}
           contentClass="cobalt-canvas__content"
         >
-          {breakpoints.map((bp) => (
+          {frames.map((bp) => (
             <Frame key={bp.id} breakpoint={bp}>
-              <Page breakpoint={bp} />
+              <DocumentRenderer />
             </Frame>
           ))}
         </TransformComponent>
-        <Controls />
+        <Controls frames={frames} />
       </TransformWrapper>
     </div>
   );

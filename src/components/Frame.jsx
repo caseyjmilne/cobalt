@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 
 const SRC_DOC = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>';
 
+// Artboard height until frames size themselves to their content.
+const FRAME_HEIGHT = 900;
+
 export default function Frame({ breakpoint, children }) {
   const [body, setBody] = useState(null);
 
@@ -15,7 +18,7 @@ export default function Frame({ breakpoint, children }) {
         title={breakpoint.label}
         srcDoc={SRC_DOC}
         width={breakpoint.width}
-        height={breakpoint.height}
+        height={FRAME_HEIGHT}
         onLoad={(e) => setBody(e.currentTarget.contentDocument.body)}
       />
       {body && createPortal(children, body)}
