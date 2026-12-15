@@ -24,11 +24,25 @@ export function useNodeRects(frameDocument: Document | null, breakpointId: Break
       const rects: NodeRects = {};
       for (const element of frameDocument.querySelectorAll<HTMLElement>('[data-pb-id]')) {
         const box = element.getBoundingClientRect();
+        const style = view.getComputedStyle(element);
+        const left = parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+        const top = parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+        const right = parseFloat(style.borderRightWidth) + parseFloat(style.paddingRight);
+        const bottom = parseFloat(style.borderBottomWidth) + parseFloat(style.paddingBottom);
+        const x = box.left + view.scrollX;
+        const y = box.top + view.scrollY;
+
         rects[element.dataset.pbId!] = {
-          x: box.left + view.scrollX,
-          y: box.top + view.scrollY,
+          x,
+          y,
           width: box.width,
           height: box.height,
+          content: {
+            x: x + left,
+            y: y + top,
+            width: Math.max(0, box.width - left - right),
+            height: Math.max(0, box.height - top - bottom),
+          },
         };
       }
       setRects(breakpointId, rects);

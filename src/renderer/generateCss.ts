@@ -98,10 +98,17 @@ function frameDeclarations(node: Node, document: Document, override?: Partial<Fr
     return [];
   }
 
-  const declarations = ['position: absolute', `left: ${px(frame.x)}`, `top: ${px(frame.y)}`];
+  // x/y are relative to the parent's content box (spec §6), but an absolutely positioned box is
+  // placed from the parent's padding edge, so add the parent's padding.
+  const padding = paddingOf(parent.styles.base);
+  const declarations = [
+    'position: absolute',
+    `left: ${offset(padding.left, frame.x)}`,
+    `top: ${offset(padding.top, frame.y)}`,
+  ];
 
-  const width = size(frame.w);
-  const height = size(frame.h);
+  const width = size(frame.w, padding.left, padding.right);
+  const height = size(frame.h, padding.top, padding.bottom);
   if (width) declarations.push(`width: ${width}`);
   if (height) declarations.push(`height: ${height}`);
 
@@ -123,8 +130,70 @@ function px(value: number | undefined): string {
   return `${Number.isFinite(value) ? value : 0}px`;
 }
 
-function size(value: FrameSize | undefined): string | null {
-  if (value === 'fill') return '100%';
+interface Padding {
+  top?: string;
+  right?: string;
+  bottom?: string;
+  left?: string;
+}
+
+/** The four padding sides from a node's styles: the `padding` shorthand, then any longhands. */
+export function paddingOf(styles: StyleValues | undefined): Padding {
+  const safe = (value: string | undefined) =>
+    typeof value === 'string' && value.trim() !== '' && !UNSAFE_VALUE.test(value) ? value.trim() : undefined;
+
+  const padding: Padding = {};
+  const shorthand = safe(styles?.padding);
+  if (shorthand) {
+    const parts = splitCssValue(shorthand);
+    if (parts.length >= 1 && parts.length <= 4) {
+      const [top, right = top, bottom = top, left = right] = parts;
+      Object.assign(padding, { top, right, bottom, left });
+    }
+  }
+
+  padding.top = safe(styles?.paddingTop) ?? padding.top;
+  padding.right = safe(styles?.paddingRight) ?? padding.right;
+  padding.bottom = safe(styles?.paddingBottom) ?? padding.bottom;
+  padding.left = safe(styles?.paddingLeft) ?? padding.left;
+
+  return padding;
+}
+
+/** Splits a CSS value on top-level whitespace, keeping calc(), var() etc. whole. */
+export function splitCssValue(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+
+  for (const char of value.trim()) {
+    if (char === '(') depth++;
+    if (char === ')') depth = Math.max(0, depth - 1);
+    if (/\s/.test(char) && depth === 0) {
+      if (current) parts.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  if (current) parts.push(current);
+
+  return parts;
+}
+
+function isZero(value: string | undefined): boolean {
+  return value === undefined || /^0(px|%|r?em|vw|vh)?$/.test(value);
+}
+
+function offset(padding: string | undefined, value: number | undefined): string {
+  return isZero(padding) ? px(value) : `calc(${padding} + ${px(value)})`;
+}
+
+function size(value: FrameSize | undefined, paddingStart?: string, paddingEnd?: string): string | null {
+  if (value === 'fill') {
+    const paddings = [paddingStart, paddingEnd].filter((padding) => !isZero(padding));
+    return paddings.length > 0 ? `calc(100% - ${paddings.join(' - ')})` : '100%';
+  }
   if (value === 'auto') return 'auto';
   if (typeof value === 'number' && Number.isFinite(value)) return `${value}px`;
   return null;

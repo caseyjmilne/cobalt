@@ -45,3 +45,44 @@ describe('generateCss', () => {
     expect(css).toContain('font-size: 20px');
   });
 });
+
+describe('generateCss frame offsets', () => {
+  const framed = (styles: Record<string, string>) => {
+    const document = fixture();
+    document.nodes.n_hero01.styles.base = styles;
+    return generateCss(document);
+  };
+
+  it('adds the parent padding from the shorthand to x and y', () => {
+    expect(framed({ padding: '48px 24px' })).toContain('left: calc(24px + 120px);\n  top: calc(48px + 160px);');
+  });
+
+  it('uses the four-value shorthand and keeps functions whole', () => {
+    expect(framed({ padding: 'var(--pb-space-4) 10px calc(1rem + 2px) 5%' })).toContain(
+      'left: calc(5% + 120px);\n  top: calc(var(--pb-space-4) + 160px);',
+    );
+  });
+
+  it('lets longhands override the shorthand', () => {
+    expect(framed({ padding: '48px', paddingLeft: '8px' })).toContain('left: calc(8px + 120px);\n  top: calc(48px + 160px);');
+  });
+
+  it('leaves positions unchanged without padding or with zero padding', () => {
+    expect(framed({ padding: '0' })).toContain('left: 120px;\n  top: 160px;');
+    expect(framed({})).toContain('left: 120px;\n  top: 160px;');
+  });
+
+  it('subtracts both paddings from fill sizes', () => {
+    const document = fixture();
+    document.nodes.n_hero01.styles.base = { padding: '10px 20px 30px 40px' };
+    document.nodes.n_title1.frame = { base: { x: 0, y: 0, w: 'fill', h: 'fill' } };
+
+    const css = generateCss(document);
+
+    expect(css).toContain('width: calc(100% - 40px - 20px);\n  height: calc(100% - 10px - 30px);');
+  });
+
+  it('ignores unsafe padding values', () => {
+    expect(framed({ padding: '10px; color: red' })).toContain('left: 120px;\n  top: 160px;');
+  });
+});

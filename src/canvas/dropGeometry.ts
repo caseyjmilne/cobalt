@@ -45,7 +45,10 @@ export function flowDrop(siblings: Rect[], container: Rect, point: Point, axis: 
   return { index, line: { axis, x, y: anchor.y, length: anchor.height } };
 }
 
-/** Frame position inside a freeform container for a pointer at `point`, holding the node at `grabOffset`. */
+/**
+ * Frame position inside a freeform container for a pointer at `point`, holding the node at `grabOffset`.
+ * `container` is the parent's content box, which frame x/y are relative to.
+ */
 export function freeformDrop(container: Rect, point: Point, grabOffset: Point = { x: 0, y: 0 }): Point {
   return {
     x: Math.round(point.x - container.x - grabOffset.x),

@@ -9,7 +9,12 @@ export interface Rect {
   height: number;
 }
 
-export type NodeRects = Record<NodeId, Rect>;
+/** A node's border box, plus its content box (inside border and padding). */
+export interface NodeRect extends Rect {
+  content: Rect;
+}
+
+export type NodeRects = Record<NodeId, NodeRect>;
 
 interface RectState {
   rects: Record<BreakpointId, NodeRects>;
@@ -21,6 +26,6 @@ export const useRectStore = create<RectState>()((set) => ({
   setRects: (breakpointId, rects) => set((state) => ({ rects: { ...state.rects, [breakpointId]: rects } })),
 }));
 
-export function getNodeRect(breakpointId: BreakpointId, id: NodeId): Rect | undefined {
+export function getNodeRect(breakpointId: BreakpointId, id: NodeId): NodeRect | undefined {
   return useRectStore.getState().rects[breakpointId]?.[id];
 }

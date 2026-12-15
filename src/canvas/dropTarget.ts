@@ -3,7 +3,7 @@ import type { BreakpointId, Document, Node, NodeId } from '../document/types';
 import type { DragSource } from '../editor/dragStore';
 import type { Point } from './coordinates';
 import { flowDrop, freeformDrop, type Axis, type DropLine } from './dropGeometry';
-import type { NodeRects, Rect } from './rectStore';
+import type { NodeRect, NodeRects, Rect } from './rectStore';
 
 export interface DropTarget {
   breakpointId: BreakpointId;
@@ -65,13 +65,14 @@ export function computeDropTarget(
 
   if (layoutModeOf(parent) === 'freeform') {
     const grabOffset = source.kind === 'move' ? source.grabOffset : undefined;
-    return { breakpointId, parentId, frame: freeformDrop(container, point, grabOffset), indicator: { container } };
+    // Frame x/y are relative to the parent's content box (spec §6).
+    return { breakpointId, parentId, frame: freeformDrop(container.content, point, grabOffset), indicator: { container } };
   }
 
   const siblings = parent.children
     .filter((id) => id !== draggedId)
     .map((id) => rects[id])
-    .filter((rect): rect is Rect => rect !== undefined);
+    .filter((rect): rect is NodeRect => rect !== undefined);
 
   const { index, line } = flowDrop(siblings, container, point, axisOf(parent));
   return { breakpointId, parentId, index, indicator: { container, line } };
