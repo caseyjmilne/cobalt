@@ -7,15 +7,20 @@
     "dev": "vite build --watch",
     "prebuild": "node scripts/export-style-properties.mjs",
     "build": "vite build",
-    "export:styles": "node scripts/export-style-properties.mjs"
+    "export:styles": "node scripts/export-style-properties.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-zoom-pan-pinch": "^4.4.0"
+    "react-zoom-pan-pinch": "^4.4.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^7.0.2",
     "vite": "^7.0.0"
   }
 }
