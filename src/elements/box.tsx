@@ -9,6 +9,8 @@ export const boxElement: ElementDefinition<BoxProps> = {
   type: 'box',
   label: 'Box',
   defaultProps: { tag: 'div' },
+  // An empty box needs a size to be seen, selected and dropped into.
+  defaultStyles: { base: { minHeight: '120px' } },
   allowedChildren: null,
   render: ({ props, attributes, children }) =>
     createElement(BOX_TAGS.includes(props.tag) ? props.tag : 'div', attributes, children),

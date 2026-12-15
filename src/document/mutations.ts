@@ -78,7 +78,7 @@ export function insertNode(document: Document, input: InsertNodeInput): { docume
     parent: input.parentId,
     children: [],
     props: { ...element.defaultProps, ...input.props },
-    styles: {},
+    styles: structuredClone(element.defaultStyles ?? {}),
     bindings: {},
     flags: { hidden: false, locked: false },
   };

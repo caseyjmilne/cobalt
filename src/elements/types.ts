@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { Node, Props } from '../document/types';
+import type { Node, Props, Styles } from '../document/types';
 
 export interface NodeAttributes {
   className: string;
@@ -19,6 +19,8 @@ export interface ElementDefinition<P extends Props = Props> {
   type: string;
   label: string;
   defaultProps: P;
+  /** Styles a newly inserted node starts with. */
+  defaultStyles?: Styles;
   /** Child types this element accepts: null for any type, an empty array for none. */
   allowedChildren: string[] | null;
   render: ComponentType<ElementRenderProps<P>>;

@@ -45,6 +45,7 @@ describe('insertNode', () => {
     expectValid(document);
     expect(document.nodes.root.children).toEqual([id, 'n_hero01']);
     expect(document.nodes[id].layout).toEqual({ base: { mode: 'flow' } });
+    expect(document.nodes[id].styles).toEqual({ base: { minHeight: '120px' } });
   });
 
   it('gives children of a freeform parent a frame', () => {
