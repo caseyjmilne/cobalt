@@ -1,14 +1,17 @@
+import { useMemo } from 'react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
+import { layoutArtboards } from '../canvas/artboardLayout';
 import { useDocumentStore } from '../document/store';
 import DocumentRenderer from '../renderer/DocumentRenderer';
 import DocumentStyles from '../renderer/DocumentStyles';
-import Frame from './Frame.jsx';
-import Controls from './Controls.jsx';
+import Artboard from './Artboard';
+import Controls from './Controls';
 
 export default function Canvas() {
+  const breakpoints = useDocumentStore((state) => state.document.breakpoints);
+
   // Desktop only for now: the base breakpoint is always first.
-  const desktop = useDocumentStore((state) => state.document.breakpoints[0]);
-  const frames = [desktop];
+  const layout = useMemo(() => layoutArtboards(breakpoints.slice(0, 1)), [breakpoints]);
 
   return (
     <div className="cobalt-canvas">
@@ -22,16 +25,18 @@ export default function Canvas() {
         wheel={{ step: 0.1 }}
       >
         <TransformComponent
+          infinite
           wrapperStyle={{ width: '100%', height: '100%' }}
           contentClass="cobalt-canvas__content"
+          contentStyle={{ width: layout.width, height: layout.height }}
         >
-          {frames.map((bp) => (
-            <Frame key={bp.id} breakpoint={bp} head={<DocumentStyles />}>
+          {layout.artboards.map((artboard) => (
+            <Artboard key={artboard.id} artboard={artboard} head={<DocumentStyles />}>
               <DocumentRenderer />
-            </Frame>
+            </Artboard>
           ))}
         </TransformComponent>
-        <Controls frames={frames} />
+        <Controls artboards={layout.artboards} />
       </TransformWrapper>
     </div>
   );

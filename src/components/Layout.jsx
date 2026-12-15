@@ -1,4 +1,4 @@
-import Canvas from './Canvas.jsx';
+import Canvas from './Canvas';
 
 export default function Layout() {
   return (
