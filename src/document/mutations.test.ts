@@ -212,3 +212,12 @@ describe('document store actions', () => {
     warn.mockRestore();
   });
 });
+
+describe('emptyDocument', () => {
+  it('is a valid blank page', async () => {
+    const { emptyDocument } = await import('./emptyDocument');
+    const document = emptyDocument();
+    expectValid(document);
+    expect(document.nodes.root.children).toEqual([]);
+  });
+});

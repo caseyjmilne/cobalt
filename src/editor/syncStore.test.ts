@@ -1,6 +1,7 @@
 import { renderHook } from '../test/renderHook';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import minimal from '../../tests/fixtures/documents/minimal.json';
+import { emptyDocument } from '../document/emptyDocument';
 import { useDocumentStore } from '../document/store';
 import type { Document } from '../document/types';
 import { useEditorStore } from './editorStore';
@@ -110,17 +111,17 @@ describe('dirty tracking and save', () => {
   });
 });
 
-describe('reset to fixture', () => {
-  it('loads minimal.json marked dirty without saving', async () => {
+describe('reset to blank', () => {
+  it('clears the page, marked dirty, without saving', async () => {
     const stored = fixture();
     stored.nodes.n_title1.name = 'From server';
     fetchMock.mockReturnValueOnce(respond(200, { document: stored }));
     await useSyncStore.getState().load();
     useEditorStore.getState().setSelected('n_title1');
 
-    useSyncStore.getState().resetToFixture();
+    useSyncStore.getState().resetToBlank();
 
-    expect(useDocumentStore.getState().document).toEqual(fixture());
+    expect(useDocumentStore.getState().document).toEqual(emptyDocument());
     expect(useDocumentStore.getState().isDirty).toBe(true);
     expect(useEditorStore.getState().selectedId).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -17,10 +17,10 @@ export default function SaveBar() {
         <button
           type="button"
           className="cobalt-savebar__button cobalt-savebar__button--ghost"
-          title="Dev only: load minimal.json (not saved until you save)"
-          onClick={() => useSyncStore.getState().resetToFixture()}
+          title="Dev only: clear the page (not saved until you save)"
+          onClick={() => useSyncStore.getState().resetToBlank()}
         >
-          Reset to fixture
+          Reset to blank
         </button>
       )}
 

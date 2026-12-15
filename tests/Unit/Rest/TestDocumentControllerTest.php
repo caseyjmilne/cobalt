@@ -2,6 +2,8 @@
 
 namespace Cobalt\Tests\Unit\Rest;
 
+use Cobalt\Document\Document;
+use Cobalt\Document\DocumentJson;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentRepository;
@@ -33,11 +35,13 @@ class TestDocumentControllerTest extends TestCase {
 		( new TestDocumentController( $repository ) )->register_routes();
 	}
 
-	public function testGetReturnsTheFixtureWhenTheOptionIsMissing(): void {
+	public function testGetReturnsABlankPageWhenTheOptionIsMissing(): void {
 		$response = RestDispatcher::dispatch( 'GET', self::ROUTE );
 
 		$this->assertSame( 200, $response['status'] );
-		$this->assertSame( array( 'document' => TestElements::fixture( 'minimal' ) ), $response['body'] );
+		// Through JSON, as the editor receives it.
+		$this->assertSame( array( 'document' => DocumentJson::decode( DocumentJson::encode( Document::emptyDocument() ) ) ), $response['body'] );
+		$this->assertSame( array(), $response['body']['document']['nodes']['root']['children'] );
 	}
 
 	public function testPostThenGetReturnsAnIdenticalDocument(): void {

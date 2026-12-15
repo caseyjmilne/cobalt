@@ -9,7 +9,7 @@ use RuntimeException;
 
 /**
  * Test-mode storage: one document in a wp_options row, for developing outside of posts.
- * A missing or invalid option loads the minimal fixture.
+ * A missing or invalid option loads a blank page (root only).
  */
 class OptionDocumentStorage implements DocumentStorage {
 
@@ -18,12 +18,8 @@ class OptionDocumentStorage implements DocumentStorage {
 	/** @var string */
 	private $optionKey;
 
-	/** @var string */
-	private $fallbackPath;
-
-	public function __construct( string $optionKey = self::OPTION_KEY, ?string $fallbackPath = null ) {
-		$this->optionKey    = $optionKey;
-		$this->fallbackPath = $fallbackPath ?? dirname( __DIR__, 2 ) . '/tests/fixtures/documents/minimal.json';
+	public function __construct( string $optionKey = self::OPTION_KEY ) {
+		$this->optionKey = $optionKey;
 	}
 
 	public function load(): array {
@@ -37,7 +33,7 @@ class OptionDocumentStorage implements DocumentStorage {
 			error_log( sprintf( '[cobalt] Invalid document JSON in option %s: %s', $this->optionKey, json_last_error_msg() ) );
 		}
 
-		return $this->fallback();
+		return Document::emptyDocument();
 	}
 
 	public function save( array $document ): void {
@@ -48,12 +44,5 @@ class OptionDocumentStorage implements DocumentStorage {
 
 		// Options are stored as given (no unslashing), so no wp_slash() here. Not autoloaded.
 		update_option( $this->optionKey, $json, false );
-	}
-
-	private function fallback(): array {
-		$json     = is_readable( $this->fallbackPath ) ? file_get_contents( $this->fallbackPath ) : false;
-		$document = is_string( $json ) ? DocumentJson::decode( $json ) : null;
-
-		return $document ?? Document::emptyDocument();
 	}
 }

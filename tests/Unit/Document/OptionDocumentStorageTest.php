@@ -2,6 +2,7 @@
 
 namespace Cobalt\Tests\Unit\Document;
 
+use Cobalt\Document\Document;
 use Cobalt\Document\DocumentJson;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Document\DocumentNormalizer;
@@ -48,15 +49,15 @@ class OptionDocumentStorageTest extends TestCase {
 		$this->assertFalse( $GLOBALS['cobalt_test_autoload']['cobalt_test_document'] );
 	}
 
-	public function testMissingOptionLoadsTheFixture(): void {
-		$this->assertSame( TestElements::fixture( 'minimal' ), $this->repository->load() );
+	public function testMissingOptionLoadsABlankPage(): void {
+		$this->assertSame( Document::emptyDocument(), $this->repository->load() );
 	}
 
-	public function testInvalidOptionLoadsTheFixture(): void {
+	public function testInvalidOptionLoadsABlankPage(): void {
 		update_option( OptionDocumentStorage::OPTION_KEY, '{"schemaVersion": 1,', false );
 
 		$log = ini_set( 'error_log', '/dev/null' );
-		$this->assertSame( TestElements::fixture( 'minimal' ), $this->repository->load() );
+		$this->assertSame( Document::emptyDocument(), $this->repository->load() );
 		ini_set( 'error_log', (string) $log );
 	}
 

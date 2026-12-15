@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import minimal from '../../tests/fixtures/documents/minimal.json';
 import { DocumentValidationError, fetchDocument, saveDocument } from '../api/documentApi';
+import { emptyDocument } from '../document/emptyDocument';
 import { useDocumentStore } from '../document/store';
 import type { Document, ValidationError } from '../document/types';
 import { useEditorStore } from './editorStore';
@@ -16,8 +16,8 @@ interface SyncState {
   load: () => Promise<void>;
   /** POSTs the current document. */
   save: () => Promise<void>;
-  /** Dev only: loads minimal.json, marked unsaved. Does not save. */
-  resetToFixture: () => void;
+  /** Dev only: replaces the document with a blank page, marked unsaved. Does not save. */
+  resetToBlank: () => void;
 }
 
 function replaceDocument(document: Document, dirty: boolean): void {
@@ -61,7 +61,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
     }
   },
 
-  resetToFixture: () => replaceDocument(structuredClone(minimal) as Document, true),
+  resetToBlank: () => replaceDocument(emptyDocument(), true),
 }));
 
 export type SaveLabel = 'Saved' | 'Unsaved' | 'Saving…' | 'Error';

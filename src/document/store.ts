@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { emptyDocument } from './emptyDocument';
 import type { BreakpointId, Document, FrameValues, Node, NodeId } from './types';
 import {
   insertNode,
@@ -11,30 +12,6 @@ import {
   type InsertNodeInput,
   type MoveNodeOptions,
 } from './mutations';
-
-/** Root only, until the document is loaded from the server. */
-const EMPTY_DOCUMENT: Document = {
-  schemaVersion: 1,
-  rootId: 'root',
-  breakpoints: [
-    { id: 'desktop', label: 'Desktop', width: 1440, maxWidth: null },
-    { id: 'tablet', label: 'Tablet', width: 834, maxWidth: 1024 },
-    { id: 'mobile', label: 'Mobile', width: 390, maxWidth: 767 },
-  ],
-  nodes: {
-    root: {
-      id: 'root',
-      type: 'root',
-      parent: null,
-      children: [],
-      props: {},
-      layout: { base: { mode: 'flow' } },
-      styles: {},
-      bindings: {},
-      flags: { hidden: false, locked: false },
-    },
-  },
-};
 
 interface DocumentState {
   document: Document;
@@ -75,7 +52,8 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
   };
 
   return {
-    document: EMPTY_DOCUMENT,
+    // Blank until the document is loaded from the server.
+    document: emptyDocument(),
     isDirty: false,
     setDocument: (document, options) => set({ document, isDirty: options?.dirty ?? false }),
     markSaved: (document) => {
