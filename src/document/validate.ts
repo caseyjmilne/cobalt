@@ -1,0 +1,92 @@
+import { getElement } from '../elements/registry';
+import type { Document, ValidationError } from './types';
+
+const ID_PATTERN = /^(root|n_[a-z0-9]{6,10})$/;
+
+/**
+ * The spec §10 invariants, mirroring the PHP DocumentValidator.
+ * Returns errors as { path, message }; never throws.
+ */
+export function validateDocument(document: Document): ValidationError[] {
+  const errors: ValidationError[] = [];
+  const error = (path: string, message: string) => errors.push({ path, message });
+  const { nodes, rootId } = document;
+  const breakpointIds = new Set(document.breakpoints.map((breakpoint) => breakpoint.id));
+
+  const root = nodes[rootId];
+  if (!root) {
+    error('rootId', 'must reference an existing node');
+  } else {
+    if (root.type !== 'root') error(`nodes.${rootId}.type`, 'the root node must have type "root"');
+    if (root.parent !== null) error(`nodes.${rootId}.parent`, 'the root node must have a null parent');
+  }
+
+  const listedIn = new Map<string, string[]>();
+
+  for (const [key, node] of Object.entries(nodes)) {
+    if (node.id !== key) error(`nodes.${key}.id`, `must equal its key "${key}"`);
+    else if (!ID_PATTERN.test(key)) error(`nodes.${key}.id`, 'must be n_ followed by 6-10 characters [a-z0-9]');
+
+    node.children.forEach((childId, index) => {
+      if (!nodes[childId]) error(`nodes.${key}.children.${index}`, `references missing node "${childId}"`);
+      else if (childId === rootId) error(`nodes.${key}.children.${index}`, 'cannot list the root node');
+      else listedIn.set(childId, [...(listedIn.get(childId) ?? []), key]);
+    });
+  }
+
+  for (const [id, node] of Object.entries(nodes)) {
+    if (id === rootId) continue;
+    const parents = listedIn.get(id) ?? [];
+    if (parents.length > 1) error(`nodes.${id}`, `is listed in the children of more than one node (${parents.join(', ')})`);
+    else if (parents.length === 1 && node.parent !== parents[0]) error(`nodes.${id}.parent`, `must be "${parents[0]}"`);
+    else if (node.parent === null || !nodes[node.parent]) error(`nodes.${id}.parent`, 'must reference an existing parent');
+    else if (parents.length === 0) error(`nodes.${id}`, `is not listed in the children of its parent "${node.parent}"`);
+  }
+
+  // Reachability from the root also rules out cycles: a node in a cycle cannot be reached.
+  if (root) {
+    const reached = new Set([rootId]);
+    const queue = [rootId];
+    while (queue.length > 0) {
+      for (const childId of nodes[queue.shift()!].children) {
+        if (nodes[childId] && !reached.has(childId)) {
+          reached.add(childId);
+          queue.push(childId);
+        }
+      }
+    }
+    for (const id of Object.keys(nodes)) {
+      if (!reached.has(id)) error(`nodes.${id}`, 'is not reachable from the root');
+    }
+  }
+
+  for (const [id, node] of Object.entries(nodes)) {
+    const element = getElement(node.type);
+    if (!element) {
+      error(`nodes.${id}.type`, `unknown element type "${node.type}"`);
+      continue;
+    }
+
+    node.children.forEach((childId, index) => {
+      const child = nodes[childId];
+      if (child && element.allowedChildren && !element.allowedChildren.includes(child.type)) {
+        error(`nodes.${id}.children.${index}`, `"${child.type}" is not allowed inside "${node.type}"`);
+      }
+    });
+
+    for (const key of ['layout', 'frame', 'styles'] as const) {
+      for (const bucket of Object.keys(node[key] ?? {})) {
+        if (bucket !== 'base' && bucket !== 'states' && !breakpointIds.has(bucket)) {
+          error(`nodes.${id}.${key}.${bucket}`, `unknown breakpoint "${bucket}"`);
+        }
+      }
+    }
+
+    const propNames = Object.keys(element.defaultProps);
+    for (const prop of Object.keys(node.bindings)) {
+      if (!propNames.includes(prop)) error(`nodes.${id}.bindings.${prop}`, `binds "${prop}", which is not a prop of "${node.type}"`);
+    }
+  }
+
+  return errors;
+}

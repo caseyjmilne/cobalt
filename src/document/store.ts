@@ -1,16 +1,60 @@
 import { create } from 'zustand';
-import type { Document, Node, NodeId } from './types';
+import type { BreakpointId, Document, FrameValues, Node, NodeId } from './types';
+import {
+  insertNode,
+  moveNode,
+  MutationError,
+  removeNode,
+  updateFrame,
+  type InsertNodeInput,
+  type MoveNodeOptions,
+} from './mutations';
 import minimal from '../../tests/fixtures/documents/minimal.json';
 
 interface DocumentState {
   document: Document;
   setDocument: (document: Document) => void;
+  /** Returns the new node's id, or null when the insert is not allowed. */
+  insertNode: (input: InsertNodeInput) => NodeId | null;
+  /** Returns false when the move is not allowed. */
+  moveNode: (id: NodeId, parentId: NodeId, index?: number, options?: MoveNodeOptions) => boolean;
+  /** Removes the node and its descendants. Returns false when not allowed. */
+  removeNode: (id: NodeId) => boolean;
+  /** Merges values into the node's frame. Returns false when not allowed. */
+  updateFrame: (id: NodeId, values: Partial<FrameValues>, breakpoint?: 'base' | BreakpointId) => boolean;
 }
 
-export const useDocumentStore = create<DocumentState>()((set) => ({
-  document: minimal as Document,
-  setDocument: (document) => set({ document }),
-}));
+export const useDocumentStore = create<DocumentState>()((set, get) => {
+  /** Applies a mutation; a MutationError leaves the document unchanged. */
+  const apply = <T>(mutate: (document: Document) => { document: Document; result: T }, fallback: T): T => {
+    try {
+      const { document, result } = mutate(get().document);
+      set({ document });
+      return result;
+    } catch (error) {
+      if (error instanceof MutationError) {
+        console.warn(`[cobalt] ${error.message}`);
+        return fallback;
+      }
+      throw error;
+    }
+  };
+
+  return {
+    document: minimal as Document,
+    setDocument: (document) => set({ document }),
+    insertNode: (input) =>
+      apply((document) => {
+        const inserted = insertNode(document, input);
+        return { document: inserted.document, result: inserted.id as NodeId | null };
+      }, null),
+    moveNode: (id, parentId, index, options) =>
+      apply((document) => ({ document: moveNode(document, id, parentId, index, options), result: true }), false),
+    removeNode: (id) => apply((document) => ({ document: removeNode(document, id), result: true }), false),
+    updateFrame: (id, values, breakpoint) =>
+      apply((document) => ({ document: updateFrame(document, id, values, breakpoint), result: true }), false),
+  };
+});
 
 export const selectRootId = (state: DocumentState): NodeId => state.document.rootId;
 

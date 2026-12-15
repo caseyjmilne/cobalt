@@ -1,0 +1,194 @@
+import { getElement } from '../elements/registry';
+import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props } from './types';
+
+/** Thrown when a mutation would break a spec §10 invariant. The document is left unchanged. */
+export class MutationError extends Error {}
+
+export interface InsertNodeInput {
+  type: string;
+  parentId: NodeId;
+  /** Position in the parent's children. Defaults to the end. */
+  index?: number;
+  props?: Props;
+  /** Base frame, used when the parent is freeform. */
+  frame?: FrameValues;
+  /** Explicit id, mainly for tests. Generated when omitted. */
+  id?: NodeId;
+}
+
+export interface MoveNodeOptions {
+  /** Base frame to set, e.g. the drop position when moving into a freeform parent. */
+  frame?: FrameValues;
+}
+
+const DEFAULT_FRAME: FrameValues = { x: 0, y: 0, w: 'auto', h: 'auto' };
+
+export function layoutModeOf(node: Node): LayoutMode {
+  return node.layout?.base?.mode ?? 'flow';
+}
+
+export function isContainer(node: Node): boolean {
+  const allowed = getElement(node.type)?.allowedChildren;
+  return allowed === null || (allowed !== undefined && allowed.length > 0);
+}
+
+/** Whether a node of `type` may be placed inside `parentId`. */
+export function canContain(document: Document, parentId: NodeId, type: string): boolean {
+  const parent = document.nodes[parentId];
+  const parentElement = parent && getElement(parent.type);
+  // There is exactly one root, so it can never be placed anywhere.
+  if (!parentElement || !getElement(type) || type === 'root') return false;
+  return parentElement.allowedChildren === null || parentElement.allowedChildren.includes(type);
+}
+
+/** Whether `ancestorId` is `id` itself or one of its ancestors. */
+export function isSelfOrAncestor(document: Document, ancestorId: NodeId, id: NodeId): boolean {
+  for (let current: NodeId | null = id; current !== null; current = document.nodes[current]?.parent ?? null) {
+    if (current === ancestorId) return true;
+  }
+  return false;
+}
+
+export function createNodeId(document: Document): NodeId {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let id: NodeId;
+  do {
+    id = 'n_' + Array.from({ length: 8 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');
+  } while (document.nodes[id]);
+  return id;
+}
+
+export function insertNode(document: Document, input: InsertNodeInput): { document: Document; id: NodeId } {
+  const element = getElement(input.type);
+  if (!element) throw new MutationError(`Unknown element type "${input.type}".`);
+
+  const parent = document.nodes[input.parentId];
+  if (!parent) throw new MutationError(`Parent "${input.parentId}" does not exist.`);
+  if (!canContain(document, input.parentId, input.type)) {
+    throw new MutationError(`"${input.type}" is not allowed inside "${parent.type}".`);
+  }
+
+  const id = input.id ?? createNodeId(document);
+  if (document.nodes[id]) throw new MutationError(`Node "${id}" already exists.`);
+  if (!/^n_[a-z0-9]{6,10}$/.test(id)) throw new MutationError(`Invalid node id "${id}".`);
+
+  const node: Node = {
+    id,
+    type: input.type,
+    parent: input.parentId,
+    children: [],
+    props: { ...element.defaultProps, ...input.props },
+    styles: {},
+    bindings: {},
+    flags: { hidden: false, locked: false },
+  };
+
+  if (element.allowedChildren === null || element.allowedChildren.length > 0) {
+    node.layout = { base: { mode: 'flow' } };
+  }
+  if (layoutModeOf(parent) === 'freeform' || input.frame) {
+    node.frame = { base: { ...DEFAULT_FRAME, ...input.frame } };
+  }
+
+  return {
+    id,
+    document: {
+      ...document,
+      nodes: {
+        ...document.nodes,
+        [id]: node,
+        [parent.id]: { ...parent, children: insertAt(parent.children, id, input.index) },
+      },
+    },
+  };
+}
+
+export function moveNode(
+  document: Document,
+  id: NodeId,
+  parentId: NodeId,
+  index?: number,
+  options: MoveNodeOptions = {},
+): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The root node cannot be moved.');
+
+  const newParent = document.nodes[parentId];
+  if (!newParent) throw new MutationError(`Parent "${parentId}" does not exist.`);
+  if (isSelfOrAncestor(document, id, parentId)) throw new MutationError('A node cannot be moved into itself or its descendants.');
+  if (!canContain(document, parentId, node.type)) throw new MutationError(`"${node.type}" is not allowed inside "${newParent.type}".`);
+
+  const oldParent = document.nodes[node.parent!];
+  const nodes = { ...document.nodes };
+
+  // Remove first, so `index` is a position in the parent's children without the moved node.
+  nodes[oldParent.id] = { ...oldParent, children: oldParent.children.filter((childId) => childId !== id) };
+  nodes[parentId] = { ...nodes[parentId], children: insertAt(nodes[parentId].children, id, index) };
+
+  const moved: Node = { ...node, parent: parentId };
+  if (options.frame) {
+    moved.frame = { ...node.frame, base: { ...node.frame?.base, ...options.frame } };
+  } else if (layoutModeOf(newParent) === 'freeform' && !node.frame?.base) {
+    moved.frame = { ...node.frame, base: { ...DEFAULT_FRAME } };
+  }
+  nodes[id] = moved;
+
+  return { ...document, nodes };
+}
+
+/** Removes a node and all its descendants. */
+export function removeNode(document: Document, id: NodeId): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The root node cannot be removed.');
+
+  const nodes = { ...document.nodes };
+  const stack = [id];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    stack.push(...nodes[current].children);
+    delete nodes[current];
+  }
+
+  const parent = nodes[node.parent!];
+  nodes[parent.id] = { ...parent, children: parent.children.filter((childId) => childId !== id) };
+
+  return { ...document, nodes };
+}
+
+/** Merges values into a node's frame for one breakpoint ('base' by default). */
+export function updateFrame(
+  document: Document,
+  id: NodeId,
+  values: Partial<FrameValues>,
+  breakpoint: 'base' | BreakpointId = 'base',
+): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The root node has no frame.');
+  if (breakpoint !== 'base' && !document.breakpoints.some((candidate) => candidate.id === breakpoint)) {
+    throw new MutationError(`Unknown breakpoint "${breakpoint}".`);
+  }
+
+  for (const key of ['x', 'y', 'rotate'] as const) {
+    const value = values[key];
+    if (value !== undefined && !Number.isFinite(value)) throw new MutationError(`frame.${key} must be a finite number.`);
+  }
+  for (const key of ['w', 'h'] as const) {
+    const value = values[key];
+    if (value !== undefined && value !== 'auto' && value !== 'fill' && !(Number.isFinite(value) && value >= 0)) {
+      throw new MutationError(`frame.${key} must be a non-negative number, "auto" or "fill".`);
+    }
+  }
+  if (values.z !== undefined && !Number.isInteger(values.z)) throw new MutationError('frame.z must be an integer.');
+
+  const frame = { ...node.frame, [breakpoint]: { ...node.frame?.[breakpoint], ...values } };
+
+  return { ...document, nodes: { ...document.nodes, [id]: { ...node, frame } } };
+}
+
+function insertAt(list: NodeId[], id: NodeId, index?: number): NodeId[] {
+  const at = index === undefined ? list.length : Math.max(0, Math.min(index, list.length));
+  return [...list.slice(0, at), id, ...list.slice(at)];
+}
