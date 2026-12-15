@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ArtboardLayout } from '../canvas/artboardLayout';
+import ArtboardOverlay from '../canvas/ArtboardOverlay';
 import { useNodeRects } from '../canvas/useNodeRects';
 
 const SRC_DOC = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>';
@@ -33,6 +34,7 @@ export default function Artboard({ artboard, head, children }: ArtboardProps) {
         height={artboard.height}
         onLoad={(event) => setFrameDocument(event.currentTarget.contentDocument)}
       />
+      <ArtboardOverlay artboard={artboard} frameDocument={frameDocument} />
       {frameDocument && head && createPortal(head, frameDocument.head)}
       {frameDocument && createPortal(children, frameDocument.body)}
     </div>
