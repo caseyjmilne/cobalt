@@ -1,5 +1,5 @@
-import Canvas from './components/Canvas.jsx';
+import Layout from './components/Layout.jsx';
 
 export default function App() {
-  return <Canvas />;
+  return <Layout />;
 }
