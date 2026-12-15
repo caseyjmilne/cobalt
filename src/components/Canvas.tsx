@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { layoutArtboards } from '../canvas/artboardLayout';
+import { ArtboardsContext } from '../canvas/ArtboardsContext';
 import { useDocumentStore } from '../document/store';
 import DocumentRenderer from '../renderer/DocumentRenderer';
 import DocumentStyles from '../renderer/DocumentStyles';
@@ -15,6 +16,7 @@ export default function Canvas() {
 
   return (
     <div className="cobalt-canvas">
+      <ArtboardsContext.Provider value={layout.artboards}>
       <TransformWrapper
         minScale={0.1}
         maxScale={3}
@@ -38,6 +40,7 @@ export default function Canvas() {
         </TransformComponent>
         <Controls artboards={layout.artboards} />
       </TransformWrapper>
+      </ArtboardsContext.Provider>
     </div>
   );
 }
