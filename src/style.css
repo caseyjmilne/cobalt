@@ -442,3 +442,125 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
 .cobalt-layer--drop-inside {
   box-shadow: inset 0 0 0 2px #3b82f6;
 }
+
+/* Boot */
+.cobalt-boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: #0b0b0c;
+  color: #a1a1aa;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+}
+
+.cobalt-boot--error {
+  color: #fca5a5;
+}
+
+/* Header: save bar on the right. */
+.cobalt-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px;
+  overflow: visible;
+}
+
+.cobalt-savebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cobalt-savebar__button {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #3b82f6;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cobalt-savebar__button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cobalt-savebar__button--ghost {
+  border: 1px solid #2e2e33;
+  background: transparent;
+  color: #d4d4d8;
+}
+
+.cobalt-savebar__status-wrap {
+  position: relative;
+}
+
+.cobalt-savebar__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #a1a1aa;
+  font: inherit;
+  font-size: 12px;
+}
+
+.cobalt-savebar__status:not(:disabled) {
+  cursor: pointer;
+}
+
+.cobalt-savebar__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cobalt-savebar__status--saved { color: #4ade80; }
+.cobalt-savebar__status--unsaved { color: #fbbf24; }
+.cobalt-savebar__status--saving { color: #93c5fd; }
+.cobalt-savebar__status--error { color: #f87171; }
+
+.cobalt-savebar__errors {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1000;
+  width: 360px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid #7f1d1d;
+  border-radius: 6px;
+  background: #1c1012;
+  color: #fecaca;
+  font-size: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.cobalt-savebar__errors-title {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.cobalt-savebar__errors ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.cobalt-savebar__errors li {
+  margin: 3px 0;
+}
+
+.cobalt-savebar__errors code {
+  color: #fff;
+}

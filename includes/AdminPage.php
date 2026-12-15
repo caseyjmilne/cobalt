@@ -2,6 +2,8 @@
 
 namespace Cobalt;
 
+use Cobalt\Rest\TestDocumentController;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -53,6 +55,14 @@ class AdminPage {
 
 		wp_enqueue_script( self::HANDLE, COBALT_URL . 'dist/' . $entry['file'], array(), COBALT_VERSION, true );
 
+		// Editor config: where the document lives and the REST nonce (X-WP-Nonce).
+		$config = array(
+			'documentUrl' => rest_url( TestDocumentController::NAMESPACE . TestDocumentController::ROUTE ),
+			'nonce'       => wp_create_nonce( 'wp_rest' ),
+			'dev'         => defined( 'WP_DEBUG' ) && WP_DEBUG,
+		);
+		wp_add_inline_script( self::HANDLE, 'window.cobaltConfig = ' . wp_json_encode( $config ) . ';', 'before' );
+
 		foreach ( $entry['css'] ?? array() as $i => $css ) {
 			wp_enqueue_style( self::HANDLE . '-' . $i, COBALT_URL . 'dist/' . $css, array(), COBALT_VERSION );
 		}
@@ -62,6 +72,7 @@ class AdminPage {
 		if ( self::HANDLE !== $handle ) {
 			return $tag;
 		}
-		return str_replace( '<script ', '<script type="module" ', $tag );
+		// The tag also holds the inline config script; only the bundle itself is a module.
+		return str_replace( ' id="' . self::HANDLE . '-js"', ' type="module" id="' . self::HANDLE . '-js"', $tag );
 	}
 }

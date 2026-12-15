@@ -6,6 +6,8 @@ use Cobalt\Elements\ArrayElementRegistry;
 
 final class TestElements {
 
+	const UPLOADS_URL = 'https://example.test/wp-content/uploads';
+
 	public static function registry(): ArrayElementRegistry {
 		return new ArrayElementRegistry(
 			array(
@@ -16,6 +18,18 @@ final class TestElements {
 				'link'  => array( 'props' => array( 'href', 'target', 'rel' ), 'allowedChildren' => null ),
 			)
 		);
+	}
+
+	/**
+	 * The minimal fixture with unicode, quotes, backslashes and HTML in its text content, plus a
+	 * background url() inside the test uploads base URL.
+	 */
+	public static function withSpecialCharacters(): array {
+		$document = self::fixture( 'minimal' );
+		$document['nodes']['n_title1']['props']['content']                  = 'Say "hi" <strong>to</strong> C:\\path\\new & <em>naïve</em> café — 日本語 🚀<br>it\'s \\"escaped\\"';
+		$document['nodes']['n_title1']['bindings']['content']['fallback']    = 'Back\\slash \\u00e9 "quoted"';
+		$document['nodes']['n_hero01']['styles']['base']['backgroundImage'] = 'url("' . self::UPLOADS_URL . '/2026/12/hero.jpg")';
+		return $document;
 	}
 
 	public static function fixture( string $name ): array {

@@ -11,11 +11,39 @@ import {
   type InsertNodeInput,
   type MoveNodeOptions,
 } from './mutations';
-import minimal from '../../tests/fixtures/documents/minimal.json';
+
+/** Root only, until the document is loaded from the server. */
+const EMPTY_DOCUMENT: Document = {
+  schemaVersion: 1,
+  rootId: 'root',
+  breakpoints: [
+    { id: 'desktop', label: 'Desktop', width: 1440, maxWidth: null },
+    { id: 'tablet', label: 'Tablet', width: 834, maxWidth: 1024 },
+    { id: 'mobile', label: 'Mobile', width: 390, maxWidth: 767 },
+  ],
+  nodes: {
+    root: {
+      id: 'root',
+      type: 'root',
+      parent: null,
+      children: [],
+      props: {},
+      layout: { base: { mode: 'flow' } },
+      styles: {},
+      bindings: {},
+      flags: { hidden: false, locked: false },
+    },
+  },
+};
 
 interface DocumentState {
   document: Document;
-  setDocument: (document: Document) => void;
+  /** True after any change that has not been saved. */
+  isDirty: boolean;
+  /** Replaces the document, e.g. after loading it. Clean unless `dirty` is set. */
+  setDocument: (document: Document, options?: { dirty?: boolean }) => void;
+  /** Marks `document` as saved, unless it has been changed again since. */
+  markSaved: (document: Document) => void;
   /** Returns the new node's id, or null when the insert is not allowed. */
   insertNode: (input: InsertNodeInput) => NodeId | null;
   /** Returns false when the move is not allowed. */
@@ -35,7 +63,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
   const apply = <T>(mutate: (document: Document) => { document: Document; result: T }, fallback: T): T => {
     try {
       const { document, result } = mutate(get().document);
-      set({ document });
+      set({ document, isDirty: true });
       return result;
     } catch (error) {
       if (error instanceof MutationError) {
@@ -47,8 +75,12 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
   };
 
   return {
-    document: minimal as Document,
-    setDocument: (document) => set({ document }),
+    document: EMPTY_DOCUMENT,
+    isDirty: false,
+    setDocument: (document, options) => set({ document, isDirty: options?.dirty ?? false }),
+    markSaved: (document) => {
+      if (get().document === document) set({ isDirty: false });
+    },
     insertNode: (input) =>
       apply((document) => {
         const inserted = insertNode(document, input);

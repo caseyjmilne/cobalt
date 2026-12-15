@@ -10,6 +10,14 @@
 namespace Cobalt;
 
 use Cobalt\AdminPage;
+use Cobalt\Document\DocumentMigrator;
+use Cobalt\Document\DocumentNormalizer;
+use Cobalt\Document\DocumentRepository;
+use Cobalt\Document\DocumentStorage;
+use Cobalt\Document\DocumentValidator;
+use Cobalt\Document\OptionDocumentStorage;
+use Cobalt\Elements\DefaultElements;
+use Cobalt\Rest\TestDocumentController;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,6 +38,32 @@ spl_autoload_register(
 		if ( file_exists( $file ) ) {
 			require $file;
 		}
+	}
+);
+
+/**
+ * Where the editor's document is stored. This is the one place to change when moving from the
+ * test option to posts: return a PostMetaDocumentStorage for the edited post instead.
+ */
+function document_storage(): DocumentStorage {
+	return new OptionDocumentStorage();
+}
+
+function document_repository(): DocumentRepository {
+	$registry = DefaultElements::registry();
+
+	return new DocumentRepository(
+		document_storage(),
+		new DocumentValidator( $registry ),
+		new DocumentMigrator(),
+		new DocumentNormalizer( $registry )
+	);
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		( new TestDocumentController( document_repository() ) )->register_routes();
 	}
 );
 

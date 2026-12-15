@@ -20,6 +20,8 @@ interface LayersState {
   suppressClick: boolean;
   /** Expands every node shallower than `depth` (root is depth 0). Runs once. */
   initialize: (document: Document, depth?: number) => void;
+  /** Expansion for a newly loaded document: like initialize, but always runs. */
+  reinitialize: (document: Document) => void;
   toggle: (id: NodeId) => void;
   expand: (ids: NodeId[]) => void;
   startDrag: (draggedId: NodeId, start: { x: number; y: number }) => void;
@@ -49,6 +51,11 @@ export const useLayersStore = create<LayersState>()((set, get) => ({
     visit(document.rootId, 0);
 
     set({ expandedIds, initialized: true });
+  },
+
+  reinitialize: (document) => {
+    set({ initialized: false });
+    get().initialize(document);
   },
 
   toggle: (id) =>

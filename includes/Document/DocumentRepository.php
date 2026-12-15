@@ -2,18 +2,20 @@
 
 namespace Cobalt\Document;
 
-use Cobalt\Document\Document;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Document\DocumentNormalizer;
+use Cobalt\Document\DocumentStorage;
 use Cobalt\Document\DocumentValidator;
+use RuntimeException;
 
 /**
- * Loads and saves documents in post meta (spec §1).
+ * Loads and saves a document through any DocumentStorage: migrates on load, normalizes and
+ * validates before save.
  */
 class DocumentRepository {
 
-	const META_KEY          = '_pb_document';
-	const COMPILED_META_KEY = '_pb_compiled';
+	/** @var DocumentStorage */
+	private $storage;
 
 	/** @var DocumentValidator */
 	private $validator;
@@ -24,30 +26,19 @@ class DocumentRepository {
 	/** @var DocumentNormalizer */
 	private $normalizer;
 
-	public function __construct( DocumentValidator $validator, DocumentMigrator $migrator, DocumentNormalizer $normalizer ) {
+	public function __construct( DocumentStorage $storage, DocumentValidator $validator, DocumentMigrator $migrator, DocumentNormalizer $normalizer ) {
+		$this->storage    = $storage;
 		$this->validator  = $validator;
 		$this->migrator   = $migrator;
 		$this->normalizer = $normalizer;
 	}
 
 	/**
-	 * Returns the post's document at the current schema version.
-	 * Migrated documents are not written back here; only an explicit save() does that.
+	 * The document at the current schema version. Migrated documents are not written back here;
+	 * only an explicit save() does that.
 	 */
-	public function load( int $postId ): array {
-		$raw = get_post_meta( $postId, self::META_KEY, true );
-
-		if ( ! is_string( $raw ) || '' === $raw ) {
-			return Document::emptyDocument();
-		}
-
-		$document = json_decode( $raw, true );
-		if ( ! is_array( $document ) ) {
-			error_log( sprintf( '[cobalt] Invalid document JSON in post %d: %s', $postId, json_last_error_msg() ) );
-			return Document::emptyDocument();
-		}
-
-		return $this->migrator->migrate( $document );
+	public function load(): array {
+		return $this->migrator->migrate( $this->storage->load() );
 	}
 
 	/**
@@ -55,7 +46,7 @@ class DocumentRepository {
 	 *
 	 * @return array<int, array{path: string, message: string}> Errors; empty when saved.
 	 */
-	public function save( int $postId, array $document ): array {
+	public function save( array $document ): array {
 		$document = $this->normalizer->normalize( $document );
 		$errors   = $this->validator->validate( $document );
 
@@ -63,33 +54,17 @@ class DocumentRepository {
 			return $errors;
 		}
 
-		$json = $this->encode( $document );
-		if ( false === $json ) {
+		try {
+			$this->storage->save( $document );
+		} catch ( RuntimeException $exception ) {
 			return array(
 				array(
 					'path'    => '',
-					'message' => 'could not be encoded as JSON',
+					'message' => $exception->getMessage(),
 				),
 			);
 		}
 
-		update_post_meta( $postId, self::META_KEY, wp_slash( $json ) );
-
-		/**
-		 * Fires after a document is saved. The CSS compiler hooks in here to write _pb_compiled.
-		 *
-		 * @param int   $postId   Post ID.
-		 * @param array $document The saved document.
-		 */
-		do_action( 'cobalt_document_saved', $postId, $document );
-
 		return array();
-	}
-
-	/**
-	 * @return string|false
-	 */
-	public function encode( array $document ) {
-		return wp_json_encode( $this->normalizer->forJson( $document ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 	}
 }
