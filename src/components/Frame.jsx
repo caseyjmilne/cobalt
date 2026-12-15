@@ -6,8 +6,8 @@ const SRC_DOC = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><
 // Artboard height until frames size themselves to their content.
 const FRAME_HEIGHT = 900;
 
-export default function Frame({ breakpoint, children }) {
-  const [body, setBody] = useState(null);
+export default function Frame({ breakpoint, head, children }) {
+  const [doc, setDoc] = useState(null);
 
   return (
     <div className="cobalt-frame" id={`cobalt-frame-${breakpoint.id}`}>
@@ -19,9 +19,10 @@ export default function Frame({ breakpoint, children }) {
         srcDoc={SRC_DOC}
         width={breakpoint.width}
         height={FRAME_HEIGHT}
-        onLoad={(e) => setBody(e.currentTarget.contentDocument.body)}
+        onLoad={(e) => setDoc(e.currentTarget.contentDocument)}
       />
-      {body && createPortal(children, body)}
+      {doc && head && createPortal(head, doc.head)}
+      {doc && createPortal(children, doc.body)}
     </div>
   );
 }

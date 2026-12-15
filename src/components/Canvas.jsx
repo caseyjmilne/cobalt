@@ -1,6 +1,7 @@
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { useDocumentStore } from '../document/store';
 import DocumentRenderer from '../renderer/DocumentRenderer';
+import DocumentStyles from '../renderer/DocumentStyles';
 import Frame from './Frame.jsx';
 import Controls from './Controls.jsx';
 
@@ -25,7 +26,7 @@ export default function Canvas() {
           contentClass="cobalt-canvas__content"
         >
           {frames.map((bp) => (
-            <Frame key={bp.id} breakpoint={bp}>
+            <Frame key={bp.id} breakpoint={bp} head={<DocumentStyles />}>
               <DocumentRenderer />
             </Frame>
           ))}
