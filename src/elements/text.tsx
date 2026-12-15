@@ -11,9 +11,9 @@ export const textElement: ElementDefinition<TextProps> = {
   label: 'Text',
   defaultProps: { tag: 'p', content: 'Text' },
   allowedChildren: [],
-  render: ({ props, className }) =>
+  render: ({ props, attributes }) =>
     createElement(TEXT_TAGS.includes(props.tag) ? props.tag : 'p', {
-      className,
+      ...attributes,
       dangerouslySetInnerHTML: { __html: sanitizeInlineHtml(props.content) },
     }),
 };

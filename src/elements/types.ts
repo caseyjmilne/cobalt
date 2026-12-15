@@ -1,12 +1,17 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { Node, Props } from '../document/types';
 
+export interface NodeAttributes {
+  className: string;
+  'data-pb-id': string;
+}
+
 export interface ElementRenderProps<P extends Props = Props> {
   node: Node;
   /** The node's props merged over the element's default props. */
   props: P;
-  /** `pb-<id>`, the class the generated CSS targets. */
-  className: string;
+  /** Spread onto the element's root DOM node: the `pb-<id>` class the CSS targets and `data-pb-id` for measuring and hit-testing. */
+  attributes: NodeAttributes;
   children?: ReactNode;
 }
 

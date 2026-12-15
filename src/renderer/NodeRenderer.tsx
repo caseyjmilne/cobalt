@@ -18,7 +18,7 @@ export default function NodeRenderer({ id }: { id: NodeId }) {
   const Render = element.render;
 
   return (
-    <Render node={node} props={{ ...element.defaultProps, ...node.props }} className={`pb-${id}`}>
+    <Render node={node} props={{ ...element.defaultProps, ...node.props }} attributes={{ className: `pb-${id}`, 'data-pb-id': id }}>
       {node.children.length > 0
         ? node.children.map((childId) => <NodeRenderer key={childId} id={childId} />)
         : undefined}

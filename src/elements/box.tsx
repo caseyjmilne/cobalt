@@ -10,6 +10,6 @@ export const boxElement: ElementDefinition<BoxProps> = {
   label: 'Box',
   defaultProps: { tag: 'div' },
   allowedChildren: null,
-  render: ({ props, className, children }) =>
-    createElement(BOX_TAGS.includes(props.tag) ? props.tag : 'div', { className }, children),
+  render: ({ props, attributes, children }) =>
+    createElement(BOX_TAGS.includes(props.tag) ? props.tag : 'div', attributes, children),
 };

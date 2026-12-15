@@ -5,5 +5,5 @@ export const rootElement: ElementDefinition = {
   label: 'Page',
   defaultProps: {},
   allowedChildren: null,
-  render: ({ className, children }) => <div className={className}>{children}</div>,
+  render: ({ attributes, children }) => <div {...attributes}>{children}</div>,
 };
