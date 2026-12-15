@@ -69,14 +69,23 @@ afterEach(() => {
 });
 
 describe('LayersPanel', () => {
-  it('renders minimal.json in children order with depth', () => {
+  it('renders minimal.json in children order with depth, without a row for the page root', () => {
     render(fixture());
 
     expect(rows()).toEqual([
-      { id: 'root', depth: 0, label: 'Page' },
-      { id: 'n_hero01', depth: 1, label: 'Hero' },
-      { id: 'n_title1', depth: 2, label: 'Title' },
+      { id: 'n_hero01', depth: 0, label: 'Hero' },
+      { id: 'n_title1', depth: 1, label: 'Title' },
     ]);
+    expect(row('root')).toBeNull();
+  });
+
+  it('shows a hint for an empty page', () => {
+    const document = fixture();
+    document.nodes = { root: { ...document.nodes.root, children: [] } };
+    render(document);
+
+    expect(rows()).toEqual([]);
+    expect(container.textContent).toContain('Drag elements onto the page');
   });
 
   it('falls back to the registry label and marks bound nodes', () => {
@@ -84,7 +93,7 @@ describe('LayersPanel', () => {
     delete document.nodes.n_title1.name;
     render(document);
 
-    expect(rows()[2].label).toBe('Text');
+    expect(rows()[1].label).toBe('Text');
     expect(row('n_title1').querySelector('.cobalt-layer__badge')).not.toBeNull();
     expect(row('n_hero01').querySelector('.cobalt-layer__badge')).toBeNull();
   });
@@ -92,7 +101,7 @@ describe('LayersPanel', () => {
   it('expands to depth 2 by default', () => {
     render(nested());
 
-    expect(rows().map((r) => r.id)).toEqual(['root', 'n_hero01', 'n_title1', 'n_inner01']);
+    expect(rows().map((r) => r.id)).toEqual(['n_hero01', 'n_title1', 'n_inner01']);
   });
 
   it('expands ancestors when a node is selected on the canvas', () => {
@@ -159,14 +168,6 @@ describe('LayersPanel', () => {
       expect(useDocumentStore.getState().document.nodes.n_title1.name).toBe('Title');
     });
 
-    it('cannot rename the root', () => {
-      render(fixture());
-      act(() => {
-        row('root').querySelector('.cobalt-layer__name')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-      });
-
-      expect(row('root').querySelector('.cobalt-layer__rename')).toBeNull();
-    });
   });
 
   describe('hide, lock and delete', () => {
@@ -204,13 +205,12 @@ describe('LayersPanel', () => {
 
     it('root cannot be deleted or hidden', () => {
       render(fixture());
-      act(() => row('root').click());
+      // The root has no row; it is selected by clicking the page background on the canvas.
+      act(() => useEditorStore.getState().setSelected('root'));
       key(list(), 'Delete');
 
       expect(useDocumentStore.getState().document.nodes.root).toBeDefined();
-      expect(row('root').querySelector('[aria-label="Hide"]')).toBeNull();
-      expect(row('root').querySelector('[aria-label="Lock"]')).toBeNull();
-      expect(row('root').querySelector('.cobalt-layer__chevron')).toBeNull();
+      expect(container.querySelector('[aria-selected="true"]')).toBeNull();
 
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       expect(useDocumentStore.getState().setNodeFlags('root', { hidden: true })).toBe(false);
@@ -227,8 +227,8 @@ describe('LayersPanel', () => {
     });
 
     expect(row('n_title1').querySelector('.cobalt-layer__name')!.textContent).toBe('Changed');
-    // A row looks up its element twice per render (icon, container check). Four rows are
-    // visible; re-rendering them all would be 8 lookups.
+    // A row looks up its element twice per render (icon, container check). Three rows are
+    // visible; re-rendering them all would be 6 lookups.
     expect(registryLookups.count).toBe(2);
   });
 
@@ -254,7 +254,8 @@ describe('LayersPanel', () => {
       rowEls.forEach((el, index) => {
         el.getBoundingClientRect = () => ({ top: index * ROW, bottom: (index + 1) * ROW, left: 0, right: 260, height: ROW, width: 260, x: 0, y: index * ROW, toJSON: () => ({}) });
       });
-      document.elementFromPoint = (_x: number, y: number) => rowEls[Math.floor(y / ROW)] ?? null;
+      const list = container.querySelector('[role="tree"]');
+      document.elementFromPoint = (_x: number, y: number) => rowEls[Math.floor(y / ROW)] ?? list;
     }
 
     function pointer(type: string, target: EventTarget, y: number) {
@@ -283,17 +284,17 @@ describe('LayersPanel', () => {
 
     it('reorders within a parent', () => {
       render(reorderDocument());
-      // Rows: root 0, hero 1, title 2, text2 3, side 4. Top half of the title row = above it.
-      dragRow('n_text002', 2 * ROW + 5);
+      // Rows: hero 0, title 1, text2 2, side 3. Top half of the title row = above it.
+      dragRow('n_text002', 1 * ROW + 5);
 
       expect(useDocumentStore.getState().document.nodes.n_hero01.children).toEqual(['n_text002', 'n_title1']);
-      expect(rows().map((r) => r.id)).toEqual(['root', 'n_hero01', 'n_text002', 'n_title1', 'n_side001']);
+      expect(rows().map((r) => r.id)).toEqual(['n_hero01', 'n_text002', 'n_title1', 'n_side001']);
     });
 
     it('reparents inside a container and shows the indicator', () => {
       render(reorderDocument());
       // Middle of the side box row = inside.
-      dragRow('n_title1', 4 * ROW + 14, () => {
+      dragRow('n_title1', 3 * ROW + 14, () => {
         expect(row('n_side001').classList.contains('cobalt-layer--drop-inside')).toBe(true);
         expect(row('n_title1').classList.contains('cobalt-layer--dragging')).toBe(true);
       });
@@ -308,20 +309,23 @@ describe('LayersPanel', () => {
       render(reorderDocument());
       const before = useDocumentStore.getState().document;
       // The hero onto its own child.
-      dragRow('n_hero01', 2 * ROW + 20, () => {
+      dragRow('n_hero01', 1 * ROW + 20, () => {
         expect(container.querySelector('[class*="cobalt-layer--drop-"]')).toBeNull();
       });
 
       expect(useDocumentStore.getState().document).toBe(before);
     });
 
-    it('the root row cannot be dragged', () => {
+    it('drops on the empty space below the rows at the end of the page', () => {
       render(reorderDocument());
-      const before = useDocumentStore.getState().document;
-      dragRow('root', 4 * ROW + 14);
+      // Below the last row: elementFromPoint finds the list itself.
+      dragRow('n_title1', 10 * ROW, () => {
+        expect(container.querySelector('.cobalt-layers__drop-end')).not.toBeNull();
+      });
 
-      expect(useLayersStore.getState().drag).toBeNull();
-      expect(useDocumentStore.getState().document).toBe(before);
+      const doc = useDocumentStore.getState().document;
+      expect(doc.nodes.root.children).toEqual(['n_hero01', 'n_side001', 'n_title1']);
+      expect(doc.nodes.n_title1.parent).toBe('root');
     });
   });
 });

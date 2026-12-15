@@ -25,6 +25,7 @@ export default function LayersPanel() {
   }
 
   const rows = useMemo(() => flattenTree(document, expandedIds), [document, expandedIds]);
+  const dropAtEnd = useLayersStore((state) => state.drag?.started === true && state.drag.target?.id === document.rootId);
   const virtual = rows.length > VIRTUALIZE_AFTER;
 
   // Canvas (or any) selection: reveal the row by expanding its ancestors.
@@ -88,11 +89,13 @@ export default function LayersPanel() {
         onKeyDown={onKeyDown}
         onScroll={(event) => virtual && setScrollTop(event.currentTarget.scrollTop)}
       >
-        <div style={virtual ? { position: 'relative', height: rows.length * ROW_HEIGHT } : undefined}>
+        <div style={{ position: 'relative', height: virtual ? rows.length * ROW_HEIGHT : undefined }}>
           {rows.slice(start, end).map((row, offset) => (
             <LayerRow key={row.id} id={row.id} depth={row.depth} top={virtual ? (start + offset) * ROW_HEIGHT : undefined} />
           ))}
+          {dropAtEnd && <div className="cobalt-layers__drop-end" style={{ top: rows.length * ROW_HEIGHT }} />}
         </div>
+        {rows.length === 0 && <p className="cobalt-layers__empty">Drag elements onto the page to add them.</p>}
       </div>
     </section>
   );
@@ -119,7 +122,13 @@ function useLayerDrag(listRef: React.RefObject<HTMLDivElement | null>) {
       const target = targetId ? document.nodes[targetId] : undefined;
 
       let next: { id: string; zone: 'above' | 'below' | 'inside' } | null = null;
-      if (row && target) {
+      const overEmptyList =
+        !row && listRef.current !== null && listRef.current.contains(window.document.elementFromPoint(event.clientX, event.clientY));
+
+      if (overEmptyList) {
+        // The empty space below the rows: the end of the page.
+        if (resolveLayerDrop(document, drag.draggedId, document.rootId, 'inside')) next = { id: document.rootId, zone: 'inside' };
+      } else if (row && target) {
         const rect = row.getBoundingClientRect();
         const fraction = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5;
         const zone = target.id === document.rootId ? 'inside' : zoneAt(fraction, isContainer(target));
