@@ -184,16 +184,11 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   color: #e4e4e7;
   font: inherit;
   font-size: 13px;
-  cursor: pointer;
+  cursor: grab;
 }
 
-.cobalt-elements__item:hover:not(:disabled) {
+.cobalt-elements__item:hover {
   border-color: #3b82f6;
-}
-
-.cobalt-elements__item:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 /* Drag and drop */

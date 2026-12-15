@@ -5,6 +5,8 @@ import { ArtboardsContext } from '../canvas/ArtboardsContext';
 import DragController from '../canvas/DragController';
 import DragGhost from '../canvas/DragGhost';
 import ScaleVariable from '../canvas/ScaleVariable';
+import WheelZoom from '../canvas/WheelZoom';
+import { MAX_ZOOM, MIN_ZOOM } from '../canvas/zoom';
 import { useDocumentStore } from '../document/store';
 import { useEditorStore } from '../editor/editorStore';
 import DocumentRenderer from '../renderer/DocumentRenderer';
@@ -23,15 +25,17 @@ export default function Canvas() {
     <div className="cobalt-canvas">
       <ArtboardsContext.Provider value={layout.artboards}>
         <TransformWrapper
-          minScale={0.1}
-          maxScale={3}
+          minScale={MIN_ZOOM}
+          maxScale={MAX_ZOOM}
           limitToBounds={false}
           fitOnInit
           doubleClick={{ disabled: true }}
           panning={{ velocityDisabled: true, allowMiddleClickPan: true }}
-          wheel={{ step: 0.1 }}
+          // Wheel zoom is handled by WheelZoom: the library's own wheel zoom jumps.
+          wheel={{ disabled: true }}
         >
           <ScaleVariable />
+          <WheelZoom />
           <DragController />
           <TransformComponent
             infinite
