@@ -1,5 +1,6 @@
 import { layoutModeOf } from '../document/mutations';
 import { useDocumentStore } from '../document/store';
+import { useDragStore } from '../editor/dragStore';
 import { useEditorStore } from '../editor/editorStore';
 import { resolveInsertTarget } from '../editor/insertTarget';
 import { registry } from '../elements/registry';
@@ -35,7 +36,15 @@ export default function ElementsPanel() {
             type="button"
             className="cobalt-elements__item"
             disabled={!resolveInsertTarget(document, selectedId, element.type)}
-            onClick={() => insert(element.type)}
+            onPointerDown={(event) => {
+              if (event.button !== 0) return;
+              // No text selection or focus while dragging; the click still fires if the pointer does not move.
+              event.preventDefault();
+              useDragStore.getState().start({ kind: 'insert', type: element.type, label: element.label }, { x: event.clientX, y: event.clientY });
+            }}
+            onClick={() => {
+              if (!useDragStore.getState().suppressClick) insert(element.type);
+            }}
           >
             {element.label}
           </button>

@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { layoutArtboards } from '../canvas/artboardLayout';
 import { ArtboardsContext } from '../canvas/ArtboardsContext';
+import DragController from '../canvas/DragController';
+import DragGhost from '../canvas/DragGhost';
 import ScaleVariable from '../canvas/ScaleVariable';
 import { useDocumentStore } from '../document/store';
 import { useEditorStore } from '../editor/editorStore';
@@ -26,10 +28,11 @@ export default function Canvas() {
           limitToBounds={false}
           fitOnInit
           doubleClick={{ disabled: true }}
-          panning={{ velocityDisabled: true }}
+          panning={{ velocityDisabled: true, allowMiddleClickPan: true }}
           wheel={{ step: 0.1 }}
         >
           <ScaleVariable />
+          <DragController />
           <TransformComponent
             infinite
             wrapperStyle={{ width: '100%', height: '100%' }}
@@ -45,6 +48,7 @@ export default function Canvas() {
           </TransformComponent>
           <Controls artboards={layout.artboards} />
         </TransformWrapper>
+        <DragGhost />
       </ArtboardsContext.Provider>
     </div>
   );

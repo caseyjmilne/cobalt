@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useDocumentStore } from '../document/store';
+import { useDragStore } from '../editor/dragStore';
 import type { BreakpointId } from '../document/types';
 import { useRectStore, type NodeRects } from './rectStore';
 
@@ -49,10 +50,15 @@ export function useNodeRects(frameDocument: Document | null, breakpointId: Break
 
     // React commits store changes before the next frame, so re-scan after it.
     const unsubscribe = useDocumentStore.subscribe(() => view.requestAnimationFrame(observeAll));
+    // A drag preview moves a node without resizing it, which ResizeObserver does not report.
+    const unsubscribeDrag = useDragStore.subscribe((state, previous) => {
+      if (state.session?.preview !== previous.session?.preview) view.requestAnimationFrame(schedule);
+    });
     observeAll();
 
     return () => {
       unsubscribe();
+      unsubscribeDrag();
       observer.disconnect();
       if (frame) {
         view.cancelAnimationFrame(frame);

@@ -195,3 +195,43 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Drag and drop */
+.cobalt-is-dragging,
+.cobalt-is-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.cobalt-outline--drop {
+  outline: calc(2px / var(--cobalt-scale, 1)) dashed #22c55e;
+  background: rgba(34, 197, 94, 0.06);
+}
+
+.cobalt-drop-line {
+  position: absolute;
+  pointer-events: none;
+  background: #22c55e;
+}
+
+.cobalt-drop-line--vertical {
+  height: calc(3px / var(--cobalt-scale, 1));
+  transform: translateY(-50%);
+}
+
+.cobalt-drop-line--horizontal {
+  width: calc(3px / var(--cobalt-scale, 1));
+  transform: translateX(-50%);
+}
+
+.cobalt-drag-ghost {
+  position: fixed;
+  z-index: 100000;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #3b82f6;
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}

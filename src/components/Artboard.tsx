@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ArtboardLayout } from '../canvas/artboardLayout';
 import ArtboardOverlay from '../canvas/ArtboardOverlay';
+import { registerFrameDocument } from '../canvas/frameRegistry';
 import { useNodeRects } from '../canvas/useNodeRects';
 
 const SRC_DOC = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>';
@@ -17,6 +18,11 @@ interface ArtboardProps {
 export default function Artboard({ artboard, head, children }: ArtboardProps) {
   const [frameDocument, setFrameDocument] = useState<globalThis.Document | null>(null);
   useNodeRects(frameDocument, artboard.id);
+
+  useEffect(() => {
+    registerFrameDocument(artboard.id, frameDocument);
+    return () => registerFrameDocument(artboard.id, null);
+  }, [artboard.id, frameDocument]);
 
   return (
     <div

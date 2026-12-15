@@ -1,9 +1,11 @@
-import type { PointerEvent } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { useDocumentStore } from '../document/store';
+import { useDragStore } from '../editor/dragStore';
 import { useEditorStore } from '../editor/editorStore';
 import { getElement } from '../elements/registry';
 import type { ArtboardLayout } from './artboardLayout';
 import { useCanvasToIframe } from './coordinates';
+import type { DropLine } from './dropGeometry';
 import { nodeIdAtPoint } from './hitTest';
 import { useRectStore, type Rect } from './rectStore';
 
@@ -15,7 +17,8 @@ interface ArtboardOverlayProps {
 /**
  * Sits on top of an artboard's iframe, inside the canvas's transformed content, so it pans and
  * zooms with the iframe. The iframe itself ignores pointer events (so the canvas can pan and zoom
- * over it); this layer hit-tests the iframe document instead and draws hover/selection outlines.
+ * over it); this layer hit-tests the iframe document instead, starts node drags and draws hover,
+ * selection and drop outlines.
  */
 export default function ArtboardOverlay({ artboard, frameDocument }: ArtboardOverlayProps) {
   const canvasToIframe = useCanvasToIframe();
@@ -24,36 +27,62 @@ export default function ArtboardOverlay({ artboard, frameDocument }: ArtboardOve
   const selectedId = useEditorStore((state) => state.selectedId);
   const setHovered = useEditorStore((state) => state.setHovered);
   const setSelected = useEditorStore((state) => state.setSelected);
+  const dragging = useDragStore((state) => state.session?.started ?? false);
+  const dropTarget = useDragStore((state) => (state.session?.target?.breakpointId === artboard.id ? state.session.target : null));
 
-  const idAt = (event: PointerEvent | React.MouseEvent): string | null => {
-    if (!frameDocument) return null;
-    const point = canvasToIframe({ x: event.clientX, y: event.clientY }, artboard.id);
-    return point ? nodeIdAtPoint(frameDocument, point) : null;
+  const pointAt = (event: PointerEvent | MouseEvent) => canvasToIframe({ x: event.clientX, y: event.clientY }, artboard.id);
+
+  const idAt = (event: PointerEvent | MouseEvent): string | null => {
+    const point = pointAt(event);
+    return frameDocument && point ? nodeIdAtPoint(frameDocument, point) : null;
   };
 
-  const hoveredRect = hoveredId && hoveredId !== selectedId ? rects?.[hoveredId] : undefined;
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0 || !frameDocument) return;
+
+    const point = pointAt(event);
+    const id = point && nodeIdAtPoint(frameDocument, point);
+    const { document } = useDocumentStore.getState();
+    const rect = id ? rects?.[id] : undefined;
+
+    // The page background (root) keeps panning the canvas, as do locked nodes.
+    if (!point || !id || !rect || id === document.rootId || document.nodes[id]?.flags.locked) return;
+
+    // Handled here: no compatibility mousedown, so the canvas library does not start a pan.
+    event.preventDefault();
+    setSelected(id);
+    useDragStore.getState().start(
+      { kind: 'move', nodeId: id, breakpointId: artboard.id, grabOffset: { x: point.x - rect.x, y: point.y - rect.y } },
+      { x: event.clientX, y: event.clientY },
+    );
+  };
+
+  const hoveredRect = !dragging && hoveredId && hoveredId !== selectedId ? rects?.[hoveredId] : undefined;
   const selectedRect = selectedId ? rects?.[selectedId] : undefined;
 
   return (
     <div
       className="cobalt-overlay"
+      onPointerDown={onPointerDown}
       onPointerMove={(event) => {
-        // Not while a button is down: that is a canvas pan.
+        // Not while a button is down: that is a pan or a drag.
         if (event.buttons === 0) setHovered(idAt(event));
       }}
       onPointerLeave={() => setHovered(null)}
       onClick={(event) => {
         event.stopPropagation();
-        setSelected(idAt(event));
+        if (!useDragStore.getState().suppressClick) setSelected(idAt(event));
       }}
     >
       {hoveredRect && <Outline rect={hoveredRect} variant="hover" />}
       {selectedRect && selectedId && <Outline rect={selectedRect} variant="selected" label={<NodeLabel id={selectedId} />} />}
+      {dropTarget?.indicator && <Outline rect={dropTarget.indicator.container} variant="drop" />}
+      {dropTarget?.indicator?.line && <Line line={dropTarget.indicator.line} />}
     </div>
   );
 }
 
-function Outline({ rect, variant, label }: { rect: Rect; variant: 'hover' | 'selected'; label?: React.ReactNode }) {
+function Outline({ rect, variant, label }: { rect: Rect; variant: 'hover' | 'selected' | 'drop'; label?: ReactNode }) {
   return (
     <div
       className={`cobalt-outline cobalt-outline--${variant}`}
@@ -62,6 +91,14 @@ function Outline({ rect, variant, label }: { rect: Rect; variant: 'hover' | 'sel
       {label}
     </div>
   );
+}
+
+function Line({ line }: { line: DropLine }) {
+  const style =
+    line.axis === 'vertical'
+      ? { left: line.x, top: line.y, width: line.length }
+      : { left: line.x, top: line.y, height: line.length };
+  return <div className={`cobalt-drop-line cobalt-drop-line--${line.axis}`} style={style} />;
 }
 
 function NodeLabel({ id }: { id: string }) {
