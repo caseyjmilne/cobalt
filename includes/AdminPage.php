@@ -32,7 +32,7 @@ class AdminPage {
 	}
 
 	public function render() {
-		echo '<div class="wrap"><div id="cobalt-root"></div></div>';
+		echo '<div id="cobalt-root"></div>';
 	}
 
 	public function enqueue( $hook ) {
