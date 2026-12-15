@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type KeyboardEvent } from 'react';
+import { memo, useState } from 'react';
 import { isContainer } from '../../document/mutations';
 import { useDocumentStore } from '../../document/store';
 import type { NodeId } from '../../document/types';
@@ -6,6 +6,7 @@ import { useEditorStore } from '../../editor/editorStore';
 import { useLayersStore } from '../../editor/layersStore';
 import { getElement } from '../../elements/registry';
 import Icon from '../icons';
+import RenameInput from '../RenameInput';
 
 export const ROW_HEIGHT = 28;
 const INDENT = 14;
@@ -145,31 +146,3 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
 });
 
 export default LayerRow;
-
-/** Enter saves, Escape cancels, blur saves. Empty input clears the name. */
-function RenameInput({ id, initial, onDone }: { id: NodeId; initial: string; onDone: () => void }) {
-  const done = useRef(false);
-
-  const finish = (value: string | null) => {
-    if (done.current) return;
-    done.current = true;
-    if (value !== null) useDocumentStore.getState().renameNode(id, value);
-    onDone();
-  };
-
-  return (
-    <input
-      className="cobalt-layer__rename"
-      defaultValue={initial}
-      autoFocus
-      aria-label="Layer name"
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-        event.stopPropagation();
-        if (event.key === 'Enter') finish(event.currentTarget.value);
-        if (event.key === 'Escape') finish(null);
-      }}
-      onBlur={(event) => finish(event.currentTarget.value)}
-    />
-  );
-}

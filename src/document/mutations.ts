@@ -1,5 +1,7 @@
 import { getElement } from '../elements/registry';
-import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props } from './types';
+import { isAllowedStyleProperty, isSafeStyleValue } from './styleSafety';
+import { bucketFor, stylesAt } from './styles';
+import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props, Styles, StyleValues } from './types';
 
 /** Thrown when a mutation would break a spec §10 invariant. The document is left unchanged. */
 export class MutationError extends Error {}
@@ -213,4 +215,59 @@ export function setNodeFlags(document: Document, id: NodeId, flags: Partial<Node
   if (id === document.rootId) throw new MutationError('The root node cannot be hidden or locked.');
 
   return { ...document, nodes: { ...document.nodes, [id]: { ...node, flags: { ...node.flags, ...flags } } } };
+}
+
+/**
+ * Merges a patch into a node's props. A null value removes the prop (its default applies).
+ * Only props the element declares can be set.
+ */
+export function updateProps(document: Document, id: NodeId, patch: Record<string, Props[string] | null>): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+
+  const element = getElement(node.type);
+  const known = Object.keys(element?.defaultProps ?? {});
+  const props: Props = { ...node.props };
+
+  for (const [key, value] of Object.entries(patch)) {
+    if (!known.includes(key)) throw new MutationError(`"${key}" is not a prop of "${node.type}".`);
+    if (value === null) delete props[key];
+    else props[key] = value;
+  }
+
+  return { ...document, nodes: { ...document.nodes, [id]: { ...node, props } } };
+}
+
+/**
+ * Sets one style property at a breakpoint (`base` for the widest). Null or an empty string removes
+ * the key at that breakpoint, and an emptied breakpoint is removed too: it never stores "".
+ * The property must be on the allowlist and the value must pass the sanitizer.
+ */
+export function setStyle(
+  document: Document,
+  id: NodeId,
+  breakpointId: BreakpointId,
+  property: string,
+  value: string | null,
+): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (!document.breakpoints.some((breakpoint) => breakpoint.id === breakpointId)) {
+    throw new MutationError(`Unknown breakpoint "${breakpointId}".`);
+  }
+  if (!isAllowedStyleProperty(property)) throw new MutationError(`"${property}" is not an allowed style property.`);
+
+  const trimmed = value?.trim() ?? '';
+  if (trimmed !== '' && !isSafeStyleValue(trimmed)) throw new MutationError(`Unsafe value for "${property}".`);
+
+  const bucket = bucketFor(document, breakpointId);
+  const values: StyleValues = { ...stylesAt(node.styles, bucket) };
+  if (trimmed === '') delete values[property];
+  else values[property] = trimmed;
+
+  const styles: Styles = { ...node.styles };
+  if (Object.keys(values).length > 0) styles[bucket] = values;
+  else delete styles[bucket];
+
+  return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
 }

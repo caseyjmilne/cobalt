@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { emptyDocument } from './emptyDocument';
+import { resolveStyle, type ResolvedStyle } from './styles';
 import type { BreakpointId, Document, FrameValues, Node, NodeId } from './types';
 import {
   insertNode,
@@ -8,7 +9,9 @@ import {
   removeNode,
   renameNode,
   setNodeFlags,
+  setStyle,
   updateFrame,
+  updateProps,
   type InsertNodeInput,
   type MoveNodeOptions,
 } from './mutations';
@@ -33,6 +36,12 @@ interface DocumentState {
   renameNode: (id: NodeId, name: string | null) => boolean;
   /** Sets hidden and/or locked. Returns false when not allowed. */
   setNodeFlags: (id: NodeId, flags: Partial<Node['flags']>) => boolean;
+  /** Merges props; null removes a prop. Returns false when not allowed. */
+  updateProps: (id: NodeId, patch: Record<string, Node['props'][string] | null>) => boolean;
+  /** Sets a style at a breakpoint; null or '' removes it there. Returns false for a disallowed property or unsafe value. */
+  setStyle: (id: NodeId, breakpointId: BreakpointId, property: string, value: string | null) => boolean;
+  /** The value that applies at a breakpoint, and which breakpoint it comes from. */
+  resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string) => ResolvedStyle;
 }
 
 export const useDocumentStore = create<DocumentState>()((set, get) => {
@@ -72,6 +81,10 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
     renameNode: (id, name) => apply((document) => ({ document: renameNode(document, id, name), result: true }), false),
     setNodeFlags: (id, flags) =>
       apply((document) => ({ document: setNodeFlags(document, id, flags), result: true }), false),
+    updateProps: (id, patch) => apply((document) => ({ document: updateProps(document, id, patch), result: true }), false),
+    setStyle: (id, breakpointId, property, value) =>
+      apply((document) => ({ document: setStyle(document, id, breakpointId, property, value), result: true }), false),
+    resolveStyle: (id, breakpointId, property) => resolveStyle(get().document, id, breakpointId, property),
   };
 });
 

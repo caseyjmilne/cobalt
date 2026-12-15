@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import type { ArtboardLayout } from '../canvas/artboardLayout';
 import ArtboardOverlay from '../canvas/ArtboardOverlay';
 import { registerFrameDocument } from '../canvas/frameRegistry';
+import { useInlineEdit } from '../canvas/useInlineEdit';
 import { useNodeRects } from '../canvas/useNodeRects';
+import { useEditorStore } from '../editor/editorStore';
 
 const SRC_DOC = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>';
 
@@ -18,6 +20,9 @@ interface ArtboardProps {
 export default function Artboard({ artboard, head, children }: ArtboardProps) {
   const [frameDocument, setFrameDocument] = useState<globalThis.Document | null>(null);
   useNodeRects(frameDocument, artboard.id);
+  useInlineEdit(frameDocument, artboard.id);
+  // While text is edited inline, the iframe takes the pointer (caret, selection) instead of the overlay.
+  const editingHere = useEditorStore((state) => state.editing?.breakpointId === artboard.id);
 
   useEffect(() => {
     registerFrameDocument(artboard.id, frameDocument);
@@ -26,7 +31,7 @@ export default function Artboard({ artboard, head, children }: ArtboardProps) {
 
   return (
     <div
-      className="cobalt-artboard"
+      className={`cobalt-artboard${editingHere ? ' cobalt-artboard--editing' : ''}`}
       id={`cobalt-artboard-${artboard.id}`}
       style={{ left: artboard.x, top: artboard.y, width: artboard.width, height: artboard.height }}
     >

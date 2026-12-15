@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { useDocumentStore } from '../../document/store';
+import { useEditorStore } from '../../editor/editorStore';
+import { getElement } from '../../elements/registry';
+import Icon from '../icons';
+import RenameInput from '../RenameInput';
+import ContentTab from './ContentTab';
+import StyleTab from './StyleTab';
+
+type Tab = 'content' | 'style';
+
+/** Edits the selected node, driven by the element's control definitions in the registry. */
+export default function SettingsPanel() {
+  const selectedId = useEditorStore((state) => state.selectedId);
+  const node = useDocumentStore((state) => (selectedId ? state.document.nodes[selectedId] : undefined));
+  const isRoot = useDocumentStore((state) => state.document.rootId === selectedId);
+  const [tab, setTab] = useState<Tab>('content');
+  const [renaming, setRenaming] = useState(false);
+
+  if (!node) return <div className="cobalt-settings cobalt-settings--placeholder">Select an element</div>;
+  if (isRoot) return <div className="cobalt-settings cobalt-settings--placeholder">Page settings are coming soon.</div>;
+
+  const element = getElement(node.type);
+  if (!element) return <div className="cobalt-settings cobalt-settings--placeholder">Unknown element type “{node.type}”.</div>;
+
+  const locked = node.flags.locked;
+
+  return (
+    <div className="cobalt-settings">
+      <header className="cobalt-settings__header">
+        <span className="cobalt-settings__icon">
+          <Icon name={element.icon} />
+        </span>
+        {renaming ? (
+          <RenameInput key={node.id} id={node.id} initial={node.name ?? ''} onDone={() => setRenaming(false)} />
+        ) : (
+          <span
+            className="cobalt-settings__name"
+            title={locked ? undefined : 'Double-click to rename'}
+            onDoubleClick={() => !locked && setRenaming(true)}
+          >
+            {node.name ?? element.label}
+          </span>
+        )}
+        <span className="cobalt-settings__type">{element.label}</span>
+      </header>
+
+      {locked && (
+        <p className="cobalt-settings__locked">
+          <Icon name="lock" /> Locked: unlock it in the layers panel to edit.
+        </p>
+      )}
+
+      <div className="cobalt-tabs" role="tablist">
+        {(['content', 'style'] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`cobalt-tabs__tab${tab === id ? ' cobalt-tabs__tab--on' : ''}`}
+            onClick={() => setTab(id)}
+          >
+            {id === 'content' ? 'Content' : 'Style'}
+          </button>
+        ))}
+      </div>
+
+      {/* A disabled fieldset disables every control inside it. key: fresh inputs per node. */}
+      <fieldset key={node.id} className="cobalt-settings__body" disabled={locked}>
+        {tab === 'content' ? (
+          <ContentTab nodeId={node.id} controls={element.controls.content} />
+        ) : (
+          <StyleTab nodeId={node.id} groups={element.controls.style} />
+        )}
+      </fieldset>
+    </div>
+  );
+}

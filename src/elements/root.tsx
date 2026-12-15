@@ -6,5 +6,6 @@ export const rootElement: ElementDefinition = {
   icon: 'page',
   defaultProps: {},
   allowedChildren: null,
+  controls: { content: [], style: [] },
   render: ({ attributes, children }) => <div {...attributes}>{children}</div>,
 };

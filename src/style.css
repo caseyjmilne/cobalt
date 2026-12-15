@@ -463,7 +463,7 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
 .cobalt-header {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 0 12px;
   overflow: visible;
 }
@@ -580,4 +580,304 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   margin: 4px 14px;
   font-size: 12px;
   color: #71717a;
+}
+
+/* Segmented control (breakpoint switcher, text align) */
+.cobalt-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: #1a1a1d;
+  border: 1px solid #2e2e33;
+}
+
+.cobalt-segmented__option {
+  flex: 1;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #a1a1aa;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cobalt-segmented__option:hover {
+  color: #fff;
+}
+
+.cobalt-segmented__option--on {
+  background: #3b82f6;
+  color: #fff;
+}
+
+.cobalt-segmented.cobalt-input--muted .cobalt-segmented__option--on {
+  background: #2e2e33;
+  color: #a1a1aa;
+}
+
+/* Settings panel */
+.cobalt-right {
+  font-size: 12px;
+}
+
+.cobalt-settings--placeholder {
+  padding: 24px 14px;
+  color: #71717a;
+  text-align: center;
+}
+
+.cobalt-settings__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #26262a;
+}
+
+.cobalt-settings__icon {
+  display: inline-flex;
+  color: #a1a1aa;
+}
+
+.cobalt-settings__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.cobalt-settings__type {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #1f1f23;
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.cobalt-settings__locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 14px;
+  background: #27200e;
+  color: #fbbf24;
+}
+
+.cobalt-tabs {
+  display: flex;
+  border-bottom: 1px solid #26262a;
+}
+
+.cobalt-tabs__tab {
+  flex: 1;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #a1a1aa;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cobalt-tabs__tab--on {
+  border-bottom-color: #3b82f6;
+  color: #fff;
+}
+
+.cobalt-settings__body {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.cobalt-settings__body:disabled {
+  opacity: 0.55;
+}
+
+.cobalt-settings__group {
+  padding: 12px 14px;
+  border-bottom: 1px solid #26262a;
+}
+
+.cobalt-settings__group-title {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+}
+
+.cobalt-settings__empty {
+  padding: 12px 14px;
+  color: #71717a;
+}
+
+.cobalt-field {
+  margin-bottom: 10px;
+}
+
+.cobalt-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 18px;
+  margin-bottom: 4px;
+}
+
+.cobalt-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #d4d4d8;
+}
+
+.cobalt-field__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+
+.cobalt-field__reset {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: #a1a1aa;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cobalt-field__reset:hover {
+  background: #2e2e33;
+  color: #fff;
+}
+
+.cobalt-field__hint {
+  margin-top: 3px;
+  color: #71717a;
+  font-size: 11px;
+}
+
+.cobalt-field__error {
+  margin-top: 3px;
+  color: #f87171;
+  font-size: 11px;
+}
+
+.cobalt-field--invalid .cobalt-input {
+  border-color: #b91c1c;
+}
+
+.cobalt-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #2e2e33;
+  border-radius: 5px;
+  background: #1a1a1d;
+  color: #f4f4f5;
+  font: inherit;
+  font-size: 12px;
+}
+
+.cobalt-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.cobalt-input--muted {
+  color: #71717a;
+}
+
+.cobalt-number {
+  display: flex;
+  gap: 4px;
+}
+
+.cobalt-number__unit {
+  flex: none;
+  width: 62px;
+}
+
+.cobalt-color {
+  display: flex;
+  gap: 4px;
+}
+
+.cobalt-color__swatch {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #2e2e33;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.cobalt-sides {
+  display: grid;
+  gap: 6px;
+}
+
+.cobalt-sides__side {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+}
+
+.cobalt-sides__label {
+  color: #a1a1aa;
+}
+
+.cobalt-sides__link {
+  justify-self: start;
+  padding: 2px 8px;
+  border: 1px solid #2e2e33;
+  border-radius: 4px;
+  background: none;
+  color: #a1a1aa;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cobalt-sides__link--on {
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+.cobalt-preview {
+  max-height: 120px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px dashed #2e2e33;
+  border-radius: 5px;
+  color: #d4d4d8;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+/* Inline text editing: the iframe takes the pointer, the overlay only draws. */
+.cobalt-artboard--editing iframe {
+  pointer-events: auto;
+}
+
+.cobalt-artboard--editing .cobalt-overlay {
+  pointer-events: none;
 }

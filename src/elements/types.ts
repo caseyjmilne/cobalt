@@ -15,6 +15,46 @@ export interface ElementRenderProps<P extends Props = Props> {
   children?: ReactNode;
 }
 
+export type ControlType =
+  | 'select'
+  | 'text'
+  | 'number+unit'
+  | 'color'
+  | 'segmented'
+  /** Four number+unit inputs (top, right, bottom, left) with a "link all sides" toggle. */
+  | 'sides'
+  /** Edited inline on the canvas; the panel shows a read-only preview. */
+  | 'canvas-text';
+
+export interface ControlOption {
+  value: string;
+  label: string;
+}
+
+export interface ControlDef {
+  /** A prop name (Content tab) or a camelCase CSS property (Style tab). */
+  key: string;
+  label: string;
+  control: ControlType;
+  options?: ControlOption[];
+  default?: string;
+  /** For number+unit and sides. An empty string means unitless. */
+  units?: string[];
+  /** For sides: the four longhand properties, top, right, bottom, left. */
+  sides?: [string, string, string, string];
+}
+
+export interface ControlGroup {
+  id: string;
+  label: string;
+  controls: ControlDef[];
+}
+
+export interface ElementControls {
+  content: ControlDef[];
+  style: ControlGroup[];
+}
+
 export interface ElementDefinition<P extends Props = Props> {
   type: string;
   label: string;
@@ -26,4 +66,6 @@ export interface ElementDefinition<P extends Props = Props> {
   /** Child types this element accepts: null for any type, an empty array for none. */
   allowedChildren: string[] | null;
   render: ComponentType<ElementRenderProps<P>>;
+  /** Settings panel controls. */
+  controls: ElementControls;
 }

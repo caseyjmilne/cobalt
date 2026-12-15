@@ -1,8 +1,6 @@
-import { STYLE_PROPERTIES } from '../document/styleProperties.js';
+import { isAllowedStyleProperty, isSafeStyleValue } from '../document/styleSafety';
 import type { Document, FrameSize, FrameValues, LayoutMode, LayoutValues, Node, NodeId, StyleValues } from '../document/types';
 
-const ALLOWED = new Set<string>(STYLE_PROPERTIES);
-const UNSAFE_VALUE = /[;{}<]|expression\(/i;
 
 /**
  * Builds one `.pb-<id>` rule per node from its base layout, base styles and, inside freeform
@@ -47,7 +45,7 @@ function styleDeclarations(values: StyleValues | undefined): string[] {
   }
 
   return Object.entries(values)
-    .filter(([property, value]) => ALLOWED.has(property) && typeof value === 'string' && !UNSAFE_VALUE.test(value))
+    .filter(([property, value]) => isAllowedStyleProperty(property) && isSafeStyleValue(value))
     .map(([property, value]) => `${toKebabCase(property)}: ${value}`);
 }
 
@@ -62,7 +60,7 @@ const JUSTIFY: Record<string, string> = {
 };
 
 function layoutDeclarations(layout: LayoutValues | undefined): string[] {
-  const safe = (value: string | undefined) => (value !== undefined && !UNSAFE_VALUE.test(value) ? value : undefined);
+  const safe = (value: string | undefined) => (isSafeStyleValue(value) ? value : undefined);
   const declarations: string[] = [];
   const add = (property: string, value: string | undefined) => {
     if (value !== undefined) declarations.push(`${property}: ${value}`);
@@ -140,7 +138,7 @@ interface Padding {
 /** The four padding sides from a node's styles: the `padding` shorthand, then any longhands. */
 export function paddingOf(styles: StyleValues | undefined): Padding {
   const safe = (value: string | undefined) =>
-    typeof value === 'string' && value.trim() !== '' && !UNSAFE_VALUE.test(value) ? value.trim() : undefined;
+    isSafeStyleValue(value) && value.trim() !== '' ? value.trim() : undefined;
 
   const padding: Padding = {};
   const shorthand = safe(styles?.padding);
