@@ -5,7 +5,8 @@ export type LayerDropZone = 'above' | 'below' | 'inside';
 
 export interface LayerDrag {
   draggedId: NodeId;
-  startY: number;
+  /** Pointer position where the press started (client px). */
+  start: { x: number; y: number };
   started: boolean;
   /** The row under the pointer and where on it; null when the drop would be invalid. */
   target: { id: NodeId; zone: LayerDropZone } | null;
@@ -21,7 +22,7 @@ interface LayersState {
   initialize: (document: Document, depth?: number) => void;
   toggle: (id: NodeId) => void;
   expand: (ids: NodeId[]) => void;
-  startDrag: (draggedId: NodeId, startY: number) => void;
+  startDrag: (draggedId: NodeId, start: { x: number; y: number }) => void;
   updateDrag: (changes: Partial<LayerDrag>) => void;
   endDrag: () => void;
   reset: () => void;
@@ -64,7 +65,7 @@ export const useLayersStore = create<LayersState>()((set, get) => ({
       return { expandedIds: new Set([...state.expandedIds, ...ids]) };
     }),
 
-  startDrag: (draggedId, startY) => set({ drag: { draggedId, startY, started: false, target: null } }),
+  startDrag: (draggedId, start) => set({ drag: { draggedId, start, started: false, target: null } }),
   updateDrag: (changes) => set((state) => (state.drag ? { drag: { ...state.drag, ...changes } } : state)),
   endDrag: () => {
     const dragged = get().drag?.started ?? false;

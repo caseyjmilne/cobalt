@@ -24,6 +24,8 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
   const selected = useEditorStore((state) => state.selectedId === id);
   const hovered = useEditorStore((state) => state.hoveredId === id);
   const expanded = useLayersStore((state) => state.expandedIds.has(id));
+  const dropZone = useLayersStore((state) => (state.drag?.started && state.drag.target?.id === id ? state.drag.target.zone : null));
+  const dragging = useLayersStore((state) => state.drag?.started === true && state.drag.draggedId === id);
   const [renaming, setRenaming] = useState(false);
 
   if (!node) return null;
@@ -40,6 +42,8 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
     hovered && 'cobalt-layer--hovered',
     hidden && 'cobalt-layer--hidden',
     isRoot && 'cobalt-layer--root',
+    dragging && 'cobalt-layer--dragging',
+    dropZone && `cobalt-layer--drop-${dropZone}`,
   ].filter(Boolean);
 
   return (
@@ -51,8 +55,20 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
       aria-selected={selected}
       aria-expanded={container && !isRoot ? expanded : undefined}
       aria-level={depth + 1}
-      style={{ paddingLeft: 6 + depth * INDENT, height: ROW_HEIGHT, ...(top !== undefined && { position: 'absolute', top, left: 0, right: 0 }) }}
-      onClick={() => useEditorStore.getState().setSelected(id)}
+      style={{
+        paddingLeft: 6 + depth * INDENT,
+        height: ROW_HEIGHT,
+        ['--cobalt-layer-indent' as string]: `${6 + depth * INDENT}px`,
+        ...(top !== undefined && { position: 'absolute', top, left: 0, right: 0 }),
+      }}
+      onPointerDown={(event) => {
+        // The root is not draggable; buttons and the rename input keep their own behaviour.
+        if (event.button !== 0 || isRoot || renaming || (event.target as Element).closest('button, input')) return;
+        useLayersStore.getState().startDrag(id, { x: event.clientX, y: event.clientY });
+      }}
+      onClick={() => {
+        if (!useLayersStore.getState().suppressClick) useEditorStore.getState().setSelected(id);
+      }}
       onMouseEnter={() => useEditorStore.getState().setHovered(id)}
       onMouseLeave={() => useEditorStore.getState().setHovered(null)}
     >

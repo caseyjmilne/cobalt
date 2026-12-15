@@ -244,4 +244,84 @@ describe('LayersPanel', () => {
     // jsdom has no layout, so the viewport is 0px tall: only the overscan rows render.
     expect(container.querySelectorAll('[data-layer-id]').length).toBeLessThan(50);
   });
+
+  describe('reorder by dragging rows', () => {
+    const ROW = 28;
+
+    /** jsdom has no layout: give each row a 28px slot and resolve elementFromPoint from it. */
+    function layout() {
+      const rowEls = [...container.querySelectorAll<HTMLElement>('[data-layer-id]')];
+      rowEls.forEach((el, index) => {
+        el.getBoundingClientRect = () => ({ top: index * ROW, bottom: (index + 1) * ROW, left: 0, right: 260, height: ROW, width: 260, x: 0, y: index * ROW, toJSON: () => ({}) });
+      });
+      document.elementFromPoint = (_x: number, y: number) => rowEls[Math.floor(y / ROW)] ?? null;
+    }
+
+    function pointer(type: string, target: EventTarget, y: number) {
+      act(() => {
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX: 50, clientY: y }));
+      });
+    }
+
+    /** Drags the row `from` to vertical position `toY`. */
+    function dragRow(from: string, toY: number, check?: () => void) {
+      layout();
+      const fromIndex = [...container.querySelectorAll('[data-layer-id]')].indexOf(row(from));
+      pointer('pointerdown', row(from), fromIndex * ROW + ROW / 2);
+      pointer('pointermove', window, toY);
+      check?.();
+      pointer('pointerup', window, toY);
+    }
+
+    /** root > [hero > [title, text2], side (box)] */
+    function reorderDocument(): Document {
+      let doc = fixture();
+      doc = insertNode(doc, { type: 'text', parentId: 'n_hero01', id: 'n_text002', frame: { x: 0, y: 0 } }).document;
+      doc = insertNode(doc, { type: 'box', parentId: 'root', id: 'n_side001' }).document;
+      return doc;
+    }
+
+    it('reorders within a parent', () => {
+      render(reorderDocument());
+      // Rows: root 0, hero 1, title 2, text2 3, side 4. Top half of the title row = above it.
+      dragRow('n_text002', 2 * ROW + 5);
+
+      expect(useDocumentStore.getState().document.nodes.n_hero01.children).toEqual(['n_text002', 'n_title1']);
+      expect(rows().map((r) => r.id)).toEqual(['root', 'n_hero01', 'n_text002', 'n_title1', 'n_side001']);
+    });
+
+    it('reparents inside a container and shows the indicator', () => {
+      render(reorderDocument());
+      // Middle of the side box row = inside.
+      dragRow('n_title1', 4 * ROW + 14, () => {
+        expect(row('n_side001').classList.contains('cobalt-layer--drop-inside')).toBe(true);
+        expect(row('n_title1').classList.contains('cobalt-layer--dragging')).toBe(true);
+      });
+
+      const doc = useDocumentStore.getState().document;
+      expect(doc.nodes.n_side001.children).toEqual(['n_title1']);
+      expect(doc.nodes.n_title1.parent).toBe('n_side001');
+      expect(useEditorStore.getState().selectedId).toBe('n_title1');
+    });
+
+    it('shows no indicator and does nothing for an invalid drop', () => {
+      render(reorderDocument());
+      const before = useDocumentStore.getState().document;
+      // The hero onto its own child.
+      dragRow('n_hero01', 2 * ROW + 20, () => {
+        expect(container.querySelector('[class*="cobalt-layer--drop-"]')).toBeNull();
+      });
+
+      expect(useDocumentStore.getState().document).toBe(before);
+    });
+
+    it('the root row cannot be dragged', () => {
+      render(reorderDocument());
+      const before = useDocumentStore.getState().document;
+      dragRow('root', 4 * ROW + 14);
+
+      expect(useLayersStore.getState().drag).toBeNull();
+      expect(useDocumentStore.getState().document).toBe(before);
+    });
+  });
 });

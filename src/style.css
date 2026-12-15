@@ -391,3 +391,31 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
 .cobalt-layer__action--on {
   color: #e4e4e7;
 }
+
+/* Layer reordering */
+.cobalt-layer--dragging {
+  opacity: 0.4;
+}
+
+.cobalt-layer--drop-above::before,
+.cobalt-layer--drop-below::before {
+  content: "";
+  position: absolute;
+  left: var(--cobalt-layer-indent, 0);
+  right: 4px;
+  height: 2px;
+  background: #3b82f6;
+  pointer-events: none;
+}
+
+.cobalt-layer--drop-above::before {
+  top: -1px;
+}
+
+.cobalt-layer--drop-below::before {
+  bottom: -1px;
+}
+
+.cobalt-layer--drop-inside {
+  box-shadow: inset 0 0 0 2px #3b82f6;
+}
