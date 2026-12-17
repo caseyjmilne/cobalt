@@ -1,8 +1,7 @@
 import Canvas from './Canvas';
 import SaveBar from './SaveBar';
 import BreakpointSwitcher from './BreakpointSwitcher';
-import SettingsPanel from '../panels/settings/SettingsPanel';
-import ElementsPanel from '../panels/ElementsPanel';
+import LeftPanel from '../panels/LeftPanel';
 import LayersPanel from '../panels/layers/LayersPanel';
 import HistoryPanel from '../panels/history/HistoryPanel';
 
@@ -14,16 +13,13 @@ export default function Layout() {
         <SaveBar />
       </header>
       <aside className="cobalt-panel cobalt-left">
-        <ElementsPanel />
-        <LayersPanel />
+        <LeftPanel />
       </aside>
       <main className="cobalt-main">
         <Canvas />
       </main>
       <aside className="cobalt-panel cobalt-right">
-        <div className="cobalt-right__settings">
-          <SettingsPanel />
-        </div>
+        <LayersPanel />
         <HistoryPanel />
       </aside>
       <footer className="cobalt-panel cobalt-footer" />

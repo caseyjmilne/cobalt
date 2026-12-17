@@ -9,7 +9,7 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
 
 .cobalt-layout {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 300px;
+  grid-template-columns: 300px minmax(0, 1fr) 260px;
   grid-template-rows: 48px minmax(0, 1fr) 40px;
   grid-template-areas:
     "header header header"
@@ -259,11 +259,85 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
-/* Left sidebar: elements on top, layers fill the rest. */
+/* Left sidebar: the + Add bar, then the settings or the blocks. */
 .cobalt-left {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.cobalt-left-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cobalt-left-panel__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #26262a;
+}
+
+#cobalt-root .cobalt-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border: 1px solid #2e2e33;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: #e4e4e7;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#cobalt-root .cobalt-add-button:hover {
+  border-color: #3f3f46;
+  color: #fff;
+}
+
+#cobalt-root .cobalt-add-button--on {
+  border-color: #3b82f6;
+  background: #3b82f6;
+  color: #fff;
+}
+
+#cobalt-root .cobalt-add-button .cobalt-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+
+#cobalt-root .cobalt-left-panel__back {
+  min-height: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #93c5fd;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#cobalt-root .cobalt-left-panel__back:hover {
+  text-decoration: underline;
+}
+
+.cobalt-left-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 /* Layers panel */
@@ -273,7 +347,6 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   flex: 1;
   min-height: 0;
   padding: 14px 0 0;
-  border-top: 1px solid #26262a;
 }
 
 .cobalt-layers .cobalt-panel__title {
@@ -1115,17 +1188,11 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   font-size: 12px;
 }
 
-/* Right panel: settings on top (scrolls), restore points below. */
+/* Right panel: layers on top (scrolls), restore points below. */
 .cobalt-right {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-.cobalt-right__settings {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
 }
 
 /* History: the restore points, a collapsible section under the settings. */
