@@ -109,4 +109,41 @@ describe('history store', () => {
     expect(history().index).toBe(MAX_ENTRIES - 1);
     expect(history().entries[0].label).toBe(`Rename Name 19 to Name 20`);
   });
+
+  describe('hydrate', () => {
+    const stored = (count: number, index: number) => ({
+      entries: Array.from({ length: count }, (_, i) => ({ id: 100 + i, label: `Step ${i}`, at: 1734470000000 + i, document: fixture() })),
+      index,
+    });
+
+    it('makes the current point exactly the loaded document', () => {
+      const loaded = fixture();
+      expect(history().hydrate(stored(3, 1), loaded)).toBe(true);
+      expect(history().index).toBe(1);
+      expect(history().entries[1].document).toBe(loaded);
+    });
+
+    it('keeps numbering after the stored points', () => {
+      history().hydrate(stored(3, 2), fixture());
+      useDocumentStore.getState().renameNode('n_title1', 'New');
+      expect(history().entries.at(-1)!.id).toBeGreaterThan(102);
+    });
+
+    it('keeps the last MAX_ENTRIES points', () => {
+      history().hydrate(stored(MAX_ENTRIES + 3, MAX_ENTRIES + 2), fixture());
+      expect(history().entries).toHaveLength(MAX_ENTRIES);
+      expect(history().entries[0].label).toBe('Step 3');
+      expect(history().index).toBe(MAX_ENTRIES - 1);
+    });
+
+    it.each([null, 'x', { entries: [], index: 0 }, { entries: [{ id: 1 }], index: 0 }, { ...stored(2, 1), index: 5 }])(
+      'rejects an unusable history (%#)',
+      (value) => {
+        const before = history().entries;
+        expect(history().hydrate(value, fixture())).toBe(false);
+        expect(history().entries).toBe(before);
+      },
+    );
+  });
 });
+

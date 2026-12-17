@@ -68,6 +68,68 @@ describe('load', () => {
   });
 });
 
+describe('history across reloads', () => {
+  function storedHistory() {
+    const steps = ['Opened', 'Rename Title to A', 'Rename A to B'];
+    const names = ['Title', 'A', 'B'];
+    return {
+      entries: steps.map((label, i) => {
+        const document = fixture();
+        document.nodes.n_title1.name = names[i];
+        return { id: 40 + i, label, at: 1734470000000 + i, document };
+      }),
+      index: 2,
+    };
+  }
+
+  it('restores the stored restore points on load, and undo goes back through them', async () => {
+    const history = storedHistory();
+    fetchMock.mockImplementationOnce(() => respond(200, { document: history.entries[2].document, history }));
+
+    await load();
+
+    expect(useHistoryStore.getState().entries.map((entry) => entry.label)).toEqual(['Opened', 'Rename Title to A', 'Rename A to B']);
+    expect(useHistoryStore.getState().index).toBe(2);
+    expect(useDocumentStore.getState().isDirty).toBe(false);
+
+    useDocumentStore.getState().undo();
+    expect(useDocumentStore.getState().document.nodes.n_title1.name).toBe('A');
+  });
+
+  it('starts at "Opened" when the stored history is missing or unusable', async () => {
+    fetchMock.mockImplementationOnce(() => respond(200, { document: fixture(), history: { entries: 'nope', index: 0 } }));
+    await load();
+    expect(useHistoryStore.getState().entries.map((entry) => entry.label)).toEqual(['Opened']);
+  });
+
+  it('saves the history with the document, so a reload gets it back', async () => {
+    await load();
+    useDocumentStore.getState().renameNode('n_title1', 'A');
+    await settle();
+    useDocumentStore.getState().setNodeFlags('n_hero01', { locked: true });
+    useDocumentStore.getState().undo();
+    await settle();
+
+    const body = JSON.parse(posts().at(-1)![1].body);
+    expect(body.history.index).toBe(1);
+    expect(body.history.entries.map((entry: { label: string }) => entry.label)).toEqual(['Opened', 'Rename Title to A', 'Lock Hero']);
+    expect(body.history.entries[0]).not.toHaveProperty('mergeKey');
+    expect(body.history.entries[1].document).toEqual(body.document);
+
+    // Reload: the server returns what was saved.
+    resetAutosave();
+    useSyncStore.setState({ loadStatus: 'idle' });
+    useDocumentStore.getState().setDocument(fixture());
+    fetchMock.mockImplementationOnce(() => respond(200, { document: body.document, history: body.history }));
+    await load();
+
+    expect(useHistoryStore.getState().entries.map((entry) => entry.label)).toEqual(['Opened', 'Rename Title to A', 'Lock Hero']);
+    expect(useHistoryStore.getState().index).toBe(1);
+    useDocumentStore.getState().redo();
+    expect(useDocumentStore.getState().document.nodes.n_hero01.flags.locked).toBe(true);
+  });
+});
+
 describe('autosave', () => {
   it('saves once after a pause, not on every change', async () => {
     await load();

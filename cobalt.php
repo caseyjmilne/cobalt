@@ -15,6 +15,8 @@ use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentStorage;
 use Cobalt\Document\DocumentValidator;
+use Cobalt\Document\HistoryStorage;
+use Cobalt\Document\OptionHistoryStorage;
 use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Elements\DefaultElements;
 use Cobalt\Frontend\CanvasStyles;
@@ -53,6 +55,11 @@ function document_storage(): DocumentStorage {
 	return new OptionDocumentStorage();
 }
 
+/** Where the document's undo history is stored; switches with document_storage() (PostMetaHistoryStorage). */
+function history_storage(): HistoryStorage {
+	return new OptionHistoryStorage();
+}
+
 function document_repository(): DocumentRepository {
 	$registry = DefaultElements::registry();
 
@@ -67,7 +74,7 @@ function document_repository(): DocumentRepository {
 add_action(
 	'rest_api_init',
 	function () {
-		( new TestDocumentController( document_repository() ) )->register_routes();
+		( new TestDocumentController( document_repository(), history_storage() ) )->register_routes();
 	}
 );
 

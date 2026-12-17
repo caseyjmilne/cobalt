@@ -20,6 +20,12 @@ export interface HistoryEntry {
   mergeKey?: string;
 }
 
+/** The history as stored on the server (see includes/Document/DocumentHistory.php). */
+export interface StoredHistory {
+  entries: Array<Pick<HistoryEntry, 'id' | 'label' | 'at' | 'document'>>;
+  index: number;
+}
+
 /** Edits with the same merge key within this time become one step. */
 export const MERGE_WINDOW = 2000;
 /** The oldest points are dropped beyond this many. */
@@ -35,6 +41,13 @@ interface HistoryState {
   record: (document: Document, label: string, mergeKey?: string, now?: number) => void;
   /** Moves to a point and returns its document, or null if there is no such point. */
   jumpTo: (index: number) => Document | null;
+  /** The history to store: without merge keys, which only matter within a session. */
+  toStored: () => StoredHistory;
+  /**
+   * Restores a stored history for `document` (the loaded page). The current point becomes that
+   * document exactly. Returns false, leaving the history as is, when the stored one is unusable.
+   */
+  hydrate: (stored: unknown, document: Document) => boolean;
 }
 
 let nextId = 1;
@@ -63,6 +76,23 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
     set({ entries: trimmed, index: trimmed.length - 1 });
   },
 
+  toStored: () => ({
+    entries: get().entries.map(({ id, label, at, document }) => ({ id, label, at, document })),
+    index: get().index,
+  }),
+
+  hydrate: (stored, document) => {
+    if (!isStoredHistory(stored)) return false;
+
+    const entries: HistoryEntry[] = stored.entries.slice(-MAX_ENTRIES).map((entry) => ({ ...entry }));
+    const index = Math.min(entries.length - 1, Math.max(0, stored.index - (stored.entries.length - entries.length)));
+    entries[index] = { ...entries[index], document };
+    nextId = Math.max(nextId, ...entries.map((entry) => entry.id + 1));
+
+    set({ entries, index });
+    return true;
+  },
+
   jumpTo: (target) => {
     const { entries } = get();
     if (target < 0 || target >= entries.length) return null;
@@ -73,3 +103,27 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
 
 export const selectCanUndo = (state: HistoryState): boolean => state.index > 0;
 export const selectCanRedo = (state: HistoryState): boolean => state.index < state.entries.length - 1;
+
+function isStoredHistory(value: unknown): value is StoredHistory {
+  if (!value || typeof value !== 'object') return false;
+  const { entries, index } = value as Partial<StoredHistory>;
+  return (
+    Array.isArray(entries) &&
+    entries.length > 0 &&
+    typeof index === 'number' &&
+    Number.isInteger(index) &&
+    index >= 0 &&
+    index < entries.length &&
+    entries.every(
+      (entry) =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        typeof entry.id === 'number' &&
+        typeof entry.label === 'string' &&
+        typeof entry.at === 'number' &&
+        entry.document !== null &&
+        typeof entry.document === 'object' &&
+        typeof entry.document.nodes === 'object',
+    )
+  );
+}

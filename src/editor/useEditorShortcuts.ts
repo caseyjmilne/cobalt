@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useDocumentStore } from '../document/store';
 import { useEditorStore } from './editorStore';
-import { useSyncStore } from './syncStore';
+import { hasUnsavedChanges, useSyncStore } from './syncStore';
 
 /** Whether keyboard focus is in something that has its own text undo. */
 function isTextField(target: EventTarget | null): boolean {
@@ -67,7 +67,7 @@ export function useEditorShortcuts(): void {
     };
 
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      const unsaved = useDocumentStore.getState().isDirty || useSyncStore.getState().saveStatus === 'saving';
+      const unsaved = hasUnsavedChanges() || useSyncStore.getState().saveStatus === 'saving';
       if (!unsaved) return;
       event.preventDefault();
       // Older browsers need returnValue set to show the prompt.

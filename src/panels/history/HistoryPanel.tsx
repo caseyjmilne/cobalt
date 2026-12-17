@@ -34,7 +34,7 @@ export default function HistoryPanel() {
           );
         })}
       </ol>
-      <p className="cobalt-history__hint">Changes save automatically. Restore points last until the editor is closed.</p>
+      <p className="cobalt-history__hint">Changes save automatically, with the last 10 restore points.</p>
     </section>
   );
 }

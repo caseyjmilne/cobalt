@@ -1,3 +1,4 @@
+import type { StoredHistory } from '../document/history';
 import type { Document, ValidationError } from '../document/types';
 import { getConfig } from './config';
 
@@ -24,15 +25,16 @@ function failure(response: Response, data: any): Error {
   return new Error(typeof data?.message === 'string' ? data.message : `Request failed (HTTP ${response.status}).`);
 }
 
-export async function fetchDocument(): Promise<Document> {
+/** The document and its stored undo history (unchecked: see useHistoryStore.hydrate). */
+export async function fetchDocument(): Promise<{ document: Document; history: unknown }> {
   const { response, data } = await request('GET');
   if (!response.ok || !data?.document) throw failure(response, data);
-  return data.document as Document;
+  return { document: data.document as Document, history: data.history ?? null };
 }
 
-/** Throws DocumentValidationError on 422, Error on any other failure. */
-export async function saveDocument(document: Document): Promise<void> {
-  const { response, data } = await request('POST', { document });
+/** Saves the document, and the undo history with it. Throws DocumentValidationError on 422, Error otherwise. */
+export async function saveDocument(document: Document, history?: StoredHistory): Promise<void> {
+  const { response, data } = await request('POST', history ? { document, history } : { document });
   if (response.status === 422 && Array.isArray(data?.errors)) throw new DocumentValidationError(data.errors);
   if (!response.ok || data?.saved !== true) throw failure(response, data);
 }

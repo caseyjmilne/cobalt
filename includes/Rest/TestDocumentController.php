@@ -2,16 +2,25 @@
 
 namespace Cobalt\Rest;
 
+use Cobalt\Document\DocumentHistory;
 use Cobalt\Document\DocumentJson;
 use Cobalt\Document\DocumentRepository;
+use Cobalt\Document\HistoryStorage;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * GET/POST /cobalt/v1/test-document: the editor's document while developing outside of posts.
- * It only talks to a DocumentRepository, so the storage behind it can change without this class.
+ * GET/POST /cobalt/v1/test-document: the editor's document, and its undo history, while
+ * developing outside of posts. It only talks to a DocumentRepository and a HistoryStorage, so the
+ * storage behind them can change without this class.
+ *
+ * GET  → { document, history }            (history is null when none is stored)
+ * POST { document, history? } → { saved: true } or 422 { errors }
+ *
+ * The history is saved only with a valid document. Each restore point is checked like the
+ * document; points that do not validate are dropped, and at most 10 are kept.
  */
 class TestDocumentController {
 
@@ -21,8 +30,12 @@ class TestDocumentController {
 	/** @var DocumentRepository */
 	private $repository;
 
-	public function __construct( DocumentRepository $repository ) {
+	/** @var HistoryStorage|null */
+	private $history;
+
+	public function __construct( DocumentRepository $repository, ?HistoryStorage $history = null ) {
 		$this->repository = $repository;
+		$this->history    = $history;
 	}
 
 	public function register_routes(): void {
@@ -56,8 +69,16 @@ class TestDocumentController {
 	}
 
 	public function get_document( WP_REST_Request $request ): WP_REST_Response {
+		$history = $this->history ? DocumentHistory::sanitize( $this->history->load(), array( $this->repository, 'check' ) ) : null;
+
 		// Shaped so empty objects reach the editor as {} rather than [].
-		return new WP_REST_Response( array( 'document' => DocumentJson::toJsonShape( $this->repository->load() ) ), 200 );
+		return new WP_REST_Response(
+			array(
+				'document' => DocumentJson::toJsonShape( $this->repository->load() ),
+				'history'  => $history ? DocumentHistory::toJsonShape( $history ) : null,
+			),
+			200
+		);
 	}
 
 	public function save_document( WP_REST_Request $request ): WP_REST_Response {
@@ -78,6 +99,15 @@ class TestDocumentController {
 		$errors = $this->repository->save( $document );
 		if ( $errors ) {
 			return self::errors( $errors );
+		}
+
+		if ( $this->history && isset( $params['history'] ) ) {
+			$history = DocumentHistory::sanitize( $params['history'], array( $this->repository, 'check' ) );
+			if ( $history ) {
+				// The current point is exactly the document just saved.
+				$history['entries'][ $history['index'] ]['document'] = $this->repository->check( $document );
+				$this->history->save( $history );
+			}
 		}
 
 		return new WP_REST_Response( array( 'saved' => true ), 200 );

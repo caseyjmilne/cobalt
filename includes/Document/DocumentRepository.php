@@ -42,6 +42,16 @@ class DocumentRepository {
 	}
 
 	/**
+	 * A document brought to the current version and cleaned as save() would, or null when it does
+	 * not validate. Used for documents that are kept but not saved as the page, such as restore
+	 * points in the history.
+	 */
+	public function check( array $document ): ?array {
+		$document = $this->normalizer->normalize( $this->migrator->migrate( $document ) );
+		return $this->validator->validate( $document ) ? null : $document;
+	}
+
+	/**
 	 * Normalizes, validates and stores the document. Any validation error blocks the write.
 	 *
 	 * @return array<int, array{path: string, message: string}> Errors; empty when saved.
