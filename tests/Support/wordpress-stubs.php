@@ -210,3 +210,29 @@ function get_queried_object_id() {
 function get_the_ID() {
 	return $GLOBALS['cobalt_test_request']['current_id'];
 }
+
+// Template functions used by CanvasStyles.
+function home_url( $path = '' ) {
+	return 'http://site.test' . $path;
+}
+
+function add_query_arg( $key, $value, $url ) {
+	return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . rawurlencode( $key ) . '=' . rawurlencode( $value );
+}
+
+function language_attributes() {
+	echo 'lang="en-US"';
+}
+
+function bloginfo( $show = '' ) {
+	echo 'charset' === $show ? 'UTF-8' : 'Site';
+}
+
+/** Prints what the theme and plugins enqueue: set the output with $GLOBALS['cobalt_test_wp_head']. */
+function wp_head() {
+	echo $GLOBALS['cobalt_test_wp_head'] ?? '';
+}
+
+function body_class( $css_class = '' ) {
+	echo 'class="' . trim( 'home blog ' . $css_class ) . '"';
+}

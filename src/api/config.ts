@@ -8,6 +8,8 @@ export interface CobaltConfig {
   dev: boolean;
   /** The front-end preview page (slug "test"), or null when that page does not exist. */
   testPageUrl?: string | null;
+  /** A bare front-end page whose <head> holds the theme's styles (CanvasStyles.php). */
+  canvasStylesUrl?: string;
 }
 
 declare global {
@@ -26,6 +28,10 @@ export function getConfig(): CobaltConfig {
 
 export function testPageUrl(): string | null {
   return window.cobaltConfig?.testPageUrl ?? null;
+}
+
+export function canvasStylesUrl(): string | null {
+  return window.cobaltConfig?.canvasStylesUrl ?? null;
 }
 
 export function isDev(): boolean {

@@ -2,6 +2,7 @@
 
 namespace Cobalt;
 
+use Cobalt\Frontend\CanvasStyles;
 use Cobalt\Frontend\TestPage;
 use Cobalt\Rest\TestDocumentController;
 
@@ -63,6 +64,8 @@ class AdminPage {
 			'dev'         => defined( 'WP_DEBUG' ) && WP_DEBUG,
 			// The front-end preview page, if a page with its slug exists.
 			'testPageUrl' => self::test_page_url(),
+			// A bare front-end page whose <head> holds the theme's styles, loaded into the canvas.
+			'canvasStylesUrl' => CanvasStyles::url(),
 		);
 		wp_add_inline_script( self::HANDLE, 'window.cobaltConfig = ' . wp_json_encode( $config ) . ';', 'before' );
 

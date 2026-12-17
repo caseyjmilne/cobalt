@@ -17,6 +17,7 @@ use Cobalt\Document\DocumentStorage;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Elements\DefaultElements;
+use Cobalt\Frontend\CanvasStyles;
 use Cobalt\Frontend\TestPage;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
@@ -72,5 +73,8 @@ add_action(
 
 // Front-end preview: the page with the slug "test" shows the saved document, rendered in PHP.
 ( new TestPage( document_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+
+// The theme's front-end styles, for the editor canvas.
+( new CanvasStyles() )->register();
 
 ( new AdminPage() )->register();
