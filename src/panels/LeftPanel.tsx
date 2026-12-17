@@ -24,11 +24,11 @@ export default function LeftPanel() {
           type="button"
           className={`cobalt-add-button${showAdd ? ' cobalt-add-button--on' : ''}`}
           aria-pressed={showAdd}
+          aria-label="Add blocks"
           title={showAdd && hasElementSelected ? 'Back to the settings of the selected element' : 'Add blocks: drag them onto the page'}
           onClick={() => useEditorStore.getState().setAddPanelOpen(!addPanelOpen)}
         >
           <Icon name="plus" />
-          Add
         </button>
         {showAdd && hasElementSelected && (
           <button type="button" className="cobalt-left-panel__back" onClick={() => useEditorStore.getState().setAddPanelOpen(false)}>

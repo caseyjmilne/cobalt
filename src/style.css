@@ -282,39 +282,38 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   border-bottom: 1px solid #26262a;
 }
 
+/* The + that shows the blocks: a bare icon, white while the blocks are showing. */
 #cobalt-root .cobalt-add-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 30px;
   height: 30px;
   min-height: 0;
-  margin: 0;
-  padding: 0 12px 0 10px;
-  border: 1px solid #2e2e33;
-  border-radius: 6px;
-  background: transparent;
+  margin: 0 0 0 -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
-  color: #e4e4e7;
-  font: inherit;
-  font-size: 13px;
+  color: #a1a1aa;
   cursor: pointer;
 }
 
-#cobalt-root .cobalt-add-button:hover {
-  border-color: #3f3f46;
+#cobalt-root .cobalt-add-button:hover,
+#cobalt-root .cobalt-add-button--on {
   color: #fff;
 }
 
-#cobalt-root .cobalt-add-button--on {
-  border-color: #3b82f6;
-  background: #3b82f6;
-  color: #fff;
+#cobalt-root .cobalt-add-button:focus-visible {
+  outline: 1px solid #52525b;
+  outline-offset: 2px;
 }
 
 #cobalt-root .cobalt-add-button .cobalt-icon {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.6;
 }
 
 #cobalt-root .cobalt-left-panel__back {
@@ -324,14 +323,14 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   border: 0;
   background: none;
   box-shadow: none;
-  color: #93c5fd;
+  color: #a1a1aa;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
 #cobalt-root .cobalt-left-panel__back:hover {
-  text-decoration: underline;
+  color: #fff;
 }
 
 .cobalt-left-panel__body {
