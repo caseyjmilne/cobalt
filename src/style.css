@@ -1026,3 +1026,17 @@ ul.cobalt-select__list .cobalt-select__option--selected {
 .cobalt-section__body {
   padding: 0 14px 12px;
 }
+
+#cobalt-root .cobalt-savebar__link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+#cobalt-root .cobalt-savebar__link:hover,
+#cobalt-root .cobalt-savebar__link:focus {
+  color: #fff;
+  border-color: #3f3f46;
+  box-shadow: none;
+}

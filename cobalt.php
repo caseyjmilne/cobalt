@@ -17,6 +17,9 @@ use Cobalt\Document\DocumentStorage;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Elements\DefaultElements;
+use Cobalt\Frontend\TestPage;
+use Cobalt\Render\CssCompiler;
+use Cobalt\Render\DocumentRenderer;
 use Cobalt\Rest\TestDocumentController;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -66,5 +69,8 @@ add_action(
 		( new TestDocumentController( document_repository() ) )->register_routes();
 	}
 );
+
+// Front-end preview: the page with the slug "test" shows the saved document, rendered in PHP.
+( new TestPage( document_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
 
 ( new AdminPage() )->register();

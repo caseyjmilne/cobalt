@@ -2,6 +2,7 @@
 
 namespace Cobalt;
 
+use Cobalt\Frontend\TestPage;
 use Cobalt\Rest\TestDocumentController;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -60,6 +61,8 @@ class AdminPage {
 			'documentUrl' => rest_url( TestDocumentController::NAMESPACE . TestDocumentController::ROUTE ),
 			'nonce'       => wp_create_nonce( 'wp_rest' ),
 			'dev'         => defined( 'WP_DEBUG' ) && WP_DEBUG,
+			// The front-end preview page, if a page with its slug exists.
+			'testPageUrl' => self::test_page_url(),
 		);
 		wp_add_inline_script( self::HANDLE, 'window.cobaltConfig = ' . wp_json_encode( $config ) . ';', 'before' );
 
@@ -74,5 +77,10 @@ class AdminPage {
 		}
 		// The tag also holds the inline config script; only the bundle itself is a module.
 		return str_replace( ' id="' . self::HANDLE . '-js"', ' type="module" id="' . self::HANDLE . '-js"', $tag );
+	}
+
+	private static function test_page_url(): ?string {
+		$page = get_page_by_path( TestPage::slug() );
+		return $page ? (string) get_permalink( $page ) : null;
 	}
 }

@@ -159,3 +159,54 @@ class WP_REST_Response {
 		return $this->status;
 	}
 }
+
+// Hooks: add_filter/add_action register, apply_filters runs the registered filters.
+$GLOBALS['cobalt_test_hooks'] = array();
+
+function add_filter( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) {
+	$GLOBALS['cobalt_test_hooks'][ $hook_name ][ $priority ][] = $callback;
+	return true;
+}
+
+function add_action( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) {
+	return add_filter( $hook_name, $callback, $priority, $accepted_args );
+}
+
+function apply_filters( $hook_name, $value, ...$args ) {
+	$hooks = $GLOBALS['cobalt_test_hooks'][ $hook_name ] ?? array();
+	ksort( $hooks );
+	foreach ( $hooks as $callbacks ) {
+		foreach ( $callbacks as $callback ) {
+			$value = call_user_func( $callback, $value, ...$args );
+		}
+	}
+	return $value;
+}
+
+// The current request: which page is queried and which post the loop is on.
+$GLOBALS['cobalt_test_request'] = array(
+	'page_slug'   => null,
+	'queried_id'  => 0,
+	'current_id'  => 0,
+);
+
+function cobalt_test_set_request( ?string $page_slug, int $queried_id, int $current_id ): void {
+	$GLOBALS['cobalt_test_request'] = array(
+		'page_slug'  => $page_slug,
+		'queried_id' => $queried_id,
+		'current_id' => $current_id,
+	);
+}
+
+function is_page( $page = '' ) {
+	$slug = $GLOBALS['cobalt_test_request']['page_slug'];
+	return null !== $slug && ( '' === $page || $page === $slug );
+}
+
+function get_queried_object_id() {
+	return $GLOBALS['cobalt_test_request']['queried_id'];
+}
+
+function get_the_ID() {
+	return $GLOBALS['cobalt_test_request']['current_id'];
+}

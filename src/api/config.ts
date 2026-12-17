@@ -4,8 +4,10 @@ export interface CobaltConfig {
   documentUrl: string;
   /** wp_rest nonce, sent as X-WP-Nonce. */
   nonce: string;
-  /** WP_DEBUG: enables dev-only tools such as Reset to fixture. */
+  /** WP_DEBUG: enables dev-only tools such as Reset to blank. */
   dev: boolean;
+  /** The front-end preview page (slug "test"), or null when that page does not exist. */
+  testPageUrl?: string | null;
 }
 
 declare global {
@@ -20,6 +22,10 @@ export function getConfig(): CobaltConfig {
     throw new Error('Cobalt editor config is missing (window.cobaltConfig).');
   }
   return config;
+}
+
+export function testPageUrl(): string | null {
+  return window.cobaltConfig?.testPageUrl ?? null;
 }
 
 export function isDev(): boolean {

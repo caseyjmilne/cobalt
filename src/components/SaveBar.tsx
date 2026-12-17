@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isDev } from '../api/config';
+import { isDev, testPageUrl } from '../api/config';
 import { useDocumentStore } from '../document/store';
 import { saveLabel, useSyncStore } from '../editor/syncStore';
 
@@ -11,8 +11,21 @@ export default function SaveBar() {
   const label = saveLabel(saveStatus, isDirty);
   const state = label === 'Saving…' ? 'saving' : label.toLowerCase();
 
+  const previewUrl = testPageUrl();
+
   return (
     <div className="cobalt-savebar">
+      {previewUrl && (
+        <a
+          className="cobalt-savebar__button cobalt-savebar__button--ghost cobalt-savebar__link"
+          href={previewUrl}
+          target="_blank"
+          rel="noreferrer"
+          title={isDirty ? 'Shows the last saved version: save first to see your changes' : 'Open the test page in a new tab'}
+        >
+          View test page ↗
+        </a>
+      )}
       {isDev() && (
         <button
           type="button"

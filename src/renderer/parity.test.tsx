@@ -1,0 +1,41 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import minimal from '../../tests/fixtures/documents/minimal.json';
+import kitchenSink from '../../tests/fixtures/render/kitchen-sink.json';
+import kitchenSinkCss from '../../tests/fixtures/render/kitchen-sink.css?raw';
+import kitchenSinkHtml from '../../tests/fixtures/render/kitchen-sink.html?raw';
+import minimalCss from '../../tests/fixtures/render/minimal.css?raw';
+import minimalHtml from '../../tests/fixtures/render/minimal.html?raw';
+import { useDocumentStore } from '../document/store';
+import type { Document } from '../document/types';
+import DocumentRenderer from './DocumentRenderer';
+import { generateCss } from './generateCss';
+
+/**
+ * The editor canvas and the PHP front end (includes/Render/) must produce the same markup and CSS
+ * for the same document. Both test suites check their output against tests/fixtures/render/.
+ */
+const cases = [
+  { name: 'minimal', document: minimal as Document, css: minimalCss, html: minimalHtml },
+  { name: 'kitchen-sink', document: kitchenSink as Document, css: kitchenSinkCss, html: kitchenSinkHtml },
+];
+
+describe.each(cases)('front-end parity: $name', ({ document, css, html }) => {
+  beforeEach(() => useDocumentStore.getState().setDocument(document));
+
+  it('generates the same CSS as the PHP CssCompiler', () => {
+    expect(generateCss(document) + '\n').toBe(css);
+  });
+
+  it('renders the same markup as the PHP DocumentRenderer, apart from data-pb-id', () => {
+    // Rendered as on the canvas (server rendering would read the store's initial state).
+    const container = window.document.createElement('div');
+    const root = createRoot(container);
+    act(() => root.render(<DocumentRenderer />));
+    const markup = container.innerHTML.replace(/ data-pb-id="[^"]*"/g, '');
+    act(() => root.unmount());
+
+    expect(markup + '\n').toBe(html);
+  });
+});
