@@ -1,4 +1,5 @@
 import type { ControlOption } from '../../elements/types';
+import Select from './Select';
 import { useDraft } from './useDraft';
 
 /** Props every input shares. `commit('')` means "remove the value". */
@@ -29,17 +30,7 @@ export function TextInput({ value, commit, muted, id, label }: InputProps) {
 }
 
 export function SelectInput({ value, commit, muted, id, label, options }: InputProps & { options: ControlOption[] }) {
-  const all = value && !options.some((option) => option.value === value) ? [{ value, label: value }, ...options] : options;
-  return (
-    <select id={id} aria-label={label} className={`cobalt-input${mutedClass(muted)}`} value={value} onChange={(event) => commit(event.target.value)}>
-      <option value="">—</option>
-      {all.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  );
+  return <Select id={id} label={label} value={value} options={options} muted={muted} onChange={commit} />;
 }
 
 export function SegmentedInput({ value, commit, muted, label, options }: InputProps & { options: ControlOption[] }) {
@@ -91,21 +82,18 @@ export function NumberUnitInput({ value, commit, muted, id, label, units }: Inpu
         onBlur={flush}
         onKeyDown={(event) => event.key === 'Enter' && flush()}
       />
-      <select
-        aria-label={label ? `${label} unit` : 'Unit'}
-        className={`cobalt-input cobalt-number__unit${mutedClass(muted)}`}
+      <Select
+        compact
+        clearable={false}
+        label={label ? `${label} unit` : 'Unit'}
         value={unit}
-        onChange={(event) => {
-          const next = toValue(draft, event.target.value);
+        muted={muted}
+        options={units.map((option) => ({ value: option, label: option === '' ? '—' : option }))}
+        onChange={(nextUnit) => {
+          const next = toValue(draft, nextUnit);
           if (next !== '') commit(next);
         }}
-      >
-        {units.map((option) => (
-          <option key={option} value={option}>
-            {option === '' ? '—' : option}
-          </option>
-        ))}
-      </select>
+      />
     </div>
   );
 }

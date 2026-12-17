@@ -778,30 +778,117 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   font-size: 11px;
 }
 
-.cobalt-field--invalid .cobalt-input {
+#cobalt-root .cobalt-field--invalid .cobalt-input {
   border-color: #b91c1c;
 }
 
-.cobalt-input {
+/*
+ * Inputs and selects. Scoped under #cobalt-root so WordPress admin's forms.css (input/select
+ * rules with higher specificity: white backgrounds, min-heights, line-heights, shadows) cannot
+ * restyle them.
+ */
+#cobalt-root .cobalt-input,
+#cobalt-root .cobalt-select {
   box-sizing: border-box;
   width: 100%;
   height: 28px;
+  min-height: 0;
+  margin: 0;
   padding: 0 8px;
   border: 1px solid #2e2e33;
   border-radius: 5px;
-  background: #1a1a1d;
+  background: #1f1f23;
+  box-shadow: none;
   color: #f4f4f5;
   font: inherit;
   font-size: 12px;
+  line-height: 26px;
 }
 
-.cobalt-input:focus {
+#cobalt-root .cobalt-input:hover,
+#cobalt-root .cobalt-select:hover {
+  border-color: #3f3f46;
+}
+
+#cobalt-root .cobalt-input:focus,
+#cobalt-root .cobalt-select:focus-visible,
+#cobalt-root .cobalt-select[aria-expanded="true"] {
   outline: none;
   border-color: #3b82f6;
+  box-shadow: none;
 }
 
-.cobalt-input--muted {
+#cobalt-root .cobalt-input--muted {
   color: #71717a;
+}
+
+#cobalt-root .cobalt-input:disabled,
+#cobalt-root .cobalt-select:disabled {
+  background: #1a1a1d;
+  cursor: default;
+}
+
+#cobalt-root .cobalt-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+
+#cobalt-root .cobalt-select--compact {
+  flex: none;
+  width: 62px;
+  padding: 0 6px 0 8px;
+}
+
+.cobalt-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cobalt-select__chevron {
+  flex: none;
+  color: #a1a1aa;
+}
+
+/* The option list is portaled to <body>, outside #cobalt-root: it resets WordPress's list styles itself. */
+ul.cobalt-select__list {
+  position: fixed;
+  z-index: 100001;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #2e2e33;
+  border-radius: 6px;
+  background: #1f1f23;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #e4e4e7;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  outline: none;
+}
+
+ul.cobalt-select__list .cobalt-select__option {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 4px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+ul.cobalt-select__list .cobalt-select__option--active {
+  background: #2e2e33;
+  color: #fff;
+}
+
+ul.cobalt-select__list .cobalt-select__option--selected {
+  color: #93c5fd;
 }
 
 .cobalt-number {
@@ -809,24 +896,23 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   gap: 4px;
 }
 
-.cobalt-number__unit {
-  flex: none;
-  width: 62px;
-}
-
 .cobalt-color {
   display: flex;
   gap: 4px;
 }
 
-.cobalt-color__swatch {
+#cobalt-root .cobalt-color__swatch {
   flex: none;
+  box-sizing: border-box;
   width: 28px;
   height: 28px;
-  padding: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
   border: 1px solid #2e2e33;
   border-radius: 5px;
-  background: none;
+  background: #1f1f23;
+  box-shadow: none;
   cursor: pointer;
 }
 

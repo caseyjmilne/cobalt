@@ -31,11 +31,11 @@ function type(input: HTMLInputElement, value: string) {
   });
 }
 
-function choose(select: HTMLSelectElement, value: string) {
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value);
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+/** Opens a custom select and clicks the option with this label. */
+function choose(button: HTMLElement, optionLabel: string) {
+  act(() => button.click());
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((el) => el.textContent === optionLabel)!;
+  act(() => option.click());
 }
 
 function blur(element: HTMLElement) {
@@ -109,7 +109,7 @@ describe('Content tab', () => {
     );
     expect($('#canvas [data-pb-id="n_title1"]').tagName).toBe('H1');
 
-    choose(field('HTML tag').querySelector('select')!, 'h2');
+    choose(field('HTML tag').querySelector<HTMLElement>('[aria-haspopup="listbox"]')!, 'h2');
 
     expect(useDocumentStore.getState().document.nodes.n_title1.props.tag).toBe('h2');
     expect($('#canvas [data-pb-id="n_title1"]').tagName).toBe('H2');
@@ -253,3 +253,63 @@ describe('inline text editing', () => {
     expect(useDocumentStore.getState().document.nodes.n_title1.props.content).toBe('Changed');
   });
 });
+
+describe('select controls', () => {
+  beforeEach(() => {
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(<SettingsPanel />);
+    openStyleTab();
+  });
+
+  it('are custom selects, not native ones', () => {
+    expect(container.querySelector('select')).toBeNull();
+    expect(field('Weight').querySelector('[aria-haspopup="listbox"]')!.textContent).toBe('—');
+  });
+
+  it('pick a value and clear it with —', () => {
+    const weight = () => field('Weight').querySelector<HTMLElement>('[aria-haspopup="listbox"]')!;
+    choose(weight(), '700 Bold');
+    expect(styles().base?.fontWeight).toBe('700');
+    expect(weight().textContent).toBe('700 Bold');
+
+    choose(weight(), '—');
+    expect('fontWeight' in (styles().base ?? {})).toBe(false);
+  });
+
+  it('change the unit of a number', () => {
+    choose(field('Size').querySelector<HTMLElement>('[aria-label="Size unit"]')!, 'rem');
+    expect(styles().base?.fontSize).toBe('64rem');
+  });
+
+  it('work from the keyboard', () => {
+    const button = field('Transform').querySelector<HTMLElement>('[aria-haspopup="listbox"]')!;
+    act(() => {
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    const press = (key: string) =>
+      act(() => {
+        list.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      });
+    press('ArrowDown'); // — → None
+    press('ArrowDown'); // → UPPERCASE
+    press('Enter');
+
+    expect(styles().base?.textTransform).toBe('uppercase');
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  it('close on Escape without changing anything', () => {
+    const before = useDocumentStore.getState().document;
+    act(() => field('Transform').querySelector<HTMLElement>('[aria-haspopup="listbox"]')!.click());
+    act(() => {
+      document.querySelector('[role="listbox"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(useDocumentStore.getState().document).toBe(before);
+  });
+});
+
