@@ -6,28 +6,18 @@ import { useEditorStore } from '../../editor/editorStore';
 import { isResponsiveControl, type ControlDef, type ControlGroup } from '../../elements/types';
 import { splitCssValue } from '../../renderer/generateCss';
 import Section from '../Section';
+import BreakpointBanner from './BreakpointBanner';
 import Field from './Field';
 import { useBaseBreakpoint } from './useBaseBreakpoint';
 import { ColorInput, NumberUnitInput, SegmentedInput, SelectInput, TextInput } from './inputs';
 
 export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: ControlGroup[] }) {
-  const active = useEditorStore((state) => state.activeBreakpointId);
-  // The breakpoint being edited, unless it is the base (desktop).
-  const breakpoint = useDocumentStore((state) => {
-    const index = state.document.breakpoints.findIndex((candidate) => candidate.id === active);
-    return index > 0 ? state.document.breakpoints[index] : null;
-  });
 
   if (groups.length === 0) return <p className="cobalt-settings__empty">No style settings for this element.</p>;
 
   return (
     <>
-      {breakpoint && (
-        <p className="cobalt-settings__breakpoint">
-          Editing <strong>{breakpoint.label}</strong> (up to {breakpoint.maxWidth}px). Muted values are inherited; changing one
-          overrides it here only.
-        </p>
-      )}
+      <BreakpointBanner />
       {groups.map((group) => (
         <Section key={group.id} id={`style:${group.id}`} title={group.label}>
           {group.controls.map((def) => (

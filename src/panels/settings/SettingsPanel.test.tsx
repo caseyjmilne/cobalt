@@ -532,11 +532,11 @@ describe('settings that are the same at every breakpoint', () => {
 });
 
 describe('Advanced > Visibility', () => {
-  const row = (label: string) =>
-    [...container.querySelectorAll<HTMLElement>('.cobalt-field')].find((el) => el.querySelector('.cobalt-field__label')?.textContent?.startsWith(label))!;
-  const state = (label: string) => row(label).querySelector('[aria-checked="true"]')!.textContent;
-  const pick = (label: string, option: 'Show' | 'Hide') =>
-    click([...row(label).querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((button) => button.textContent === option)!);
+  const visibilityField = () => field('Show on this breakpoint');
+  const state = () => visibilityField().querySelector('[aria-checked="true"]')!.textContent;
+  const pick = (option: 'Show' | 'Hide') =>
+    click([...visibilityField().querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((button) => button.textContent === option)!);
+  const at = (breakpointId: string) => act(() => useEditorStore.getState().setActiveBreakpoint(breakpointId));
   const visibility = () => useDocumentStore.getState().document.nodes.n_title1.visibility;
 
   beforeEach(() => {
@@ -545,33 +545,50 @@ describe('Advanced > Visibility', () => {
     click([...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === 'Advanced')!);
   });
 
-  it('lists every breakpoint, shown by default', () => {
+  it('is one Show/Hide for the breakpoint being edited, shown by default', () => {
     expect(container.querySelector('.cobalt-section__toggle')!.textContent).toBe('Visibility');
-    expect(['Desktop', 'Tablet', 'Mobile'].map(state)).toEqual(['Show', 'Show', 'Show']);
-    expect(row('Desktop').textContent).toContain('Shown by default');
+    expect(container.querySelectorAll('[role="radiogroup"]')).toHaveLength(1);
+    expect(state()).toBe('Show');
+    expect(visibilityField().textContent).toContain('Shown by default');
   });
 
-  it('shows only on tablet in three clicks', () => {
-    pick('Desktop', 'Hide');
-    pick('Tablet', 'Show');
-    pick('Mobile', 'Hide');
+  it('saves to the breakpoint being edited, and narrower ones inherit it', () => {
+    at('tablet');
+    expect(container.querySelector('.cobalt-settings__breakpoint')!.textContent).toContain('Editing Tablet');
+
+    pick('Hide');
+    expect(visibility()).toEqual({ tablet: { hidden: true } });
+    expect(visibilityField().querySelector('.cobalt-field__dot')).not.toBeNull();
+    expect(visibilityField().textContent).toContain('Overrides Desktop: Shown');
+
+    at('mobile');
+    expect(state()).toBe('Hide');
+    expect(visibilityField().textContent).toContain('Inherited from Tablet');
+    expect(visibilityField().querySelector('.cobalt-input--muted')).not.toBeNull();
+
+    at('desktop');
+    expect(state()).toBe('Show');
+  });
+
+  it('shows only on tablet: hide on desktop, show on tablet, hide on mobile', () => {
+    pick('Hide');
+    at('tablet');
+    expect(state()).toBe('Hide');
+    pick('Show');
+    at('mobile');
+    pick('Hide');
 
     expect(visibility()).toEqual({ base: { hidden: true }, tablet: { hidden: false }, mobile: { hidden: true } });
-    expect(['Desktop', 'Tablet', 'Mobile'].map(state)).toEqual(['Hide', 'Show', 'Hide']);
-    expect(['Desktop', 'Tablet', 'Mobile'].every((label) => row(label).querySelector('.cobalt-field__dot'))).toBe(true);
   });
 
-  it('lets narrower breakpoints inherit, muted, and reset goes back to inheriting', () => {
-    pick('Tablet', 'Hide');
+  it('reset goes back to the inherited value', () => {
+    at('tablet');
+    pick('Hide');
+    click(visibilityField().querySelector<HTMLButtonElement>('.cobalt-field__reset')!);
 
-    expect(state('Mobile')).toBe('Hide');
-    expect(row('Mobile').textContent).toContain('Inherited from Tablet');
-    expect(row('Mobile').querySelector('.cobalt-input--muted')).not.toBeNull();
-    expect(row('Tablet').querySelector('.cobalt-field__dot')).not.toBeNull();
-
-    click(row('Tablet').querySelector<HTMLButtonElement>('.cobalt-field__reset')!);
     expect(visibility()).toBeUndefined();
-    expect(state('Mobile')).toBe('Show');
+    expect(state()).toBe('Show');
   });
 });
+
 

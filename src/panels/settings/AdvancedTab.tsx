@@ -1,7 +1,10 @@
-import { useDocumentStore } from '../../document/store';
+import { useId } from 'react';
 import { resolveVisibility } from '../../document/responsive';
-import type { Breakpoint, NodeId } from '../../document/types';
+import { useDocumentStore } from '../../document/store';
+import type { NodeId } from '../../document/types';
+import { useEditorStore } from '../../editor/editorStore';
 import Section from '../Section';
+import BreakpointBanner from './BreakpointBanner';
 import Field from './Field';
 import { SegmentedInput } from './inputs';
 
@@ -10,42 +13,53 @@ const OPTIONS = [
   { value: 'hide', label: 'Hide' },
 ];
 
-/** Settings that are neither content nor style. For now: visibility per breakpoint. */
+/** Settings that are neither content nor style. For now: visibility. */
 export default function AdvancedTab({ nodeId }: { nodeId: NodeId }) {
-  const breakpoints = useDocumentStore((state) => state.document.breakpoints);
-
   return (
-    <Section id="advanced:visibility" title="Visibility">
-      <p className="cobalt-settings__note">
-        Hide this element at some screen sizes. Each breakpoint follows the wider one until you change it here.
-      </p>
-      {breakpoints.map((breakpoint, index) => (
-        <VisibilityField key={breakpoint.id} nodeId={nodeId} breakpoint={breakpoint} isBase={index === 0} />
-      ))}
-    </Section>
+    <>
+      <BreakpointBanner />
+      <Section id="advanced:visibility" title="Visibility">
+        <VisibilityField nodeId={nodeId} />
+      </Section>
+    </>
   );
 }
 
-function VisibilityField({ nodeId, breakpoint, isBase }: { nodeId: NodeId; breakpoint: Breakpoint; isBase: boolean }) {
-  const hidden = useDocumentStore((state) => {
+/**
+ * Show or hide at the breakpoint being edited, like any overridable setting: inherited from the
+ * wider breakpoint until changed here, then marked with a dot and a reset.
+ */
+function VisibilityField({ nodeId }: { nodeId: NodeId }) {
+  const id = useId();
+  const breakpointId = useEditorStore((state) => state.activeBreakpointId);
+  const resolved = useDocumentStore((state) => {
     const node = state.document.nodes[nodeId];
-    return node ? resolveVisibility(state.document, node, breakpoint.id).hidden : false;
+    const { hidden, sourceBreakpointId } = node ? resolveVisibility(state.document, node, breakpointId) : { hidden: false, sourceBreakpointId: undefined };
+    return `${hidden ? 'hide' : 'show'}|${sourceBreakpointId ?? ''}`;
   });
-  const source = useDocumentStore((state) => {
-    const node = state.document.nodes[nodeId];
-    return node ? resolveVisibility(state.document, node, breakpoint.id).sourceBreakpointId : undefined;
-  });
-  const sourceLabel = useDocumentStore((state) => state.document.breakpoints.find((candidate) => candidate.id === source)?.label);
+  const [value, source] = resolved.split('|');
+  const breakpoints = useDocumentStore((state) => state.document.breakpoints);
 
-  const setHere = source === breakpoint.id;
-  const inheritedFrom = source && !setHere ? sourceLabel : undefined;
-  const label = `${breakpoint.label}${breakpoint.maxWidth ? ` (up to ${breakpoint.maxWidth}px)` : ''}`;
-  const set = (value: boolean | null) => useDocumentStore.getState().setVisibility(nodeId, breakpoint.id, value);
+  // Set here at a narrower breakpoint: what reset goes back to.
+  const overrides = useDocumentStore((state) => {
+    if (source !== breakpointId) return undefined;
+    const { breakpoints } = state.document;
+    const wider = breakpoints[breakpoints.findIndex((breakpoint) => breakpoint.id === breakpointId) - 1];
+    const node = state.document.nodes[nodeId];
+    if (!wider || !node) return undefined;
+    const inherited = resolveVisibility(state.document, node, wider.id);
+    const from = breakpoints.find((breakpoint) => breakpoint.id === (inherited.sourceBreakpointId ?? breakpoints[0].id))?.label;
+    return `${from}: ${inherited.hidden ? 'Hidden' : 'Shown'}`;
+  });
+
+  const setHere = source === breakpointId;
+  const inheritedFrom = source && !setHere ? breakpoints.find((breakpoint) => breakpoint.id === source)?.label : undefined;
+  const set = (hidden: boolean | null) => useDocumentStore.getState().setVisibility(nodeId, breakpointId, hidden);
 
   return (
-    <Field label={label} setHere={setHere} onReset={() => set(null)} inheritedFrom={inheritedFrom}>
-      <SegmentedInput label={`Visibility on ${breakpoint.label}`} value={hidden ? 'hide' : 'show'} muted={!setHere} options={OPTIONS} commit={(value) => set(value === 'hide')} />
-      {!setHere && !inheritedFrom && isBase && <div className="cobalt-field__hint">Shown by default</div>}
+    <Field label="Show on this breakpoint" htmlFor={id} setHere={setHere} onReset={() => set(null)} inheritedFrom={inheritedFrom} overrides={overrides}>
+      <SegmentedInput id={id} label="Visibility" value={value} muted={!setHere} options={OPTIONS} commit={(next) => set(next === 'hide')} />
+      {!source && <div className="cobalt-field__hint">Shown by default</div>}
     </Field>
   );
 }
