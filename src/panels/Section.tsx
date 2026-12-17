@@ -5,7 +5,7 @@ import Icon from './icons';
 interface SectionProps {
   /** Remembers the open state across selections; the same id is the same section everywhere. */
   id: string;
-  title: string;
+  title: ReactNode;
   children: ReactNode;
 }
 

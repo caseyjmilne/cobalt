@@ -266,22 +266,14 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   overflow: hidden;
 }
 
-/* Left sidebar lower half: Layers | History tabs */
-.cobalt-left-tabs {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  border-top: 1px solid #26262a;
-}
-
 /* Layers panel */
 .cobalt-layers {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 6px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid #26262a;
 }
 
 .cobalt-layers .cobalt-panel__title {
@@ -1078,14 +1070,6 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   box-shadow: none;
 }
 
-#cobalt-root .cobalt-tabs--left .cobalt-tabs__tab {
-  padding: 9px 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 /* Undo / redo */
 .cobalt-savebar__history {
   display: inline-flex;
@@ -1131,25 +1115,57 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   font-size: 12px;
 }
 
-/* History panel */
-.cobalt-history {
+/* Right panel: settings on top (scrolls), restore points below. */
+.cobalt-right {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.cobalt-right__settings {
   flex: 1;
   min-height: 0;
+  overflow: auto;
+}
+
+/* History: the restore points, a collapsible section under the settings. */
+.cobalt-history {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 40%;
+  min-height: 0;
+  border-top: 1px solid #26262a;
+}
+
+.cobalt-history > .cobalt-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-bottom: 0;
+}
+
+.cobalt-history .cobalt-section__body {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0 8px;
 }
 
 .cobalt-history__list {
-  flex: 1;
-  min-height: 0;
   margin: 0;
-  padding: 6px 0;
-  overflow: auto;
+  padding: 0;
   list-style: none;
 }
 
 .cobalt-history__list li {
   margin: 0;
+}
+
+.cobalt-history__count {
+  margin-left: auto;
+  color: #71717a;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 #cobalt-root .cobalt-history__entry {
@@ -1212,8 +1228,7 @@ ul.cobalt-select__list .cobalt-select__option--selected {
 
 .cobalt-history__hint {
   margin: 0;
-  padding: 8px 14px 12px;
-  border-top: 1px solid #26262a;
+  padding: 6px 14px 0;
   color: #71717a;
   font-size: 11px;
 }

@@ -79,6 +79,7 @@ export default function LayersPanel() {
 
   return (
     <section className="cobalt-layers" aria-label="Layers">
+      <h2 className="cobalt-panel__title">Layers</h2>
       <div
         ref={listRef}
         className="cobalt-layers__list"
