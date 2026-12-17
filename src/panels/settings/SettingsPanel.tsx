@@ -4,10 +4,17 @@ import { useEditorStore } from '../../editor/editorStore';
 import { getElement } from '../../elements/registry';
 import Icon from '../icons';
 import RenameInput from '../RenameInput';
+import AdvancedTab from './AdvancedTab';
 import ContentTab from './ContentTab';
 import StyleTab from './StyleTab';
 
-type Tab = 'content' | 'style';
+type Tab = 'content' | 'style' | 'advanced';
+
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'content', label: 'Content' },
+  { id: 'style', label: 'Style' },
+  { id: 'advanced', label: 'Advanced' },
+];
 
 /** Edits the selected node, driven by the element's control definitions in the registry. */
 export default function SettingsPanel() {
@@ -52,7 +59,7 @@ export default function SettingsPanel() {
       )}
 
       <div className="cobalt-tabs" role="tablist">
-        {(['content', 'style'] as const).map((id) => (
+        {TABS.map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -61,18 +68,16 @@ export default function SettingsPanel() {
             className={`cobalt-tabs__tab${tab === id ? ' cobalt-tabs__tab--on' : ''}`}
             onClick={() => setTab(id)}
           >
-            {id === 'content' ? 'Content' : 'Style'}
+            {label}
           </button>
         ))}
       </div>
 
       {/* A disabled fieldset disables every control inside it. key: fresh inputs per node. */}
       <fieldset key={node.id} className="cobalt-settings__body" disabled={locked}>
-        {tab === 'content' ? (
-          <ContentTab nodeId={node.id} controls={element.controls.content} locked={locked} />
-        ) : (
-          <StyleTab nodeId={node.id} groups={element.controls.style} />
-        )}
+        {tab === 'content' && <ContentTab nodeId={node.id} controls={element.controls.content} locked={locked} />}
+        {tab === 'style' && <StyleTab nodeId={node.id} groups={element.controls.style} />}
+        {tab === 'advanced' && <AdvancedTab nodeId={node.id} />}
       </fieldset>
     </div>
   );

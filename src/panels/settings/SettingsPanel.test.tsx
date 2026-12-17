@@ -531,3 +531,47 @@ describe('settings that are the same at every breakpoint', () => {
   });
 });
 
+describe('Advanced > Visibility', () => {
+  const row = (label: string) =>
+    [...container.querySelectorAll<HTMLElement>('.cobalt-field')].find((el) => el.querySelector('.cobalt-field__label')?.textContent?.startsWith(label))!;
+  const state = (label: string) => row(label).querySelector('[aria-checked="true"]')!.textContent;
+  const pick = (label: string, option: 'Show' | 'Hide') =>
+    click([...row(label).querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((button) => button.textContent === option)!);
+  const visibility = () => useDocumentStore.getState().document.nodes.n_title1.visibility;
+
+  beforeEach(() => {
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(<SettingsPanel />);
+    click([...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === 'Advanced')!);
+  });
+
+  it('lists every breakpoint, shown by default', () => {
+    expect(container.querySelector('.cobalt-section__toggle')!.textContent).toBe('Visibility');
+    expect(['Desktop', 'Tablet', 'Mobile'].map(state)).toEqual(['Show', 'Show', 'Show']);
+    expect(row('Desktop').textContent).toContain('Shown by default');
+  });
+
+  it('shows only on tablet in three clicks', () => {
+    pick('Desktop', 'Hide');
+    pick('Tablet', 'Show');
+    pick('Mobile', 'Hide');
+
+    expect(visibility()).toEqual({ base: { hidden: true }, tablet: { hidden: false }, mobile: { hidden: true } });
+    expect(['Desktop', 'Tablet', 'Mobile'].map(state)).toEqual(['Hide', 'Show', 'Hide']);
+    expect(['Desktop', 'Tablet', 'Mobile'].every((label) => row(label).querySelector('.cobalt-field__dot'))).toBe(true);
+  });
+
+  it('lets narrower breakpoints inherit, muted, and reset goes back to inheriting', () => {
+    pick('Tablet', 'Hide');
+
+    expect(state('Mobile')).toBe('Hide');
+    expect(row('Mobile').textContent).toContain('Inherited from Tablet');
+    expect(row('Mobile').querySelector('.cobalt-input--muted')).not.toBeNull();
+    expect(row('Tablet').querySelector('.cobalt-field__dot')).not.toBeNull();
+
+    click(row('Tablet').querySelector<HTMLButtonElement>('.cobalt-field__reset')!);
+    expect(visibility()).toBeUndefined();
+    expect(state('Mobile')).toBe('Show');
+  });
+});
+

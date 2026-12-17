@@ -1447,3 +1447,17 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   margin-bottom: 2px;
   opacity: 0.55;
 }
+
+.cobalt-settings__note {
+  margin: 0 0 12px;
+  color: #a1a1aa;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Hidden at the breakpoint being edited (Advanced > Visibility). */
+.cobalt-layer--hidden-here .cobalt-layer__type,
+.cobalt-layer--hidden-here .cobalt-layer__name {
+  opacity: 0.45;
+  font-style: italic;
+}

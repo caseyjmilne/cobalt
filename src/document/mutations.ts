@@ -271,3 +271,26 @@ export function setStyle(
 
   return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
 }
+
+/**
+ * Hides or shows a node at a breakpoint (`hidden: null` removes the setting there, so it inherits
+ * again). An emptied breakpoint is removed; the root cannot be hidden.
+ */
+export function setVisibility(document: Document, id: NodeId, breakpointId: BreakpointId, hidden: boolean | null): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The page cannot be hidden.');
+  if (!document.breakpoints.some((breakpoint) => breakpoint.id === breakpointId)) {
+    throw new MutationError(`Unknown breakpoint "${breakpointId}".`);
+  }
+
+  const bucket = bucketFor(document, breakpointId);
+  const visibility = { ...node.visibility };
+  if (hidden === null) delete visibility[bucket];
+  else visibility[bucket] = { hidden };
+
+  const next: Node = { ...node, visibility };
+  if (Object.keys(visibility).length === 0) delete next.visibility;
+
+  return { ...document, nodes: { ...document.nodes, [id]: next } };
+}

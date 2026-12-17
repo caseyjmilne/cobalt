@@ -55,6 +55,14 @@ export interface FrameValues {
 /** Position inside a freeform parent. Stored unscaled. */
 export type Frame = Responsive<FrameValues>;
 
+export interface VisibilityValues {
+  /** Hidden at this breakpoint (and, unless overridden, narrower ones). */
+  hidden?: boolean;
+}
+
+/** Per-breakpoint visibility: `base` is desktop, each breakpoint holds only its override. */
+export type Visibility = Responsive<VisibilityValues>;
+
 /** camelCase CSS property names (see schema/style-properties.json) mapped to CSS strings. */
 export type StyleValues = Record<string, string>;
 
@@ -97,6 +105,8 @@ export interface Node {
   /** Only when the parent is freeform. */
   frame?: Frame;
   styles: Styles;
+  /** Hidden at some breakpoints (display: none there). Not the same as flags.hidden, which hides everywhere. */
+  visibility?: Visibility;
   bindings: Bindings;
   flags: NodeFlags;
 }

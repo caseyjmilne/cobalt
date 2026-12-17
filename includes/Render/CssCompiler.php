@@ -213,6 +213,10 @@ class CssCompiler {
 		array_map( $add, $this->layoutDeclarations( self::resolve( $node['layout'] ?? null, $breakpoints, $index ) ) );
 		array_map( $add, $this->styleDeclarations( self::resolve( $node['styles'] ?? null, $breakpoints, $index ) ) );
 		array_map( $add, $frame );
+		// Hidden at this breakpoint (Advanced > Visibility): replaces any layout display.
+		if ( true === ( self::resolve( $node['visibility'] ?? null, $breakpoints, $index )['hidden'] ?? null ) ) {
+			$add( 'display: none' );
+		}
 
 		return $declarations;
 	}

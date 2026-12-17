@@ -77,6 +77,7 @@
         },
         "layout": { "$ref": "#/$defs/layout" },
         "frame": { "$ref": "#/$defs/frame" },
+        "visibility": { "$ref": "#/$defs/visibility" },
         "styles": { "$ref": "#/$defs/styles" },
         "bindings": { "$ref": "#/$defs/bindings" },
         "flags": {
@@ -114,6 +115,22 @@
       },
       "propertyNames": { "$ref": "#/$defs/breakpointId" },
       "additionalProperties": { "$ref": "#/$defs/layoutValues" }
+    },
+    "visibilityValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hidden": { "type": "boolean" }
+      }
+    },
+    "visibility": {
+      "description": "Per-breakpoint visibility (desktop-first cascade): hidden at a breakpoint means display: none there. Unlike flags.hidden, which hides everywhere.",
+      "type": "object",
+      "properties": {
+        "base": { "$ref": "#/$defs/visibilityValues" }
+      },
+      "propertyNames": { "$ref": "#/$defs/breakpointId" },
+      "additionalProperties": { "$ref": "#/$defs/visibilityValues" }
     },
     "frameSize": {
       "anyOf": [{ "type": "number", "minimum": 0 }, { "enum": ["auto", "fill"] }]

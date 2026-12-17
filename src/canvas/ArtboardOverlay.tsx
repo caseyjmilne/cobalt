@@ -59,8 +59,10 @@ export default function ArtboardOverlay({ artboard, frameDocument }: ArtboardOve
     );
   };
 
-  const hoveredRect = !dragging && hoveredId && hoveredId !== selectedId ? rects?.[hoveredId] : undefined;
-  const selectedRect = selectedId ? rects?.[selectedId] : undefined;
+  // A node hidden at this breakpoint measures 0×0: no outline for it here.
+  const visible = (rect: Rect | undefined) => (rect && (rect.width > 0 || rect.height > 0) ? rect : undefined);
+  const hoveredRect = !dragging && hoveredId && hoveredId !== selectedId ? visible(rects?.[hoveredId]) : undefined;
+  const selectedRect = selectedId ? visible(rects?.[selectedId]) : undefined;
 
   return (
     <div

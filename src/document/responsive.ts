@@ -1,4 +1,4 @@
-import type { BreakpointId, Document, FrameValues, LayoutMode, LayoutValues, Node, StyleValues } from './types';
+import type { BreakpointId, Document, FrameValues, LayoutMode, LayoutValues, Node, StyleValues, VisibilityValues } from './types';
 
 /**
  * The desktop-first cascade (spec §3): a breakpoint inherits every value from the breakpoints
@@ -46,8 +46,24 @@ export function frameAt(document: Document, node: Node, index: number): FrameVal
 
 /** Whether the node sets any style, layout or frame value of its own at this breakpoint. */
 export function hasOverridesAt(node: Node, bucket: string): boolean {
-  return [node.styles, node.layout, node.frame].some((record) => {
+  return [node.styles, node.layout, node.frame, node.visibility].some((record) => {
     const values = (record as Buckets<object>)?.[bucket];
     return values !== undefined && Object.keys(values).length > 0;
   });
+}
+
+/** Whether the node is hidden at breakpoint `index` (visibility cascade; default shown). */
+export function hiddenAt(document: Document, node: Node, index: number): boolean {
+  return merge(node.visibility as Buckets<VisibilityValues>, bucketsAt(document, index)).hidden === true;
+}
+
+/** The visibility at a breakpoint, and the breakpoint it is set on (undefined when never set: shown). */
+export function resolveVisibility(document: Document, node: Node, breakpointId: BreakpointId): { hidden: boolean; sourceBreakpointId: BreakpointId | undefined } {
+  const index = breakpointIndex(document, breakpointId);
+  for (let i = index; i >= 0; i--) {
+    const bucket = i === 0 ? 'base' : document.breakpoints[i].id;
+    const values = (node.visibility as Buckets<VisibilityValues>)?.[bucket];
+    if (values && typeof values.hidden === 'boolean') return { hidden: values.hidden, sourceBreakpointId: document.breakpoints[i].id };
+  }
+  return { hidden: false, sourceBreakpointId: undefined };
 }

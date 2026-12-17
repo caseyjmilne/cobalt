@@ -12,6 +12,7 @@ import {
   renameNode,
   setNodeFlags,
   setStyle,
+  setVisibility,
   updateFrame,
   updateProps,
   type InsertNodeInput,
@@ -54,6 +55,8 @@ interface DocumentState {
   setStyle: (id: NodeId, breakpointId: BreakpointId, property: string, value: string | null) => boolean;
   /** The value that applies at a breakpoint, and which breakpoint it comes from. */
   resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string) => ResolvedStyle;
+  /** Hides or shows a node at a breakpoint; null goes back to inheriting. Returns false when not allowed. */
+  setVisibility: (id: NodeId, breakpointId: BreakpointId, hidden: boolean | null) => boolean;
 }
 
 /** A history step: what to call it, and a key so quick repeats on the same target merge. */
@@ -195,6 +198,16 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
         false,
       ),
     resolveStyle: (id, breakpointId, property) => resolveStyle(get().document, id, breakpointId, property),
+    setVisibility: (id, breakpointId, hidden) =>
+      apply(
+        (document) => ({ document: setVisibility(document, id, breakpointId, hidden), result: true }),
+        (before) => {
+          const where = before.breakpoints.find((breakpoint) => breakpoint.id === breakpointId)?.label ?? breakpointId;
+          const name = nodeLabel(before, id);
+          return { label: hidden === null ? `Reset the visibility of ${name} on ${where}` : `${hidden ? 'Hide' : 'Show'} ${name} on ${where}` };
+        },
+        false,
+      ),
   };
 });
 

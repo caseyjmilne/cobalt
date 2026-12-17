@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { isContainer } from '../../document/mutations';
+import { breakpointIndex, hiddenAt } from '../../document/responsive';
 import { useDocumentStore } from '../../document/store';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
@@ -25,6 +26,11 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
   const selected = useEditorStore((state) => state.selectedId === id);
   const hovered = useEditorStore((state) => state.hoveredId === id);
   const expanded = useLayersStore((state) => state.expandedIds.has(id));
+  const activeBreakpointId = useEditorStore((state) => state.activeBreakpointId);
+  const hiddenHere = useDocumentStore((state) => {
+    const current = state.document.nodes[id];
+    return current !== undefined && hiddenAt(state.document, current, Math.max(0, breakpointIndex(state.document, activeBreakpointId)));
+  });
   const dropZone = useLayersStore((state) => (state.drag?.started && state.drag.target?.id === id ? state.drag.target.zone : null));
   const dragging = useLayersStore((state) => state.drag?.started === true && state.drag.draggedId === id);
   const [renaming, setRenaming] = useState(false);
@@ -42,6 +48,7 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
     selected && 'cobalt-layer--selected',
     hovered && 'cobalt-layer--hovered',
     hidden && 'cobalt-layer--hidden',
+    hiddenHere && !hidden && 'cobalt-layer--hidden-here',
     isRoot && 'cobalt-layer--root',
     dragging && 'cobalt-layer--dragging',
     dropZone && `cobalt-layer--drop-${dropZone}`,
@@ -56,6 +63,7 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
       aria-selected={selected}
       aria-expanded={container && !isRoot ? expanded : undefined}
       aria-level={depth + 1}
+      title={hiddenHere && !hidden ? 'Hidden at this breakpoint (Advanced > Visibility)' : undefined}
       style={{
         paddingLeft: 6 + depth * INDENT,
         height: ROW_HEIGHT,

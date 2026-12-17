@@ -156,6 +156,11 @@
       "flags": {
         "hidden": false,
         "locked": false
+      },
+      "visibility": {
+        "tablet": {
+          "hidden": true
+        }
       }
     },
     "n_row0001": {
@@ -197,6 +202,11 @@
       "flags": {
         "hidden": false,
         "locked": false
+      },
+      "visibility": {
+        "mobile": {
+          "hidden": true
+        }
       }
     },
     "n_cell001": {
@@ -213,6 +223,17 @@
       "flags": {
         "hidden": false,
         "locked": false
+      },
+      "visibility": {
+        "base": {
+          "hidden": true
+        },
+        "tablet": {
+          "hidden": false
+        },
+        "mobile": {
+          "hidden": true
+        }
       }
     },
     "n_cell002": {

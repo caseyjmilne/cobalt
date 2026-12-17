@@ -60,7 +60,7 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   useLayersStore.getState().reset();
-  useEditorStore.setState({ selectedId: null, hoveredId: null });
+  useEditorStore.setState({ selectedId: null, hoveredId: null, activeBreakpointId: 'desktop' });
 });
 
 afterEach(() => {
@@ -328,4 +328,16 @@ describe('LayersPanel', () => {
       expect(doc.nodes.n_title1.parent).toBe('root');
     });
   });
+
+  it('dims a layer hidden at the breakpoint being edited', () => {
+    render(fixture());
+    act(() => {
+      useDocumentStore.getState().setVisibility('n_title1', 'mobile', true);
+    });
+    expect(row('n_title1').classList.contains('cobalt-layer--hidden-here')).toBe(false);
+
+    act(() => useEditorStore.getState().setActiveBreakpoint('mobile'));
+    expect(row('n_title1').classList.contains('cobalt-layer--hidden-here')).toBe(true);
+  });
 });
+

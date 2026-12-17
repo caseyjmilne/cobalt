@@ -297,7 +297,7 @@ class DocumentValidator {
 
 	private function validateBreakpointRefs( array $nodes, array $breakpointIds ): void {
 		foreach ( $nodes as $id => $node ) {
-			foreach ( array( 'layout', 'frame' ) as $key ) {
+			foreach ( array( 'layout', 'frame', 'visibility' ) as $key ) {
 				if ( isset( $node[ $key ] ) && is_array( $node[ $key ] ) ) {
 					$this->checkBuckets( "nodes.$id.$key", $node[ $key ], $breakpointIds );
 				}

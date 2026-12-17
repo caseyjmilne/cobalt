@@ -73,6 +73,7 @@ class DocumentValidatorTest extends TestCase {
 			'invalid-disallowed-child'  => array( 'invalid-disallowed-child', array( 'nodes.n_title1.children.0' ) ),
 			'invalid-breakpoint-ref'    => array( 'invalid-breakpoint-ref', array( 'nodes.n_title1.styles.wide' ) ),
 			'invalid-binding-key'       => array( 'invalid-binding-key', array( 'nodes.n_title1.bindings.subtitle' ) ),
+			'invalid-visibility-breakpoint' => array( 'invalid-visibility-breakpoint', array( 'nodes.n_title1.visibility.wide' ) ),
 		);
 	}
 }

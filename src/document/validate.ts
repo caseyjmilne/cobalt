@@ -74,7 +74,7 @@ export function validateDocument(document: Document): ValidationError[] {
       }
     });
 
-    for (const key of ['layout', 'frame', 'styles'] as const) {
+    for (const key of ['layout', 'frame', 'styles', 'visibility'] as const) {
       for (const bucket of Object.keys(node[key] ?? {})) {
         if (bucket !== 'base' && bucket !== 'states' && !breakpointIds.has(bucket)) {
           error(`nodes.${id}.${key}.${bucket}`, `unknown breakpoint "${bucket}"`);

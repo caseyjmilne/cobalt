@@ -1,4 +1,4 @@
-import { frameAt, layoutAt, layoutModeAt, stylesAtBreakpoint } from '../document/responsive';
+import { frameAt, hiddenAt, layoutAt, layoutModeAt, stylesAtBreakpoint } from '../document/responsive';
 import { bucketFor } from '../document/styles';
 import { isAllowedStyleProperty, isSafeStyleValue } from '../document/styleSafety';
 import type { Breakpoint, BreakpointId, Document, FrameSize, FrameValues, LayoutValues, Node, NodeId, StyleValues } from '../document/types';
@@ -114,6 +114,8 @@ function nodeDeclarations(document: Document, node: Node, index: number): Map<st
   layoutDeclarations(layoutAt(document, node, index)).forEach(add);
   styleDeclarations(stylesAtBreakpoint(document, node, index)).forEach(add);
   frame.forEach(add);
+  // Hidden at this breakpoint (Advanced > Visibility): replaces any layout display.
+  if (hiddenAt(document, node, index)) add('display: none');
 
   return declarations;
 }

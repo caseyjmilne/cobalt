@@ -54,7 +54,7 @@ final class DocumentJson {
 			}
 		}
 
-		foreach ( array( 'layout', 'frame' ) as $key ) {
+		foreach ( array( 'layout', 'frame', 'visibility' ) as $key ) {
 			if ( isset( $node[ $key ] ) && is_array( $node[ $key ] ) ) {
 				$node[ $key ] = self::responsiveForJson( $node[ $key ] );
 			}
