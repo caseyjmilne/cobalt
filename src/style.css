@@ -266,14 +266,22 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   overflow: hidden;
 }
 
+/* Left sidebar lower half: Layers | History tabs */
+.cobalt-left-tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid #26262a;
+}
+
 /* Layers panel */
 .cobalt-layers {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 14px 0 0;
-  border-top: 1px solid #26262a;
+  padding: 6px 0 0;
 }
 
 .cobalt-layers .cobalt-panel__title {
@@ -1068,4 +1076,144 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   color: #fff;
   border-color: #3f3f46;
   box-shadow: none;
+}
+
+#cobalt-root .cobalt-tabs--left .cobalt-tabs__tab {
+  padding: 9px 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Undo / redo */
+.cobalt-savebar__history {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+#cobalt-root .cobalt-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #2e2e33;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: #d4d4d8;
+  cursor: pointer;
+}
+
+#cobalt-root .cobalt-icon-button:hover:not(:disabled) {
+  border-color: #3f3f46;
+  color: #fff;
+}
+
+#cobalt-root .cobalt-icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#cobalt-root .cobalt-icon-button .cobalt-icon {
+  width: 16px;
+  height: 16px;
+}
+
+#cobalt-root .cobalt-savebar__retry {
+  margin-top: 8px;
+  height: 26px;
+  font-size: 12px;
+}
+
+/* History panel */
+.cobalt-history {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cobalt-history__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.cobalt-history__list li {
+  margin: 0;
+}
+
+#cobalt-root .cobalt-history__entry {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 14px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #d4d4d8;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+#cobalt-root .cobalt-history__entry:hover {
+  background: #1f1f23;
+}
+
+#cobalt-root .cobalt-history__entry--current {
+  border-left-color: #3b82f6;
+  background: #1e3a8a;
+  color: #fff;
+}
+
+#cobalt-root .cobalt-history__entry--undone {
+  color: #71717a;
+}
+
+#cobalt-root .cobalt-history__entry--undone .cobalt-history__label {
+  text-decoration: line-through;
+  text-decoration-color: #52525b;
+}
+
+.cobalt-history__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cobalt-history__time {
+  flex: none;
+  color: #71717a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cobalt-history__entry--current .cobalt-history__time {
+  color: #bfdbfe;
+}
+
+.cobalt-history__hint {
+  margin: 0;
+  padding: 8px 14px 12px;
+  border-top: 1px solid #26262a;
+  color: #71717a;
+  font-size: 11px;
 }

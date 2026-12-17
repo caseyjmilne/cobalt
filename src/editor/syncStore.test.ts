@@ -1,12 +1,13 @@
-import { renderHook } from '../test/renderHook';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import minimal from '../../tests/fixtures/documents/minimal.json';
 import { emptyDocument } from '../document/emptyDocument';
+import { useHistoryStore } from '../document/history';
 import { useDocumentStore } from '../document/store';
 import type { Document } from '../document/types';
+import { renderHook } from '../test/renderHook';
 import { useEditorStore } from './editorStore';
-import { saveLabel, useSyncStore } from './syncStore';
-import { useSaveShortcuts } from './useSaveShortcuts';
+import { AUTOSAVE_DELAY, resetAutosave, saveLabel, useSyncStore } from './syncStore';
+import { useEditorShortcuts } from './useEditorShortcuts';
 
 const fixture = () => structuredClone(minimal) as Document;
 
@@ -15,142 +16,232 @@ function respond(status: number, body: unknown) {
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
+const posts = () => fetchMock.mock.calls.filter(([, init]) => init.method === 'POST');
+const postedDocument = (n: number) => JSON.parse(posts()[n][1].body).document as Document;
+const label = () => saveLabel(useSyncStore.getState().saveStatus, useDocumentStore.getState().isDirty);
 
 beforeEach(() => {
+  vi.useFakeTimers();
   window.cobaltConfig = { documentUrl: 'https://example.test/wp-json/cobalt/v1/test-document', nonce: 'abc123', dev: true };
-  fetchMock = vi.fn();
+  fetchMock = vi.fn((_url: string, init: RequestInit) => (init.method === 'POST' ? respond(200, { saved: true }) : respond(200, { document: fixture() })));
   vi.stubGlobal('fetch', fetchMock);
+  resetAutosave();
   useSyncStore.setState({ loadStatus: 'idle', loadError: null, saveStatus: 'idle', saveErrors: [] });
   useDocumentStore.getState().setDocument(fixture());
+  useEditorStore.setState({ selectedId: null, hoveredId: null });
 });
 
 afterEach(() => {
+  resetAutosave();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
-async function loadFixture() {
-  fetchMock.mockReturnValueOnce(respond(200, { document: fixture() }));
+async function load() {
   await useSyncStore.getState().load();
 }
 
+/** Lets pending timers and the fetch promises they start run. */
+async function settle(ms = AUTOSAVE_DELAY) {
+  await vi.advanceTimersByTimeAsync(ms);
+}
+
 describe('load', () => {
-  it('GETs the document with the nonce and loads it clean', async () => {
+  it('GETs the document with the nonce and starts a clean history', async () => {
     const stored = fixture();
     stored.nodes.n_title1.name = 'From server';
-    fetchMock.mockReturnValueOnce(respond(200, { document: stored }));
+    fetchMock.mockImplementationOnce(() => respond(200, { document: stored }));
 
-    await useSyncStore.getState().load();
+    await load();
 
     expect(fetchMock).toHaveBeenCalledWith(window.cobaltConfig!.documentUrl, expect.objectContaining({ method: 'GET', headers: { 'X-WP-Nonce': 'abc123' } }));
     expect(useSyncStore.getState().loadStatus).toBe('ready');
     expect(useDocumentStore.getState().document.nodes.n_title1.name).toBe('From server');
     expect(useDocumentStore.getState().isDirty).toBe(false);
+    expect(useHistoryStore.getState().entries.map((entry) => entry.label)).toEqual(['Opened']);
   });
 
   it('reports a failed load', async () => {
-    fetchMock.mockReturnValueOnce(respond(403, { code: 'rest_forbidden', message: 'Not allowed.' }));
-
-    await useSyncStore.getState().load();
-
+    fetchMock.mockImplementationOnce(() => respond(403, { code: 'rest_forbidden', message: 'Not allowed.' }));
+    await load();
     expect(useSyncStore.getState()).toMatchObject({ loadStatus: 'failed', loadError: 'Not allowed.' });
   });
 });
 
-describe('dirty tracking and save', () => {
-  it('marks the document dirty on any mutation', async () => {
-    await loadFixture();
-    expect(useDocumentStore.getState().isDirty).toBe(false);
+describe('autosave', () => {
+  it('saves once after a pause, not on every change', async () => {
+    await load();
+    useDocumentStore.getState().renameNode('n_title1', 'One');
+    await settle(AUTOSAVE_DELAY / 2);
+    useDocumentStore.getState().renameNode('n_title1', 'Two');
+    expect(label()).toBe('Unsaved');
+    expect(posts()).toHaveLength(0);
 
-    useDocumentStore.getState().renameNode('n_title1', 'Changed');
+    await settle();
 
-    expect(useDocumentStore.getState().isDirty).toBe(true);
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0][1].headers).toEqual({ 'X-WP-Nonce': 'abc123', 'Content-Type': 'application/json' });
+    expect(postedDocument(0).nodes.n_title1.name).toBe('Two');
+    expect(label()).toBe('Saved');
   });
 
-  it('POSTs the document and clears dirty on success', async () => {
-    await loadFixture();
-    useDocumentStore.getState().updateFrame('n_title1', { x: 10 });
-    fetchMock.mockReturnValueOnce(respond(200, { saved: true }));
-
-    await useSyncStore.getState().save();
-
-    const [, init] = fetchMock.mock.calls[1];
-    expect(init.method).toBe('POST');
-    expect(init.headers).toEqual({ 'X-WP-Nonce': 'abc123', 'Content-Type': 'application/json' });
-    expect(JSON.parse(init.body).document.nodes.n_title1.frame.base.x).toBe(10);
-    expect(useDocumentStore.getState().isDirty).toBe(false);
-    expect(saveLabel(useSyncStore.getState().saveStatus, useDocumentStore.getState().isDirty)).toBe('Saved');
-  });
-
-  it('keeps the validator errors and stays dirty on 422', async () => {
-    await loadFixture();
-    useDocumentStore.getState().renameNode('n_title1', 'Changed');
-    const errors = [{ path: 'nodes.n_orphan1', message: 'is not reachable from the root' }];
-    fetchMock.mockReturnValueOnce(respond(422, { errors }));
-
-    await useSyncStore.getState().save();
-
-    expect(useSyncStore.getState()).toMatchObject({ saveStatus: 'error', saveErrors: errors });
-    expect(useDocumentStore.getState().isDirty).toBe(true);
-    expect(saveLabel(useSyncStore.getState().saveStatus, true)).toBe('Error');
-  });
-
-  it('stays dirty when the document changes while saving', async () => {
-    await loadFixture();
-    useDocumentStore.getState().renameNode('n_title1', 'First');
+  it('saves a change made during a save once that save finishes', async () => {
+    await load();
     let finish!: (response: Response) => void;
-    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (finish = resolve)));
 
-    const saving = useSyncStore.getState().save();
-    expect(saveLabel(useSyncStore.getState().saveStatus, true)).toBe('Saving…');
+    useDocumentStore.getState().renameNode('n_title1', 'First');
+    await settle();
+    expect(label()).toBe('Saving…');
     useDocumentStore.getState().renameNode('n_title1', 'Second');
     finish(new Response(JSON.stringify({ saved: true }), { status: 200 }));
-    await saving;
+    await settle(0);
+    expect(label()).toBe('Unsaved');
 
+    await settle();
+
+    expect(posts()).toHaveLength(2);
+    expect(postedDocument(1).nodes.n_title1.name).toBe('Second');
+    expect(label()).toBe('Saved');
+  });
+
+  it('autosaves undo and redo too', async () => {
+    await load();
+    useDocumentStore.getState().renameNode('n_title1', 'Changed');
+    await settle();
+    useDocumentStore.getState().undo();
+    await settle();
+
+    expect(posts()).toHaveLength(2);
+    expect(postedDocument(1).nodes.n_title1.name).toBe('Title');
+  });
+
+  it('keeps the validator errors on 422 and waits for the next change', async () => {
+    await load();
+    const errors = [{ path: 'nodes.n_orphan1', message: 'is not reachable from the root' }];
+    fetchMock.mockImplementationOnce(() => respond(422, { errors }));
+
+    useDocumentStore.getState().renameNode('n_title1', 'Changed');
+    await settle();
+    expect(useSyncStore.getState()).toMatchObject({ saveStatus: 'error', saveErrors: errors });
     expect(useDocumentStore.getState().isDirty).toBe(true);
-    expect(saveLabel(useSyncStore.getState().saveStatus, true)).toBe('Unsaved');
+
+    await settle(AUTOSAVE_DELAY * 5);
+    expect(posts()).toHaveLength(1);
+
+    useDocumentStore.getState().renameNode('n_title1', 'Fixed');
+    await settle();
+    expect(posts()).toHaveLength(2);
+    expect(label()).toBe('Saved');
+  });
+
+  it('does not save the loaded document unchanged', async () => {
+    await load();
+    await settle(AUTOSAVE_DELAY * 3);
+    expect(posts()).toHaveLength(0);
+  });
+});
+
+describe('dirty tracking', () => {
+  it('is clean again when undo returns to the saved document', async () => {
+    await load();
+    useDocumentStore.getState().renameNode('n_title1', 'Changed');
+    expect(useDocumentStore.getState().isDirty).toBe(true);
+
+    useDocumentStore.getState().undo();
+    expect(useDocumentStore.getState().isDirty).toBe(false);
   });
 });
 
 describe('reset to blank', () => {
-  it('clears the page, marked dirty, without saving', async () => {
-    const stored = fixture();
-    stored.nodes.n_title1.name = 'From server';
-    fetchMock.mockReturnValueOnce(respond(200, { document: stored }));
-    await useSyncStore.getState().load();
+  it('clears the page as an undoable step, saved by autosave', async () => {
+    await load();
     useEditorStore.getState().setSelected('n_title1');
 
     useSyncStore.getState().resetToBlank();
 
     expect(useDocumentStore.getState().document).toEqual(emptyDocument());
-    expect(useDocumentStore.getState().isDirty).toBe(true);
     expect(useEditorStore.getState().selectedId).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(useHistoryStore.getState().entries.at(-1)!.label).toBe('Clear page');
+
+    useDocumentStore.getState().undo();
+    expect(useDocumentStore.getState().document.nodes.n_title1).toBeDefined();
   });
 });
 
-describe('useSaveShortcuts', () => {
-  it('saves on Ctrl+S and Cmd+S', async () => {
-    await loadFixture();
-    useDocumentStore.getState().renameNode('n_title1', 'Changed');
-    fetchMock.mockImplementation(() => respond(200, { saved: true }));
-    const hook = renderHook(useSaveShortcuts);
+describe('useEditorShortcuts', () => {
+  const press = (init: KeyboardEventInit, target: EventTarget = window) => {
+    const event = new KeyboardEvent('keydown', { cancelable: true, bubbles: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
 
-    const ctrl = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true });
-    window.dispatchEvent(ctrl);
-    await vi.waitFor(() => expect(useDocumentStore.getState().isDirty).toBe(false));
-    expect(ctrl.defaultPrevented).toBe(true);
+  it('undoes with Ctrl+Z and Cmd+Z, redoes with Ctrl+Shift+Z, Cmd+Shift+Z and Ctrl+Y', async () => {
+    await load();
+    const hook = renderHook(useEditorShortcuts);
+    const name = () => useDocumentStore.getState().document.nodes.n_title1.name;
+    useDocumentStore.getState().renameNode('n_title1', 'A');
+    useDocumentStore.getState().renameNode('n_title1', 'B');
 
-    useDocumentStore.getState().renameNode('n_title1', 'Again');
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', metaKey: true, cancelable: true }));
-    await vi.waitFor(() => expect(useDocumentStore.getState().isDirty).toBe(false));
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(press({ key: 'z', ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(name()).toBe('A');
+    press({ key: 'z', metaKey: true });
+    expect(name()).toBe('Title');
+
+    press({ key: 'Z', ctrlKey: true, shiftKey: true });
+    expect(name()).toBe('A');
+    press({ key: 'y', ctrlKey: true });
+    expect(name()).toBe('B');
+    press({ key: 'z', metaKey: true });
+    press({ key: 'z', metaKey: true, shiftKey: true });
+    expect(name()).toBe('B');
 
     hook.unmount();
   });
 
-  it('warns on beforeunload only when dirty', async () => {
-    await loadFixture();
-    const hook = renderHook(useSaveShortcuts);
+  it('leaves Ctrl+Z to a focused text field', async () => {
+    await load();
+    const hook = renderHook(useEditorShortcuts);
+    useDocumentStore.getState().renameNode('n_title1', 'A');
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+
+    const event = press({ key: 'z', ctrlKey: true }, input);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(useDocumentStore.getState().document.nodes.n_title1.name).toBe('A');
+    input.remove();
+    hook.unmount();
+  });
+
+  it('clears a selection that undo removed', async () => {
+    await load();
+    const hook = renderHook(useEditorShortcuts);
+    const id = useDocumentStore.getState().insertNode({ type: 'text', parentId: 'root' })!;
+    useEditorStore.getState().setSelected(id);
+
+    press({ key: 'z', ctrlKey: true });
+
+    expect(useDocumentStore.getState().document.nodes[id]).toBeUndefined();
+    expect(useEditorStore.getState().selectedId).toBeNull();
+    hook.unmount();
+  });
+
+  it('saves right away on Ctrl+S', async () => {
+    await load();
+    const hook = renderHook(useEditorShortcuts);
+    useDocumentStore.getState().renameNode('n_title1', 'Now');
+
+    expect(press({ key: 's', ctrlKey: true }).defaultPrevented).toBe(true);
+    await settle(0);
+
+    expect(posts()).toHaveLength(1);
+    hook.unmount();
+  });
+
+  it('warns on beforeunload only with unsaved changes', async () => {
+    await load();
+    const hook = renderHook(useEditorShortcuts);
 
     const clean = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(clean);

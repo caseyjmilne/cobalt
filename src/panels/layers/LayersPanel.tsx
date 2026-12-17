@@ -78,8 +78,7 @@ export default function LayersPanel() {
   const end = virtual ? Math.min(rows.length, Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN) : rows.length;
 
   return (
-    <section className="cobalt-layers">
-      <h2 className="cobalt-panel__title">Layers</h2>
+    <section className="cobalt-layers" aria-label="Layers">
       <div
         ref={listRef}
         className="cobalt-layers__list"

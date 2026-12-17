@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import { getElement } from '../elements/registry';
 import { emptyDocument } from './emptyDocument';
+import { useHistoryStore } from './history';
 import { resolveStyle, type ResolvedStyle } from './styles';
 import type { BreakpointId, Document, FrameValues, Node, NodeId } from './types';
 import {
@@ -18,12 +20,22 @@ import {
 
 interface DocumentState {
   document: Document;
-  /** True after any change that has not been saved. */
+  /** The document as last saved; the document is dirty when it is anything else. */
+  savedDocument: Document;
+  /** True when the document differs from the saved one (undoing back to it makes it clean). */
   isDirty: boolean;
-  /** Replaces the document, e.g. after loading it. Clean unless `dirty` is set. */
-  setDocument: (document: Document, options?: { dirty?: boolean }) => void;
-  /** Marks `document` as saved, unless it has been changed again since. */
+  /** Replaces the document as loaded or saved: clean, and history starts over. */
+  setDocument: (document: Document) => void;
+  /** Replaces the whole document as one undoable step, e.g. "Clear page". */
+  replaceDocument: (document: Document, label: string) => void;
+  /** Marks `document` as saved. */
   markSaved: (document: Document) => void;
+  /** Steps back one point in history. Returns false when there is nothing to undo. */
+  undo: () => boolean;
+  /** Steps forward one point. Returns false when there is nothing to redo. */
+  redo: () => boolean;
+  /** Restores any point in history (index into the history entries). */
+  restore: (index: number) => boolean;
   /** Returns the new node's id, or null when the insert is not allowed. */
   insertNode: (input: InsertNodeInput) => NodeId | null;
   /** Returns false when the move is not allowed. */
@@ -44,12 +56,42 @@ interface DocumentState {
   resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string) => ResolvedStyle;
 }
 
+/** A history step: what to call it, and a key so quick repeats on the same target merge. */
+interface Step {
+  label: string;
+  mergeKey?: string;
+}
+
+/** A node's name for history labels: its layer name, else its element's label. */
+export function nodeLabel(document: Document, id: NodeId): string {
+  const node = document.nodes[id];
+  if (!node) return 'element';
+  return node.name ?? getElement(node.type)?.label ?? node.type;
+}
+
+/** "fontSize" → "font size". */
+function words(property: string): string {
+  return property.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+}
+
+function breakpointSuffix(document: Document, breakpointId: BreakpointId): string {
+  if (document.breakpoints[0]?.id === breakpointId) return '';
+  const label = document.breakpoints.find((breakpoint) => breakpoint.id === breakpointId)?.label ?? breakpointId;
+  return ` (${label})`;
+}
+
 export const useDocumentStore = create<DocumentState>()((set, get) => {
-  /** Applies a mutation; a MutationError leaves the document unchanged. */
-  const apply = <T>(mutate: (document: Document) => { document: Document; result: T }, fallback: T): T => {
+  /** Sets the document; dirty means "not the saved one". */
+  const show = (document: Document) => set({ document, isDirty: document !== get().savedDocument });
+
+  /** Applies a mutation as one history step; a MutationError leaves everything unchanged. */
+  const apply = <T>(mutate: (document: Document) => { document: Document; result: T }, step: (before: Document) => Step, fallback: T): T => {
     try {
-      const { document, result } = mutate(get().document);
-      set({ document, isDirty: true });
+      const before = get().document;
+      const { document, result } = mutate(before);
+      const { label, mergeKey } = step(before);
+      show(document);
+      useHistoryStore.getState().record(document, label, mergeKey);
       return result;
     } catch (error) {
       if (error instanceof MutationError) {
@@ -60,30 +102,98 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
     }
   };
 
+  const jump = (index: number): boolean => {
+    const document = useHistoryStore.getState().jumpTo(index);
+    if (!document) return false;
+    show(document);
+    return true;
+  };
+
+  const initial = emptyDocument();
+
   return {
     // Blank until the document is loaded from the server.
-    document: emptyDocument(),
+    document: initial,
+    savedDocument: initial,
     isDirty: false,
-    setDocument: (document, options) => set({ document, isDirty: options?.dirty ?? false }),
-    markSaved: (document) => {
-      if (get().document === document) set({ isDirty: false });
+
+    setDocument: (document) => {
+      set({ document, savedDocument: document, isDirty: false });
+      useHistoryStore.getState().reset(document);
     },
+    replaceDocument: (document, label) => {
+      show(document);
+      useHistoryStore.getState().record(document, label);
+    },
+    markSaved: (document) => set({ savedDocument: document, isDirty: get().document !== document }),
+
+    undo: () => jump(useHistoryStore.getState().index - 1),
+    redo: () => jump(useHistoryStore.getState().index + 1),
+    restore: (index) => jump(index),
+
     insertNode: (input) =>
-      apply((document) => {
-        const inserted = insertNode(document, input);
-        return { document: inserted.document, result: inserted.id as NodeId | null };
-      }, null),
+      apply(
+        (document) => {
+          const inserted = insertNode(document, input);
+          return { document: inserted.document, result: inserted.id as NodeId | null };
+        },
+        () => ({ label: `Add ${getElement(input.type)?.label ?? input.type}` }),
+        null,
+      ),
     moveNode: (id, parentId, index, options) =>
-      apply((document) => ({ document: moveNode(document, id, parentId, index, options), result: true }), false),
-    removeNode: (id) => apply((document) => ({ document: removeNode(document, id), result: true }), false),
+      apply(
+        (document) => ({ document: moveNode(document, id, parentId, index, options), result: true }),
+        (before) => ({ label: `Move ${nodeLabel(before, id)}` }),
+        false,
+      ),
+    removeNode: (id) =>
+      apply(
+        (document) => ({ document: removeNode(document, id), result: true }),
+        (before) => ({ label: `Delete ${nodeLabel(before, id)}` }),
+        false,
+      ),
     updateFrame: (id, values, breakpoint) =>
-      apply((document) => ({ document: updateFrame(document, id, values, breakpoint), result: true }), false),
-    renameNode: (id, name) => apply((document) => ({ document: renameNode(document, id, name), result: true }), false),
+      apply(
+        (document) => ({ document: updateFrame(document, id, values, breakpoint), result: true }),
+        (before) => ({ label: `Move ${nodeLabel(before, id)}`, mergeKey: `frame:${id}:${breakpoint ?? 'base'}` }),
+        false,
+      ),
+    renameNode: (id, name) =>
+      apply(
+        (document) => ({ document: renameNode(document, id, name), result: true }),
+        (before) => ({ label: name?.trim() ? `Rename ${nodeLabel(before, id)} to ${name.trim()}` : `Clear the name of ${nodeLabel(before, id)}` }),
+        false,
+      ),
     setNodeFlags: (id, flags) =>
-      apply((document) => ({ document: setNodeFlags(document, id, flags), result: true }), false),
-    updateProps: (id, patch) => apply((document) => ({ document: updateProps(document, id, patch), result: true }), false),
+      apply(
+        (document) => ({ document: setNodeFlags(document, id, flags), result: true }),
+        (before) => {
+          const name = nodeLabel(before, id);
+          if (flags.hidden !== undefined) return { label: `${flags.hidden ? 'Hide' : 'Show'} ${name}` };
+          return { label: `${flags.locked ? 'Lock' : 'Unlock'} ${name}` };
+        },
+        false,
+      ),
+    updateProps: (id, patch) =>
+      apply(
+        (document) => ({ document: updateProps(document, id, patch), result: true }),
+        (before) => {
+          const keys = Object.keys(patch);
+          const name = nodeLabel(before, id);
+          const label = keys.length === 1 && keys[0] === 'content' ? `Edit the text of ${name}` : `Change the ${keys.map(words).join(', ')} of ${name}`;
+          return { label, mergeKey: `props:${id}:${keys.sort().join(',')}` };
+        },
+        false,
+      ),
     setStyle: (id, breakpointId, property, value) =>
-      apply((document) => ({ document: setStyle(document, id, breakpointId, property, value), result: true }), false),
+      apply(
+        (document) => ({ document: setStyle(document, id, breakpointId, property, value), result: true }),
+        (before) => ({
+          label: `${value === null || value.trim() === '' ? 'Reset' : 'Set'} ${words(property)} on ${nodeLabel(before, id)}${breakpointSuffix(before, breakpointId)}`,
+          mergeKey: `style:${id}:${breakpointId}:${property}`,
+        }),
+        false,
+      ),
     resolveStyle: (id, breakpointId, property) => resolveStyle(get().document, id, breakpointId, property),
   };
 });

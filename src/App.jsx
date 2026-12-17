@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import Layout from './components/Layout.jsx';
-import { useSaveShortcuts } from './editor/useSaveShortcuts';
+import { useEditorShortcuts } from './editor/useEditorShortcuts';
 import { useSyncStore } from './editor/syncStore';
 
 export default function App() {
   const loadStatus = useSyncStore((state) => state.loadStatus);
   const loadError = useSyncStore((state) => state.loadError);
-  useSaveShortcuts();
+  useEditorShortcuts();
 
   useEffect(() => {
     useSyncStore.getState().load();
