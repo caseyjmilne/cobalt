@@ -3,10 +3,11 @@ import { useDocumentStore } from '../../document/store';
 import { resolveStyle } from '../../document/styles';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
-import type { ControlDef, ControlGroup } from '../../elements/types';
+import { isResponsiveControl, type ControlDef, type ControlGroup } from '../../elements/types';
 import { splitCssValue } from '../../renderer/generateCss';
 import Section from '../Section';
 import Field from './Field';
+import { useBaseBreakpoint } from './useBaseBreakpoint';
 import { ColorInput, NumberUnitInput, SegmentedInput, SelectInput, TextInput } from './inputs';
 
 export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: ControlGroup[] }) {
@@ -29,12 +30,26 @@ export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: C
       )}
       {groups.map((group) => (
         <Section key={group.id} id={`style:${group.id}`} title={group.label}>
-          {group.controls.map((def) =>
-            def.control === 'sides' ? <SidesField key={def.key} nodeId={nodeId} def={def} /> : <StyleField key={def.key} nodeId={nodeId} def={def} />,
-          )}
+          {group.controls.map((def) => (
+            <SharedOnly key={def.key} def={def}>
+              {def.control === 'sides' ? <SidesField nodeId={nodeId} def={def} /> : <StyleField nodeId={nodeId} def={def} />}
+            </SharedOnly>
+          ))}
         </Section>
       ))}
     </>
+  );
+}
+
+/** A style control marked `responsive: false` is editable on the base breakpoint only. */
+function SharedOnly({ def, children }: { def: ControlDef; children: React.ReactNode }) {
+  const { isBase } = useBaseBreakpoint();
+  if (isBase || isResponsiveControl(def, 'style')) return <>{children}</>;
+  return (
+    <fieldset className="cobalt-settings__field-set" disabled>
+      {children}
+      <div className="cobalt-field__hint">Same on all breakpoints</div>
+    </fieldset>
   );
 }
 

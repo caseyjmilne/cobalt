@@ -44,6 +44,18 @@ export interface ControlDef {
   units?: string[];
   /** For sides: the four longhand properties, top, right, bottom, left. */
   sides?: [string, string, string, string];
+  /**
+   * Whether the setting can differ per breakpoint (be overridden on tablet or mobile). Defaults to
+   * true for style controls and false for content controls: there is one HTML structure, so a tag
+   * or text is the same at every breakpoint. Off, the control is disabled except on the base
+   * breakpoint (desktop).
+   */
+  responsive?: boolean;
+}
+
+/** Whether a control can be set at a breakpoint other than the base one. */
+export function isResponsiveControl(def: ControlDef, tab: 'content' | 'style'): boolean {
+  return def.responsive ?? tab === 'style';
 }
 
 export interface ControlGroup {

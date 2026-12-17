@@ -2,10 +2,11 @@ import { useId } from 'react';
 import { useDocumentStore } from '../../document/store';
 import type { NodeId } from '../../document/types';
 import { sanitizeInlineHtml } from '../../elements/sanitizeInlineHtml';
-import type { ControlDef } from '../../elements/types';
+import { isResponsiveControl, type ControlDef } from '../../elements/types';
 import Field from './Field';
 import { SelectInput, TextInput } from './inputs';
 import RichTextInput from './RichTextInput';
+import { useBaseBreakpoint } from './useBaseBreakpoint';
 
 interface ContentTabProps {
   nodeId: NodeId;
@@ -15,13 +16,36 @@ interface ContentTabProps {
 }
 
 export default function ContentTab({ nodeId, controls, locked }: ContentTabProps) {
+  const { isBase, baseLabel, goToBase } = useBaseBreakpoint();
   if (controls.length === 0) return <p className="cobalt-settings__empty">No content settings for this element.</p>;
+
+  // On tablet or mobile, settings that cannot differ per breakpoint are shown, but not editable.
+  const shared = !isBase && controls.some((def) => !isResponsiveControl(def, 'content'));
+
   return (
-    <section className="cobalt-settings__group">
-      {controls.map((def) => (
-        <ContentField key={def.key} nodeId={nodeId} def={def} locked={locked} />
-      ))}
-    </section>
+    <>
+      {shared && (
+        <div className="cobalt-settings__shared">
+          <p>
+            Content is the same at every breakpoint: the tag and text are edited on <strong>{baseLabel}</strong> and show everywhere.
+          </p>
+          <button type="button" className="cobalt-settings__shared-button" onClick={goToBase}>
+            Go to {baseLabel}
+          </button>
+        </div>
+      )}
+      <section className="cobalt-settings__group">
+        {controls.map((def) => {
+          const readOnly = !isBase && !isResponsiveControl(def, 'content');
+          return (
+            <fieldset key={def.key} className="cobalt-settings__field-set" disabled={readOnly}>
+              <ContentField nodeId={nodeId} def={def} locked={locked || readOnly} />
+              {readOnly && <div className="cobalt-field__hint">Same on all breakpoints</div>}
+            </fieldset>
+          );
+        })}
+      </section>
+    </>
   );
 }
 
@@ -42,7 +66,7 @@ function ContentField({ nodeId, def, locked }: { nodeId: NodeId; def: ControlDef
           // An emptied text stays empty: '' is stored, not the default.
           commit={(html) => useDocumentStore.getState().updateProps(nodeId, { [def.key]: html })}
         />
-        <div className="cobalt-field__hint">Or click the text on the canvas and type there.</div>
+        {!locked && <div className="cobalt-field__hint">Or click the text in the Desktop artboard and type there.</div>}
       </Field>
     );
   }

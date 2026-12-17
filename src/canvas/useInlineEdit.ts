@@ -12,10 +12,15 @@ export function inlineEditProp(type: string): string | undefined {
   return getElement(type)?.controls.content.find((control) => control.control === 'rich-text')?.key;
 }
 
-/** Whether a click on this node should start typing into it. */
-export function canEditInline(id: NodeId): boolean {
+/**
+ * Whether a click on this node in the `breakpointId` artboard should start typing into it. Text is
+ * the same at every breakpoint, so it is typed in on the base (desktop) artboard only; elsewhere a
+ * click just selects.
+ */
+export function canEditInline(id: NodeId, breakpointId: BreakpointId): boolean {
   const { document } = useDocumentStore.getState();
   const node = document.nodes[id];
+  if (document.breakpoints[0]?.id !== breakpointId) return false;
   return node !== undefined && id !== document.rootId && !node.flags.locked && inlineEditProp(node.type) !== undefined;
 }
 
@@ -94,7 +99,7 @@ export function useInlineEdit(frameDocument: Document | null, breakpointId: Brea
       if (!nextId) return;
 
       useEditorStore.getState().setSelected(nextId);
-      if (nextId !== id && canEditInline(nextId)) {
+      if (nextId !== id && canEditInline(nextId, breakpointId)) {
         // Keep focus from moving to the body, which would end the new edit straight away.
         event.preventDefault();
         useEditorStore.getState().setEditing({ id: nextId, breakpointId, point: { x: event.clientX, y: event.clientY } });

@@ -82,7 +82,7 @@ export default function ArtboardOverlay({ artboard, frameDocument }: ArtboardOve
         useEditorStore.getState().setActiveBreakpoint(artboard.id);
         setSelected(id);
         // One click into text starts typing at that point.
-        if (id && point && canEditInline(id)) {
+        if (id && point && canEditInline(id, artboard.id)) {
           useEditorStore.getState().setEditing({ id, breakpointId: artboard.id, point });
         }
       }}
