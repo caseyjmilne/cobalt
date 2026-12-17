@@ -7,7 +7,8 @@ use DOMElement;
 use DOMNode;
 
 /**
- * Text content sanitizer: limits HTML to strong, em, a (safe href only), br and span.
+ * Text content sanitizer: limits HTML to strong, em, a (safe href only), br and span; b and i
+ * become strong and em.
  * Scripts and similar are removed with their content; block-level tags are unwrapped onto their
  * own lines. A port of src/elements/sanitizeInlineHtml.ts; both must give the same result.
  */
@@ -17,6 +18,11 @@ final class InlineHtml {
 	const DROPPED_TAGS = array( 'script', 'style', 'template', 'iframe', 'object', 'embed', 'noscript', 'svg', 'math', 'title', 'meta', 'link', 'head' );
 	const BLOCK_TAGS   = array( 'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol', 'blockquote', 'pre', 'section', 'article', 'header', 'footer', 'aside', 'nav', 'main', 'table', 'tr', 'td', 'th', 'figure', 'figcaption' );
 	const SAFE_HREF    = '/^(https?:|mailto:|tel:|#|\/)/i';
+	/** What browsers produce for Ctrl/Cmd+B and I, mapped to the allowed tags. */
+	const RENAMED_TAGS = array(
+		'b' => 'strong',
+		'i' => 'em',
+	);
 
 	public static function sanitize( string $html ): string {
 		if ( '' === trim( $html ) ) {
@@ -55,6 +61,16 @@ final class InlineHtml {
 			}
 
 			$tag = strtolower( $child->tagName );
+
+			if ( isset( self::RENAMED_TAGS[ $tag ] ) ) {
+				$renamed = $child->ownerDocument->createElement( self::RENAMED_TAGS[ $tag ] );
+				while ( $child->firstChild ) {
+					$renamed->appendChild( $child->firstChild );
+				}
+				$parent->replaceChild( $renamed, $child );
+				$child = $renamed;
+				$tag   = self::RENAMED_TAGS[ $tag ];
+			}
 
 			if ( in_array( $tag, self::DROPPED_TAGS, true ) ) {
 				$parent->removeChild( $child );

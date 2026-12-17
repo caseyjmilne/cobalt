@@ -5,29 +5,44 @@ import { sanitizeInlineHtml } from '../../elements/sanitizeInlineHtml';
 import type { ControlDef } from '../../elements/types';
 import Field from './Field';
 import { SelectInput, TextInput } from './inputs';
+import RichTextInput from './RichTextInput';
 
-export default function ContentTab({ nodeId, controls }: { nodeId: NodeId; controls: ControlDef[] }) {
+interface ContentTabProps {
+  nodeId: NodeId;
+  controls: ControlDef[];
+  /** A disabled fieldset disables inputs but not contenteditable, so rich text needs it passed. */
+  locked: boolean;
+}
+
+export default function ContentTab({ nodeId, controls, locked }: ContentTabProps) {
   if (controls.length === 0) return <p className="cobalt-settings__empty">No content settings for this element.</p>;
   return (
     <section className="cobalt-settings__group">
       {controls.map((def) => (
-        <ContentField key={def.key} nodeId={nodeId} def={def} />
+        <ContentField key={def.key} nodeId={nodeId} def={def} locked={locked} />
       ))}
     </section>
   );
 }
 
-function ContentField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
+function ContentField({ nodeId, def, locked }: { nodeId: NodeId; def: ControlDef; locked: boolean }) {
   const id = useId();
   const raw = useDocumentStore((state) => state.document.nodes[nodeId]?.props[def.key]);
   const value = typeof raw === 'string' ? raw : (def.default ?? '');
   const commit = (next: string) => useDocumentStore.getState().updateProps(nodeId, { [def.key]: next === '' ? null : next });
 
-  if (def.control === 'canvas-text') {
+  if (def.control === 'rich-text') {
     return (
-      <Field label={def.label}>
-        <div className="cobalt-preview" dangerouslySetInnerHTML={{ __html: sanitizeInlineHtml(value) }} />
-        <div className="cobalt-field__hint">Double-click the text on the canvas to edit it.</div>
+      <Field label={def.label} htmlFor={id}>
+        <RichTextInput
+          id={id}
+          label={def.label}
+          disabled={locked}
+          value={sanitizeInlineHtml(value)}
+          // An emptied text stays empty: '' is stored, not the default.
+          commit={(html) => useDocumentStore.getState().updateProps(nodeId, { [def.key]: html })}
+        />
+        <div className="cobalt-field__hint">Or click the text on the canvas and type there.</div>
       </Field>
     );
   }

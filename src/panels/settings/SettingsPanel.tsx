@@ -69,7 +69,7 @@ export default function SettingsPanel() {
       {/* A disabled fieldset disables every control inside it. key: fresh inputs per node. */}
       <fieldset key={node.id} className="cobalt-settings__body" disabled={locked}>
         {tab === 'content' ? (
-          <ContentTab nodeId={node.id} controls={element.controls.content} />
+          <ContentTab nodeId={node.id} controls={element.controls.content} locked={locked} />
         ) : (
           <StyleTab nodeId={node.id} groups={element.controls.style} />
         )}

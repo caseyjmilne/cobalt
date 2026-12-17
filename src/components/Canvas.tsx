@@ -40,7 +40,14 @@ export default function Canvas() {
           <TransformComponent
             infinite
             wrapperStyle={{ width: '100%', height: '100%' }}
-            wrapperProps={{ onClick: () => setSelected(null) }}
+            wrapperProps={{
+              onClick: (event) => {
+                // A click on the empty canvas deselects. React events from inside the artboard
+                // iframes (rendered there through portals) bubble up here too: ignore those.
+                const target = event.target as Node;
+                if (target.ownerDocument === window.document) setSelected(null);
+              },
+            }}
             contentClass="cobalt-canvas__content"
             contentStyle={{ width: layout.width, height: layout.height }}
           >

@@ -7,7 +7,7 @@ import type { ArtboardLayout } from './artboardLayout';
 import { useCanvasToIframe } from './coordinates';
 import type { DropLine } from './dropGeometry';
 import { nodeIdAtPoint } from './hitTest';
-import { inlineEditProp } from './useInlineEdit';
+import { canEditInline } from './useInlineEdit';
 import { useRectStore, type Rect } from './rectStore';
 
 interface ArtboardOverlayProps {
@@ -72,15 +72,16 @@ export default function ArtboardOverlay({ artboard, frameDocument }: ArtboardOve
       onPointerLeave={() => setHovered(null)}
       onClick={(event) => {
         event.stopPropagation();
-        if (!useDragStore.getState().suppressClick) setSelected(idAt(event));
-      }}
-      onDoubleClick={(event) => {
+        // The click that ends a drag does not select or edit.
+        if (useDragStore.getState().suppressClick) return;
+
         const point = pointAt(event);
         const id = frameDocument && point ? nodeIdAtPoint(frameDocument, point) : null;
-        const node = id ? useDocumentStore.getState().document.nodes[id] : undefined;
-        if (!node || !point || node.flags.locked || !inlineEditProp(node.type)) return;
-        setSelected(node.id);
-        useEditorStore.getState().setEditing({ id: node.id, breakpointId: artboard.id, point });
+        setSelected(id);
+        // One click into text starts typing at that point.
+        if (id && point && canEditInline(id)) {
+          useEditorStore.getState().setEditing({ id, breakpointId: artboard.id, point });
+        }
       }}
     >
       {hoveredRect && <Outline rect={hoveredRect} variant="hover" />}

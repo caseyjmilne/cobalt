@@ -30,7 +30,7 @@
     },
     "n_badge01": {
       "id": "n_badge01", "type": "text", "parent": "n_hero01", "children": [],
-      "props": { "tag": "span", "content": "New <a href=\"https://example.test/\" onclick=\"x()\">link</a> <a href=\"javascript:alert(1)\">bad</a>" },
+      "props": { "tag": "span", "content": "<b>New</b> <i>and</i> <a href=\"https://example.test/\" onclick=\"x()\">link</a> <a href=\"javascript:alert(1)\">bad</a>" },
       "frame": { "base": { "x": 0, "y": 12.5, "w": "fill", "h": 40, "rotate": -4.5 } },
       "styles": { "base": { "fontWeight": "700", "textTransform": "uppercase" } },
       "bindings": {}, "flags": { "hidden": false, "locked": false }

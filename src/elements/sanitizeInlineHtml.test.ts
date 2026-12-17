@@ -8,6 +8,10 @@ describe('sanitizeInlineHtml', () => {
     );
   });
 
+  it('turns <b> and <i> into <strong> and <em>', () => {
+    expect(sanitizeInlineHtml('<b>bold</b> and <i class="x">italic <b>both</b></i>')).toBe('<strong>bold</strong> and <em>italic <strong>both</strong></em>');
+  });
+
   it('strips <script> with its content', () => {
     expect(sanitizeInlineHtml('Hi<script>alert(1)</script> there')).toBe('Hi there');
     expect(sanitizeInlineHtml('<style>body{}</style>Text')).toBe('Text');

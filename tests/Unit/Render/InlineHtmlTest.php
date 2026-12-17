@@ -17,6 +17,7 @@ class InlineHtmlTest extends TestCase {
 	public static function cases(): array {
 		return array(
 			'allowed inline tags'   => array( 'A <strong>b</strong> <em>c</em> <span>d</span><br><a href="https://x.test">e</a>', 'A <strong>b</strong> <em>c</em> <span>d</span><br><a href="https://x.test">e</a>' ),
+			'b and i renamed'       => array( '<b>bold</b> and <i class="x">italic <b>both</b></i>', '<strong>bold</strong> and <em>italic <strong>both</strong></em>' ),
 			'script with content'   => array( 'Hi<script>alert(1)</script> there', 'Hi there' ),
 			'style with content'    => array( '<style>body{}</style>Text', 'Text' ),
 			'blocks on own lines'   => array( '<div>One</div><div>Two</div>', 'One<br>Two' ),

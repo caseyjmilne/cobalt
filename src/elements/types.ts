@@ -4,6 +4,8 @@ import type { Node, Props, Styles } from '../document/types';
 export interface NodeAttributes {
   className: string;
   'data-pb-id': string;
+  /** Editor only, for editor CSS such as the empty text placeholder. */
+  'data-pb-type': string;
 }
 
 export interface ElementRenderProps<P extends Props = Props> {
@@ -23,8 +25,8 @@ export type ControlType =
   | 'segmented'
   /** Four number+unit inputs (top, right, bottom, left) with a "link all sides" toggle. */
   | 'sides'
-  /** Edited inline on the canvas; the panel shows a read-only preview. */
-  | 'canvas-text';
+  /** Inline HTML text, typed in the panel or directly in the element on the canvas. */
+  | 'rich-text';
 
 export interface ControlOption {
   value: string;

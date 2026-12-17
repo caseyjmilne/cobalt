@@ -948,15 +948,44 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   color: #93c5fd;
 }
 
-.cobalt-preview {
-  max-height: 120px;
+#cobalt-root .cobalt-richtext {
+  box-sizing: border-box;
+  min-height: 56px;
+  max-height: 200px;
   overflow: auto;
-  padding: 8px;
-  border: 1px dashed #2e2e33;
+  padding: 6px 8px;
+  border: 1px solid #2e2e33;
   border-radius: 5px;
-  color: #d4d4d8;
-  line-height: 1.4;
+  background: #1f1f23;
+  color: #f4f4f5;
+  font-size: 12px;
+  line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  outline: none;
+}
+
+#cobalt-root .cobalt-richtext:hover {
+  border-color: #3f3f46;
+}
+
+#cobalt-root .cobalt-richtext:focus {
+  border-color: #3b82f6;
+}
+
+#cobalt-root .cobalt-richtext:empty::before {
+  content: attr(data-placeholder);
+  color: #71717a;
+}
+
+#cobalt-root .cobalt-richtext--disabled {
+  background: #1a1a1d;
+  cursor: default;
+}
+
+#cobalt-root .cobalt-richtext a {
+  color: #93c5fd;
 }
 
 /* Inline text editing: the iframe takes the pointer, the overlay only draws. */

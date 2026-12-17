@@ -119,14 +119,61 @@ describe('Content tab', () => {
     expect(useDocumentStore.getState().isDirty).toBe(true);
   });
 
-  it('shows the text read-only with an edit-on-canvas hint', () => {
-    act(() => useEditorStore.getState().setSelected('n_title1'));
-    render(<SettingsPanel />);
+  describe('rich text field', () => {
+    const richText = () => field('Text').querySelector<HTMLElement>('[role="textbox"]')!;
 
-    const text = field('Text');
-    expect(text.querySelector('.cobalt-preview')!.textContent).toBe('Welcome');
-    expect(text.querySelector('input, textarea')).toBeNull();
-    expect(text.textContent).toContain('on the canvas');
+    function typeRich(html: string) {
+      const element = richText();
+      act(() => {
+        element.focus();
+        element.innerHTML = html;
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      act(() => useEditorStore.getState().setSelected('n_title1'));
+      render(
+        <>
+          <SettingsPanel />
+          <div id="canvas">
+            <DocumentRenderer />
+          </div>
+        </>,
+      );
+    });
+
+    it('shows the text as editable rich text, not a browser input', () => {
+      expect(richText().getAttribute('contenteditable')).toBe('true');
+      expect(richText().innerHTML).toBe('Welcome');
+      expect(field('Text').querySelector('input, textarea')).toBeNull();
+    });
+
+    it('updates the document and the canvas after a pause in typing', () => {
+      typeRich('Hello <b>world</b>');
+      expect(useDocumentStore.getState().document.nodes.n_title1.props.content).toBe('Welcome');
+
+      act(() => vi.advanceTimersByTime(COMMIT_DELAY));
+
+      expect(useDocumentStore.getState().document.nodes.n_title1.props.content).toBe('Hello <strong>world</strong>');
+      expect($('#canvas [data-pb-id="n_title1"]').innerHTML).toBe('Hello <strong>world</strong>');
+      // The field keeps what is being typed until it loses focus.
+      expect(richText().innerHTML).toBe('Hello <b>world</b>');
+      blur(richText());
+      expect(richText().innerHTML).toBe('Hello <strong>world</strong>');
+    });
+
+    it('stores an emptied text as empty, not the default', () => {
+      typeRich('');
+      blur(richText());
+      expect(useDocumentStore.getState().document.nodes.n_title1.props.content).toBe('');
+    });
+
+    it('cannot be edited when the node is locked', () => {
+      act(() => useDocumentStore.getState().setNodeFlags('n_title1', { locked: true }));
+      expect(richText().getAttribute('contenteditable')).toBe('false');
+    });
   });
 });
 
@@ -239,6 +286,32 @@ describe('inline text editing', () => {
     expect(useDocumentStore.getState().document.nodes.n_title1.props.content).toBe('Hello <strong>you</strong><br>Second line');
     expect(title.hasAttribute('contenteditable')).toBe(false);
     expect(useEditorStore.getState().editing).toBeNull();
+  });
+
+  it('updates the document while typing, without resetting the element, and the panel follows', () => {
+    vi.useFakeTimers();
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(
+      <>
+        <SettingsPanel />
+        <InlineHarness />
+      </>,
+    );
+    const title = $('[data-pb-id="n_title1"]');
+    act(() => useEditorStore.getState().setEditing({ id: 'n_title1', breakpointId: 'desktop' }));
+
+    title.innerHTML = 'Live <i>typing</i>';
+    const typed = title.firstChild;
+    act(() => {
+      title.dispatchEvent(new Event('input', { bubbles: true }));
+      vi.advanceTimersByTime(COMMIT_DELAY);
+    });
+
+    expect(useDocumentStore.getState().document.nodes.n_title1.props.content).toBe('Live <em>typing</em>');
+    expect(field('Text').querySelector('[role="textbox"]')!.innerHTML).toBe('Live <em>typing</em>');
+    // Same DOM: the store update did not re-render the element being typed in (caret kept).
+    expect(title.firstChild).toBe(typed);
+    expect(title.getAttribute('contenteditable')).toBe('true');
   });
 
   it('commits on Escape', () => {

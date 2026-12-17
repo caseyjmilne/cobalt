@@ -28,12 +28,12 @@ describe.each(cases)('front-end parity: $name', ({ document, css, html }) => {
     expect(generateCss(document) + '\n').toBe(css);
   });
 
-  it('renders the same markup as the PHP DocumentRenderer, apart from data-pb-id', () => {
+  it('renders the same markup as the PHP DocumentRenderer, apart from the editor data-pb-* attributes', () => {
     // Rendered as on the canvas (server rendering would read the store's initial state).
     const container = window.document.createElement('div');
     const root = createRoot(container);
     act(() => root.render(<DocumentRenderer />));
-    const markup = container.innerHTML.replace(/ data-pb-id="[^"]*"/g, '');
+    const markup = container.innerHTML.replace(/ data-pb-[a-z]+="[^"]*"/g, '');
     act(() => root.unmount());
 
     expect(markup + '\n').toBe(html);

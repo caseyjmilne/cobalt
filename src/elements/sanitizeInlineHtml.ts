@@ -7,11 +7,14 @@ const BLOCK_TAGS = new Set([
   'ARTICLE', 'HEADER', 'FOOTER', 'ASIDE', 'NAV', 'MAIN', 'TABLE', 'TR', 'TD', 'TH', 'FIGURE', 'FIGCAPTION',
 ]);
 const SAFE_HREF = /^(https?:|mailto:|tel:|#|\/)/i;
+/** What browsers produce for Ctrl/Cmd+B and I, mapped to the allowed tags. */
+const RENAMED_TAGS: Record<string, string> = { B: 'strong', I: 'em' };
 
 /**
  * Limits HTML to the inline tags the spec allows for text content (strong, em, a, br, span).
- * Scripts and similar are removed with their content; other elements, block-level ones included,
- * are unwrapped (their text is kept); every attribute except a safe href is dropped.
+ * <b> and <i> become <strong> and <em>. Scripts and similar are removed with their content; other
+ * elements, block-level ones included, are unwrapped (their text is kept); every attribute except
+ * a safe href is dropped.
  */
 export function sanitizeInlineHtml(html: string): string {
   const template = document.createElement('template');
@@ -30,8 +33,16 @@ function clean(parent: ParentNode): void {
       continue;
     }
 
-    const element = child as Element;
-    const tag = element.tagName.toUpperCase();
+    let element = child as Element;
+    let tag = element.tagName.toUpperCase();
+
+    if (RENAMED_TAGS[tag]) {
+      const renamed = element.ownerDocument.createElement(RENAMED_TAGS[tag]);
+      renamed.append(...Array.from(element.childNodes));
+      element.replaceWith(renamed);
+      element = renamed;
+      tag = renamed.tagName.toUpperCase();
+    }
 
     if (DROPPED_TAGS.has(tag)) {
       element.remove();
