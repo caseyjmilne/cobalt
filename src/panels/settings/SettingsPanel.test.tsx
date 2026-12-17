@@ -6,6 +6,8 @@ import { useInlineEdit } from '../../canvas/useInlineEdit';
 import { useDocumentStore } from '../../document/store';
 import type { Document } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
+import { usePanelStore } from '../../editor/panelStore';
+import { insertNode } from '../../document/mutations';
 import DocumentRenderer from '../../renderer/DocumentRenderer';
 import { COMMIT_DELAY } from './useDraft';
 import SettingsPanel from './SettingsPanel';
@@ -58,6 +60,7 @@ beforeEach(() => {
   root = createRoot(container);
   useDocumentStore.getState().setDocument(fixture());
   useEditorStore.setState({ selectedId: null, hoveredId: null, activeBreakpointId: 'desktop', editing: null });
+  usePanelStore.setState({ collapsed: new Set() });
 });
 
 afterEach(() => {
@@ -310,6 +313,51 @@ describe('select controls', () => {
 
     expect(document.querySelector('[role="listbox"]')).toBeNull();
     expect(useDocumentStore.getState().document).toBe(before);
+  });
+});
+
+describe('collapsible style sections', () => {
+  const toggle = (title: string) =>
+    [...container.querySelectorAll<HTMLButtonElement>('.cobalt-section__toggle')].find((button) => button.textContent === title)!;
+  const body = (title: string) => document.getElementById(toggle(title).getAttribute('aria-controls')!)!;
+
+  beforeEach(() => {
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(<SettingsPanel />);
+    openStyleTab();
+  });
+
+  it('groups the style controls under open, titled sections', () => {
+    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual([
+      'Typography',
+      'Spacing',
+      'Background',
+    ]);
+    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('true');
+    expect(body('Spacing').hidden).toBe(false);
+    expect(body('Spacing').textContent).toContain('Padding');
+  });
+
+  it('collapses and expands from the heading', () => {
+    click(toggle('Spacing'));
+    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('false');
+    expect(body('Spacing').hidden).toBe(true);
+    expect(body('Typography').hidden).toBe(false);
+
+    click(toggle('Spacing'));
+    expect(body('Spacing').hidden).toBe(false);
+  });
+
+  it('remembers collapsed sections when another element is selected', () => {
+    click(toggle('Spacing'));
+
+    const document = insertNode(useDocumentStore.getState().document, { type: 'box', parentId: 'root', id: 'n_box0001' }).document;
+    act(() => useDocumentStore.getState().setDocument(document));
+    act(() => useEditorStore.getState().setSelected('n_box0001'));
+
+    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Background']);
+    expect(body('Spacing').hidden).toBe(true);
+    expect(body('Background').hidden).toBe(false);
   });
 });
 

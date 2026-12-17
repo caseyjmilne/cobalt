@@ -5,6 +5,7 @@ import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
 import type { ControlDef, ControlGroup } from '../../elements/types';
 import { splitCssValue } from '../../renderer/generateCss';
+import Section from '../Section';
 import Field from './Field';
 import { ColorInput, NumberUnitInput, SegmentedInput, SelectInput, TextInput } from './inputs';
 
@@ -14,12 +15,11 @@ export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: C
   return (
     <>
       {groups.map((group) => (
-        <section key={group.id} className="cobalt-settings__group">
-          <h3 className="cobalt-settings__group-title">{group.label}</h3>
+        <Section key={group.id} id={`style:${group.id}`} title={group.label}>
           {group.controls.map((def) =>
             def.control === 'sides' ? <SidesField key={def.key} nodeId={nodeId} def={def} /> : <StyleField key={def.key} nodeId={nodeId} def={def} />,
           )}
-        </section>
+        </Section>
       ))}
     </>
   );

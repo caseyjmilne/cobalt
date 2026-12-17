@@ -967,3 +967,62 @@ ul.cobalt-select__list .cobalt-select__option--selected {
 .cobalt-artboard--editing .cobalt-overlay {
   pointer-events: none;
 }
+
+/* Collapsible settings section */
+.cobalt-section {
+  border-bottom: 1px solid #26262a;
+}
+
+.cobalt-section__heading {
+  margin: 0;
+}
+
+#cobalt-root .cobalt-section__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #a1a1aa;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+#cobalt-root .cobalt-section__toggle:hover {
+  color: #fff;
+  background: #17171a;
+}
+
+#cobalt-root .cobalt-section__toggle:focus-visible {
+  outline: 1px solid #3b82f6;
+  outline-offset: -1px;
+}
+
+.cobalt-section__chevron {
+  display: inline-flex;
+}
+
+.cobalt-section__chevron .cobalt-icon {
+  width: 10px;
+  height: 10px;
+  transition: transform 0.12s;
+}
+
+.cobalt-section--open .cobalt-section__chevron .cobalt-icon {
+  transform: rotate(90deg);
+}
+
+.cobalt-section__body {
+  padding: 0 14px 12px;
+}
