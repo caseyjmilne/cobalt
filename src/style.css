@@ -1298,3 +1298,67 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   color: #71717a;
   font-size: 11px;
 }
+
+/* The artboard of the breakpoint being edited. */
+.cobalt-artboard--active .cobalt-artboard__label {
+  color: #111;
+}
+
+.cobalt-artboard:not(.cobalt-artboard--active) .cobalt-artboard__label {
+  color: #8c8f94;
+}
+
+.cobalt-artboard--active iframe {
+  box-shadow: 0 0 0 calc(2px / var(--cobalt-scale, 1)) #52525b, 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Breakpoint inheritance in the settings */
+.cobalt-settings__breakpoint {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid #26262a;
+  background: #17171a;
+  color: #a1a1aa;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.cobalt-settings__breakpoint strong {
+  color: #fff;
+}
+
+/* Set at this breakpoint: bright. Inherited: muted (see .cobalt-input--muted). */
+#cobalt-root .cobalt-field--set .cobalt-input,
+#cobalt-root .cobalt-field--set .cobalt-select {
+  color: #fff;
+  border-color: #3f3f46;
+}
+
+#cobalt-root .cobalt-field--inherited .cobalt-input,
+#cobalt-root .cobalt-field--inherited .cobalt-select {
+  font-style: italic;
+}
+
+.cobalt-field__hint--override {
+  color: #93c5fd;
+}
+
+.cobalt-breakpoints__dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #3b82f6;
+  vertical-align: middle;
+}
+
+.cobalt-segmented__option--on .cobalt-breakpoints__dot {
+  background: #fff;
+}
+
+.cobalt-breakpoints .cobalt-segmented__option {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}

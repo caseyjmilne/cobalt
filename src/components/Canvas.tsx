@@ -18,8 +18,8 @@ export default function Canvas() {
   const breakpoints = useDocumentStore((state) => state.document.breakpoints);
   const setSelected = useEditorStore((state) => state.setSelected);
 
-  // Desktop only for now: the base breakpoint is always first.
-  const layout = useMemo(() => layoutArtboards(breakpoints.slice(0, 1)), [breakpoints]);
+  // One artboard per breakpoint, widest first.
+  const layout = useMemo(() => layoutArtboards(breakpoints), [breakpoints]);
 
   return (
     <div className="cobalt-canvas">

@@ -2,74 +2,313 @@
   "schemaVersion": 1,
   "rootId": "root",
   "breakpoints": [
-    { "id": "desktop", "label": "Desktop", "width": 1440, "maxWidth": null },
-    { "id": "tablet", "label": "Tablet", "width": 834, "maxWidth": 1024 },
-    { "id": "mobile", "label": "Mobile", "width": 390, "maxWidth": 767 }
+    {
+      "id": "desktop",
+      "label": "Desktop",
+      "width": 1440,
+      "maxWidth": null
+    },
+    {
+      "id": "tablet",
+      "label": "Tablet",
+      "width": 834,
+      "maxWidth": 1024
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "width": 390,
+      "maxWidth": 767
+    }
   ],
   "nodes": {
     "root": {
-      "id": "root", "type": "root", "parent": null,
-      "children": ["n_hero01", "n_row0001", "n_grid001", "n_hidden1"],
-      "props": {}, "layout": { "base": { "mode": "flow" } },
-      "styles": {}, "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "root",
+      "type": "root",
+      "parent": null,
+      "children": [
+        "n_hero01",
+        "n_row0001",
+        "n_grid001",
+        "n_hidden1"
+      ],
+      "props": {},
+      "layout": {
+        "base": {
+          "mode": "flow"
+        }
+      },
+      "styles": {},
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_hero01": {
-      "id": "n_hero01", "type": "box", "name": "Hero", "parent": "root",
-      "children": ["n_title1", "n_badge01"],
-      "props": { "tag": "section" },
-      "layout": { "base": { "mode": "freeform" } },
-      "styles": { "base": { "minHeight": "480px", "padding": "48px 24px", "backgroundColor": "var(--pb-color-surface)", "position": "fixed" } },
-      "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "n_hero01",
+      "type": "box",
+      "name": "Hero",
+      "parent": "root",
+      "children": [
+        "n_title1",
+        "n_badge01"
+      ],
+      "props": {
+        "tag": "section"
+      },
+      "layout": {
+        "base": {
+          "mode": "freeform"
+        },
+        "mobile": {
+          "mode": "flex",
+          "direction": "column",
+          "gap": "12px"
+        }
+      },
+      "styles": {
+        "base": {
+          "minHeight": "480px",
+          "padding": "48px 24px",
+          "backgroundColor": "var(--pb-color-surface)",
+          "position": "fixed"
+        },
+        "tablet": {
+          "padding": "32px 16px"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_title1": {
-      "id": "n_title1", "type": "text", "name": "Title", "parent": "n_hero01", "children": [],
-      "props": { "tag": "h1", "content": "Welcome to <strong>Cobalt</strong> — café ☕<script>alert(1)</script><div>Second line</div>" },
-      "frame": { "base": { "x": 120, "y": 80, "w": 640, "h": "auto", "rotate": 0, "z": 2 } },
-      "styles": { "base": { "fontSize": "64px", "lineHeight": "1.1", "color": "red; background: blue" } },
-      "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "n_title1",
+      "type": "text",
+      "name": "Title",
+      "parent": "n_hero01",
+      "children": [],
+      "props": {
+        "tag": "h1",
+        "content": "Welcome to <strong>Cobalt</strong> — café ☕<script>alert(1)</script><div>Second line</div>"
+      },
+      "frame": {
+        "base": {
+          "x": 120,
+          "y": 80,
+          "w": 640,
+          "h": "auto",
+          "rotate": 0,
+          "z": 2
+        },
+        "tablet": {
+          "x": 40,
+          "w": "fill"
+        }
+      },
+      "styles": {
+        "base": {
+          "fontSize": "64px",
+          "lineHeight": "1.1",
+          "color": "red; background: blue"
+        },
+        "tablet": {
+          "fontSize": "48px",
+          "color": "#1e3a8a"
+        },
+        "mobile": {
+          "fontSize": "32px"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_badge01": {
-      "id": "n_badge01", "type": "text", "parent": "n_hero01", "children": [],
-      "props": { "tag": "span", "content": "<b>New</b> <i>and</i> <a href=\"https://example.test/\" onclick=\"x()\">link</a> <a href=\"javascript:alert(1)\">bad</a>" },
-      "frame": { "base": { "x": 0, "y": 12.5, "w": "fill", "h": 40, "rotate": -4.5 } },
-      "styles": { "base": { "fontWeight": "700", "textTransform": "uppercase" } },
-      "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "n_badge01",
+      "type": "text",
+      "parent": "n_hero01",
+      "children": [],
+      "props": {
+        "tag": "span",
+        "content": "<b>New</b> <i>and</i> <a href=\"https://example.test/\" onclick=\"x()\">link</a> <a href=\"javascript:alert(1)\">bad</a>"
+      },
+      "frame": {
+        "base": {
+          "x": 0,
+          "y": 12.5,
+          "w": "fill",
+          "h": 40,
+          "rotate": -4.5
+        }
+      },
+      "styles": {
+        "base": {
+          "fontWeight": "700",
+          "textTransform": "uppercase"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_row0001": {
-      "id": "n_row0001", "type": "box", "name": "Row", "parent": "root",
-      "children": ["n_cell001", "n_cell002"],
-      "props": { "tag": "nav" },
-      "layout": { "base": { "mode": "flex", "direction": "row", "gap": "16px", "align": "center", "justify": "between", "wrap": true } },
-      "styles": { "base": { "paddingTop": "8px", "paddingBottom": "8px" } },
-      "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "n_row0001",
+      "type": "box",
+      "name": "Row",
+      "parent": "root",
+      "children": [
+        "n_cell001",
+        "n_cell002"
+      ],
+      "props": {
+        "tag": "nav"
+      },
+      "layout": {
+        "base": {
+          "mode": "flex",
+          "direction": "row",
+          "gap": "16px",
+          "align": "center",
+          "justify": "between",
+          "wrap": true
+        },
+        "tablet": {
+          "gap": "8px"
+        },
+        "mobile": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      },
+      "styles": {
+        "base": {
+          "paddingTop": "8px",
+          "paddingBottom": "8px"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_cell001": {
-      "id": "n_cell001", "type": "text", "parent": "n_row0001", "children": [],
-      "props": { "tag": "p", "content": "One" },
-      "styles": {}, "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "n_cell001",
+      "type": "text",
+      "parent": "n_row0001",
+      "children": [],
+      "props": {
+        "tag": "p",
+        "content": "One"
+      },
+      "styles": {},
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_cell002": {
-      "id": "n_cell002", "type": "text", "parent": "n_row0001", "children": [],
-      "props": { "content": "Two, with the default tag" },
-      "styles": { "base": { "letterSpacing": "0.02em" } },
-      "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "n_cell002",
+      "type": "text",
+      "parent": "n_row0001",
+      "children": [],
+      "props": {
+        "content": "Two, with the default tag"
+      },
+      "styles": {
+        "base": {
+          "letterSpacing": "0.02em"
+        },
+        "mobile": {
+          "letterSpacing": "0",
+          "textAlign": "center"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_grid001": {
-      "id": "n_grid001", "type": "box", "parent": "root",
-      "children": ["n_hidden2"],
-      "props": { "tag": "marquee" },
-      "layout": { "base": { "mode": "grid", "columns": "repeat(3, 1fr)", "gap": "24px", "rowGap": "8px" } },
-      "styles": {}, "bindings": {}, "flags": { "hidden": false, "locked": false }
+      "id": "n_grid001",
+      "type": "box",
+      "parent": "root",
+      "children": [
+        "n_hidden2"
+      ],
+      "props": {
+        "tag": "marquee"
+      },
+      "layout": {
+        "base": {
+          "mode": "grid",
+          "columns": "repeat(3, 1fr)",
+          "gap": "24px",
+          "rowGap": "8px"
+        },
+        "tablet": {
+          "columns": "repeat(2, 1fr)"
+        },
+        "mobile": {
+          "mode": "flow"
+        }
+      },
+      "styles": {},
+      "bindings": {},
+      "flags": {
+        "hidden": false,
+        "locked": false
+      }
     },
     "n_hidden2": {
-      "id": "n_hidden2", "type": "text", "parent": "n_grid001", "children": [],
-      "props": { "content": "Hidden inside the grid" },
-      "styles": { "base": { "color": "green" } }, "bindings": {}, "flags": { "hidden": true, "locked": false }
+      "id": "n_hidden2",
+      "type": "text",
+      "parent": "n_grid001",
+      "children": [],
+      "props": {
+        "content": "Hidden inside the grid"
+      },
+      "styles": {
+        "base": {
+          "color": "green"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": true,
+        "locked": false
+      }
     },
     "n_hidden1": {
-      "id": "n_hidden1", "type": "box", "parent": "root", "children": [],
-      "props": {}, "layout": { "base": { "mode": "flow" } },
-      "styles": { "base": { "color": "green" } }, "bindings": {}, "flags": { "hidden": true, "locked": false }
+      "id": "n_hidden1",
+      "type": "box",
+      "parent": "root",
+      "children": [],
+      "props": {},
+      "layout": {
+        "base": {
+          "mode": "flow"
+        }
+      },
+      "styles": {
+        "base": {
+          "color": "green"
+        }
+      },
+      "bindings": {},
+      "flags": {
+        "hidden": true,
+        "locked": false
+      }
     }
   }
 }

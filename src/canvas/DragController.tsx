@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { layoutModeOf } from '../document/mutations';
+import { breakpointIndex, layoutModeAt } from '../document/responsive';
+import { bucketFor } from '../document/styles';
 import { useDocumentStore } from '../document/store';
 import { useDragStore, type DragSession, type FramePreview } from '../editor/dragStore';
 import { useEditorStore } from '../editor/editorStore';
@@ -45,7 +46,7 @@ export default function DragController() {
     const livePreview = (session: DragSession, target: DropTarget | null): FramePreview | null => {
       if (session.source.kind !== 'move' || !target?.frame) return null;
       const node = useDocumentStore.getState().document.nodes[session.source.nodeId];
-      return node?.parent === target.parentId ? { nodeId: node.id, ...target.frame } : null;
+      return node?.parent === target.parentId ? { nodeId: node.id, breakpointId: target.breakpointId, ...target.frame } : null;
     };
 
     const onMove = (event: PointerEvent) => {
@@ -110,8 +111,10 @@ function commit(session: DragSession, target: DropTarget): void {
   if (!node) return;
 
   const parent = store.document.nodes[target.parentId];
-  if (node.parent === target.parentId && layoutModeOf(parent) === 'freeform' && target.frame) {
-    store.updateFrame(node.id, target.frame);
+  const index = Math.max(0, breakpointIndex(store.document, target.breakpointId));
+  if (node.parent === target.parentId && layoutModeAt(store.document, parent, index) === 'freeform' && target.frame) {
+    // Moved in the tablet artboard: a tablet override, which mobile inherits; desktop is the base.
+    store.updateFrame(node.id, target.frame, bucketFor(store.document, target.breakpointId));
   } else {
     store.moveNode(node.id, target.parentId, target.index, target.frame ? { frame: target.frame } : undefined);
   }

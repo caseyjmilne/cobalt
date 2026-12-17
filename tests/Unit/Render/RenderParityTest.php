@@ -43,4 +43,14 @@ class RenderParityTest extends TestCase {
 
 		$this->assertSame( '<div class="pb-root"><section class="pb-n_hero01"></section></div>', DocumentRenderer::withDefaultElements()->render( $document ) );
 	}
+
+	public function testComparesValuesAsStringsAcrossBreakpoints(): void {
+		$document = json_decode( file_get_contents( dirname( __DIR__, 2 ) . '/fixtures/documents/minimal.json' ), true );
+		$document['nodes']['n_title1']['styles']['tablet'] = array( 'lineHeight' => '1.10' );
+
+		$css = ( new CssCompiler() )->compile( $document );
+
+		$this->assertStringContainsString( "@media (max-width: 1024px) {\n  .pb-n_title1 {\n    line-height: 1.10;", $css );
+	}
 }
+

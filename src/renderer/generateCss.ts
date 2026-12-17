@@ -1,42 +1,121 @@
+import { frameAt, layoutAt, layoutModeAt, stylesAtBreakpoint } from '../document/responsive';
+import { bucketFor } from '../document/styles';
 import { isAllowedStyleProperty, isSafeStyleValue } from '../document/styleSafety';
-import type { Document, FrameSize, FrameValues, LayoutMode, LayoutValues, Node, NodeId, StyleValues } from '../document/types';
+import type { Breakpoint, BreakpointId, Document, FrameSize, FrameValues, LayoutValues, Node, NodeId, StyleValues } from '../document/types';
 
+
+/** A drag in progress: frame values shown for one breakpoint without changing the document. */
+export interface FrameOverride {
+  breakpointId: BreakpointId;
+  values: Partial<FrameValues>;
+}
 
 /**
- * Builds one `.pb-<id>` rule per node from its base layout, base styles and, inside freeform
- * parents, its base frame. Breakpoints and states are not handled yet.
+ * Builds the CSS for a document: one `.pb-<id>` rule per node, from its layout, styles and (inside
+ * a freeform parent) its frame, resolved at every breakpoint through the desktop-first cascade.
  *
- * `frameOverrides` replaces frame values without changing the document, e.g. while dragging.
+ * A declaration that is the same at every breakpoint goes in the plain rule. One that differs is
+ * emitted only for the widths where it applies, as a media query range per run of breakpoints
+ * with the same value: e.g. `@media (max-width: 1024px) and (min-width: 768px)` for tablet. So no
+ * rule ever has to undo another (a narrower breakpoint without a value just gets none, and theme
+ * styles apply as usual). States are not handled yet.
+ *
+ * `frameOverrides` replaces frame values at a breakpoint without changing the document (drag preview).
+ *
+ * The PHP CssCompiler must produce identical CSS; tests/fixtures/render/*.css checks both.
  */
-export function generateCss(document: Document, frameOverrides: Record<NodeId, Partial<FrameValues>> = {}): string {
-  const rules: string[] = [];
+export function generateCss(document: Document, frameOverrides: Record<NodeId, FrameOverride> = {}): string {
+  const breakpoints = usableBreakpoints(document);
+  const base: string[] = [];
+  const ranged = new Map<string, { start: number; end: number; rules: string[] }>();
 
-  for (const node of Object.values(document.nodes)) {
-    if (node.flags.hidden) {
-      continue;
+  for (const original of Object.values(document.nodes)) {
+    if (original.flags.hidden) continue;
+    const node = withFrameOverride(document, original, frameOverrides[original.id]);
+
+    const perBreakpoint = breakpoints.map((_, index) => nodeDeclarations(document, node, index));
+    const properties = [...new Set(perBreakpoint.flatMap((declarations) => [...declarations.keys()]))];
+
+    const shared: string[] = [];
+    const runs = new Map<string, { start: number; end: number; declarations: string[] }>();
+
+    for (const property of properties) {
+      const values = perBreakpoint.map((declarations) => declarations.get(property));
+      if (values.every((value) => value !== undefined && value === values[0])) {
+        shared.push(`${property}: ${values[0]}`);
+        continue;
+      }
+
+      // Runs of neighbouring breakpoints with the same value.
+      for (let start = 0; start < values.length; ) {
+        let end = start;
+        while (end + 1 < values.length && values[end + 1] === values[start]) end++;
+        if (values[start] !== undefined) {
+          const key = `${start}-${end}`;
+          if (!runs.has(key)) runs.set(key, { start, end, declarations: [] });
+          runs.get(key)!.declarations.push(`${property}: ${values[start]}`);
+        }
+        start = end + 1;
+      }
     }
 
-    const frame = frameDeclarations(node, document, frameOverrides[node.id]);
-
-    // Framed nodes sit exactly at x/y: reset browser default margins, before the node's own styles.
-    const declarations = [
-      ...(frame.length > 0 ? ['margin: 0'] : []),
-      ...layoutDeclarations(node.layout?.base),
-      ...styleDeclarations(node.styles.base),
-      ...frame,
-    ];
-
-    // A freeform container is the positioning context for its framed children.
-    if (layoutMode(node) === 'freeform') {
-      declarations.unshift('position: relative');
-    }
-
-    if (declarations.length > 0) {
-      rules.push(`.pb-${node.id} {\n  ${declarations.join(';\n  ')};\n}`);
+    if (shared.length > 0) base.push(rule(node.id, shared, ''));
+    for (const [key, run] of runs) {
+      if (!ranged.has(key)) ranged.set(key, { start: run.start, end: run.end, rules: [] });
+      ranged.get(key)!.rules.push(rule(node.id, run.declarations, '  '));
     }
   }
 
-  return rules.join('\n\n');
+  // Wider ranges first, so the stylesheet reads from desktop down.
+  const media = [...ranged.values()]
+    .sort((a, b) => a.start - b.start || a.end - b.end)
+    .map(({ start, end, rules }) => `@media ${mediaQuery(breakpoints, start, end)} {\n${rules.join('\n\n')}\n}`);
+
+  return [...base, ...media].join('\n\n');
+}
+
+function rule(id: NodeId, declarations: string[], indent: string): string {
+  return `${indent}.pb-${id} {\n${declarations.map((declaration) => `${indent}  ${declaration};`).join('\n')}\n${indent}}`;
+}
+
+/** Breakpoints that can be targeted: the base, then each with a max width. */
+function usableBreakpoints(document: Document): Breakpoint[] {
+  return document.breakpoints.filter((breakpoint, index) => index === 0 || (Number.isInteger(breakpoint.maxWidth) && breakpoint.maxWidth! > 0));
+}
+
+/** The widths covered by breakpoints start..end (widest first). */
+function mediaQuery(breakpoints: Breakpoint[], start: number, end: number): string {
+  const parts: string[] = [];
+  if (start > 0) parts.push(`(max-width: ${breakpoints[start].maxWidth}px)`);
+  if (end < breakpoints.length - 1) parts.push(`(min-width: ${breakpoints[end + 1].maxWidth! + 1}px)`);
+  return parts.join(' and ');
+}
+
+function withFrameOverride(document: Document, node: Node, override: FrameOverride | undefined): Node {
+  if (!override) return node;
+  const bucket = bucketFor(document, override.breakpointId);
+  return { ...node, frame: { ...node.frame, [bucket]: { ...node.frame?.[bucket], ...override.values } } };
+}
+
+/** Everything a node's rule holds at one breakpoint, property → value, in rule order. */
+function nodeDeclarations(document: Document, node: Node, index: number): Map<string, string> {
+  const declarations = new Map<string, string>();
+  const add = (declaration: string) => {
+    const at = declaration.indexOf(': ');
+    declarations.set(declaration.slice(0, at), declaration.slice(at + 2));
+  };
+
+  const frame = frameDeclarations(node, document, index);
+
+  // A freeform container is the positioning context for its framed children.
+  if (layoutModeAt(document, node, index) === 'freeform') add('position: relative');
+  // Framed nodes sit exactly at x/y: reset browser default margins, before the node's own styles.
+  if (frame.length > 0) add('margin: 0');
+  layoutDeclarations(layoutAt(document, node, index)).forEach(add);
+  styleDeclarations(stylesAtBreakpoint(document, node, index)).forEach(add);
+  frame.forEach(add);
+
+  return declarations;
 }
 
 function styleDeclarations(values: StyleValues | undefined): string[] {
@@ -87,18 +166,18 @@ function layoutDeclarations(layout: LayoutValues | undefined): string[] {
   return declarations;
 }
 
-function frameDeclarations(node: Node, document: Document, override?: Partial<FrameValues>): string[] {
+function frameDeclarations(node: Node, document: Document, index: number): string[] {
   const parent = node.parent ? document.nodes[node.parent] : undefined;
-  const frame: FrameValues | undefined = node.frame?.base && { ...node.frame.base, ...override };
+  const frame = frameAt(document, node, index);
 
-  // frame is ignored unless the parent is freeform (spec §6).
-  if (!parent || !frame || layoutMode(parent) !== 'freeform') {
+  // frame is ignored unless the parent is freeform at this breakpoint (spec §6).
+  if (!parent || !frame || layoutModeAt(document, parent, index) !== 'freeform') {
     return [];
   }
 
   // x/y are relative to the parent's content box (spec §6), but an absolutely positioned box is
   // placed from the parent's padding edge, so add the parent's padding.
-  const padding = paddingOf(parent.styles.base);
+  const padding = paddingOf(stylesAtBreakpoint(document, parent, index));
   const declarations = [
     'position: absolute',
     `left: ${offset(padding.left, frame.x)}`,
@@ -118,10 +197,6 @@ function frameDeclarations(node: Node, document: Document, override?: Partial<Fr
   declarations.push(`z-index: ${z}`);
 
   return declarations;
-}
-
-function layoutMode(node: Node): LayoutMode {
-  return node.layout?.base?.mode ?? 'flow';
 }
 
 function px(value: number | undefined): string {

@@ -5,17 +5,25 @@ import { generateCss } from './generateCss';
 
 const fixture = () => structuredClone(minimal) as Document;
 
+/** minimal.json without its mobile overrides: every value applies at every width (one plain rule each). */
+const desktopOnly = () => {
+  const document = fixture();
+  delete document.nodes.n_hero01.layout!.mobile;
+  delete document.nodes.n_title1.styles.mobile;
+  return document;
+};
+
 describe('generateCss', () => {
   it('emits base styles and the frame of a freeform child', () => {
-    const css = generateCss(fixture());
+    const css = generateCss(desktopOnly());
 
     expect(css).toContain('.pb-n_hero01 {\n  position: relative;\n  min-height: 640px;');
     expect(css).toContain('left: 120px;\n  top: 160px;\n  width: 640px;\n  height: auto;\n  z-index: 1;');
   });
 
   it('applies frame overrides without changing the document', () => {
-    const document = fixture();
-    const css = generateCss(document, { n_title1: { x: 300, y: 12 } });
+    const document = desktopOnly();
+    const css = generateCss(document, { n_title1: { breakpointId: 'desktop', values: { x: 300, y: 12 } } });
 
     expect(css).toContain('left: 300px;\n  top: 12px;');
     expect(document.nodes.n_title1.frame?.base?.x).toBe(120);
@@ -48,7 +56,7 @@ describe('generateCss', () => {
 
 describe('generateCss frame offsets', () => {
   const framed = (styles: Record<string, string>) => {
-    const document = fixture();
+    const document = desktopOnly();
     document.nodes.n_hero01.styles.base = styles;
     return generateCss(document);
   };
@@ -73,7 +81,7 @@ describe('generateCss frame offsets', () => {
   });
 
   it('subtracts both paddings from fill sizes', () => {
-    const document = fixture();
+    const document = desktopOnly();
     document.nodes.n_hero01.styles.base = { padding: '10px 20px 30px 40px' };
     document.nodes.n_title1.frame = { base: { x: 0, y: 0, w: 'fill', h: 'fill' } };
 
@@ -86,3 +94,61 @@ describe('generateCss frame offsets', () => {
     expect(framed({ padding: '10px; color: red' })).toContain('left: 120px;\n  top: 160px;');
   });
 });
+
+describe('generateCss breakpoints', () => {
+  const TABLET = '@media (max-width: 1024px) and (min-width: 768px)';
+  const MOBILE = '@media (max-width: 767px)';
+  const DESKTOP = '@media (min-width: 1025px)';
+
+  it('puts a value that differs at a breakpoint only where it applies', () => {
+    const document = desktopOnly();
+    document.nodes.n_title1.styles.tablet = { fontSize: '48px' };
+
+    expect(generateCss(document)).toContain(
+      `${DESKTOP} {\n  .pb-n_title1 {\n    font-size: 64px;\n  }\n}\n\n@media (max-width: 1024px) {\n  .pb-n_title1 {\n    font-size: 48px;\n  }\n}`,
+    );
+  });
+
+  it('lets mobile inherit a tablet override, and override it again', () => {
+    const document = desktopOnly();
+    document.nodes.n_title1.styles.tablet = { fontSize: '48px', color: 'red' };
+    document.nodes.n_title1.styles.mobile = { fontSize: '32px' };
+    const css = generateCss(document);
+
+    // color: set on tablet, inherited by mobile.
+    expect(css).toContain('@media (max-width: 1024px) {\n  .pb-n_title1 {\n    color: red;\n  }\n}');
+    // font-size: one value per breakpoint.
+    expect(css).toContain(`${DESKTOP} {\n  .pb-n_title1 {\n    font-size: 64px;\n  }\n}`);
+    expect(css).toContain(`${TABLET} {\n  .pb-n_title1 {\n    font-size: 48px;\n  }\n}`);
+    expect(css).toContain(`${MOBILE} {\n  .pb-n_title1 {\n    font-size: 32px;\n  }\n}`);
+    // Still one plain rule for what never changes.
+    expect(css).toContain('.pb-n_title1 {\n  margin: 0;\n  line-height: 1.1;');
+  });
+
+  it('moves a framed child per breakpoint, inheriting the rest of its frame', () => {
+    const document = desktopOnly();
+    document.nodes.n_title1.frame!.tablet = { x: 40, w: 'fill' };
+    const css = generateCss(document);
+
+    expect(css).toContain(`${DESKTOP} {\n  .pb-n_title1 {\n    left: 120px;\n    width: 640px;\n  }\n}`);
+    expect(css).toContain('@media (max-width: 1024px) {\n  .pb-n_title1 {\n    left: 40px;\n    width: 100%;\n  }\n}');
+    expect(css).toMatch(/\.pb-n_title1 \{\n  margin: 0;[^}]*top: 160px;/);
+  });
+
+  it('drops the frame where the parent stops being freeform, with nothing to undo', () => {
+    const css = generateCss(fixture()); // minimal.json: the hero is flex on mobile.
+
+    expect(css).toContain('@media (min-width: 768px) {\n  .pb-n_hero01 {\n    position: relative;\n  }');
+    expect(css).toContain('  .pb-n_title1 {\n    margin: 0;\n    font-size: 64px;\n    position: absolute;\n    left: 120px;');
+    expect(css).toContain(`${MOBILE} {\n  .pb-n_hero01 {\n    display: flex;\n    flex-direction: column;\n    gap: 16px;\n  }\n\n  .pb-n_title1 {\n    font-size: 36px;\n  }\n}`);
+    expect(css).not.toContain('static');
+  });
+
+  it('shows a drag preview at the dragged breakpoint only', () => {
+    const css = generateCss(desktopOnly(), { n_title1: { breakpointId: 'mobile', values: { x: 5, y: 6 } } });
+
+    expect(css).toContain(`${MOBILE} {\n  .pb-n_title1 {\n    left: 5px;\n    top: 6px;\n  }\n}`);
+    expect(css).toContain('@media (min-width: 768px) {\n  .pb-n_title1 {\n    left: 120px;\n    top: 160px;\n  }\n}');
+  });
+});
+

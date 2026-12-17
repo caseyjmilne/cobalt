@@ -15,7 +15,7 @@ export default function DocumentStyles() {
   const document = useDocumentStore((state) => state.document);
   const preview = useDragStore((state) => state.session?.preview ?? null);
   const css = useMemo(
-    () => generateCss(document, preview ? { [preview.nodeId]: { x: preview.x, y: preview.y } } : {}),
+    () => generateCss(document, preview ? { [preview.nodeId]: { breakpointId: preview.breakpointId, values: { x: preview.x, y: preview.y } } } : {}),
     [document, preview],
   );
 

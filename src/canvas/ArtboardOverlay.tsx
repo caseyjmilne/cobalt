@@ -51,6 +51,7 @@ export default function ArtboardOverlay({ artboard, frameDocument }: ArtboardOve
 
     // Handled here: no compatibility mousedown, so the canvas library does not start a pan.
     event.preventDefault();
+    useEditorStore.getState().setActiveBreakpoint(artboard.id);
     setSelected(id);
     useDragStore.getState().start(
       { kind: 'move', nodeId: id, breakpointId: artboard.id, grabOffset: { x: point.x - rect.x, y: point.y - rect.y } },
@@ -77,6 +78,8 @@ export default function ArtboardOverlay({ artboard, frameDocument }: ArtboardOve
 
         const point = pointAt(event);
         const id = frameDocument && point ? nodeIdAtPoint(frameDocument, point) : null;
+        // Working in an artboard means editing its breakpoint.
+        useEditorStore.getState().setActiveBreakpoint(artboard.id);
         setSelected(id);
         // One click into text starts typing at that point.
         if (id && point && canEditInline(id)) {

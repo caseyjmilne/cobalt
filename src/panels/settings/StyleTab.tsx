@@ -10,10 +10,23 @@ import Field from './Field';
 import { ColorInput, NumberUnitInput, SegmentedInput, SelectInput, TextInput } from './inputs';
 
 export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: ControlGroup[] }) {
+  const active = useEditorStore((state) => state.activeBreakpointId);
+  // The breakpoint being edited, unless it is the base (desktop).
+  const breakpoint = useDocumentStore((state) => {
+    const index = state.document.breakpoints.findIndex((candidate) => candidate.id === active);
+    return index > 0 ? state.document.breakpoints[index] : null;
+  });
+
   if (groups.length === 0) return <p className="cobalt-settings__empty">No style settings for this element.</p>;
 
   return (
     <>
+      {breakpoint && (
+        <p className="cobalt-settings__breakpoint">
+          Editing <strong>{breakpoint.label}</strong> (up to {breakpoint.maxWidth}px). Muted values are inherited; changing one
+          overrides it here only.
+        </p>
+      )}
       {groups.map((group) => (
         <Section key={group.id} id={`style:${group.id}`} title={group.label}>
           {group.controls.map((def) =>
@@ -31,12 +44,22 @@ function useResolved(nodeId: NodeId, property: string) {
   const value = useDocumentStore((state) => resolveStyle(state.document, nodeId, breakpointId, property).value);
   const source = useDocumentStore((state) => resolveStyle(state.document, nodeId, breakpointId, property).sourceBreakpointId);
   const sourceLabel = useDocumentStore((state) => state.document.breakpoints.find((breakpoint) => breakpoint.id === source)?.label);
-  return { breakpointId, value, setHere: source === breakpointId, inheritedFrom: source && source !== breakpointId ? sourceLabel : undefined };
+  // Set at a narrower breakpoint: what it overrides, i.e. what reset goes back to.
+  const overrides = useDocumentStore((state) => {
+    if (source !== breakpointId) return undefined;
+    const { breakpoints } = state.document;
+    const wider = breakpoints[breakpoints.findIndex((breakpoint) => breakpoint.id === breakpointId) - 1];
+    if (!wider) return undefined;
+    const inherited = resolveStyle(state.document, nodeId, wider.id, property);
+    const label = breakpoints.find((breakpoint) => breakpoint.id === inherited.sourceBreakpointId)?.label;
+    return inherited.value !== undefined && label ? `${label}: ${inherited.value}` : undefined;
+  });
+  return { breakpointId, value, setHere: source === breakpointId, inheritedFrom: source && source !== breakpointId ? sourceLabel : undefined, overrides };
 }
 
 function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
   const id = useId();
-  const { breakpointId, value, setHere, inheritedFrom } = useResolved(nodeId, def.key);
+  const { breakpointId, value, setHere, inheritedFrom, overrides } = useResolved(nodeId, def.key);
   const [invalid, setInvalid] = useState(false);
 
   const commit = (next: string) => {
@@ -45,7 +68,7 @@ function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
   const input = { id, label: def.label, value: value ?? '', commit, muted: inheritedFrom !== undefined };
 
   return (
-    <Field label={def.label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={inheritedFrom} invalid={invalid}>
+    <Field label={def.label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid}>
       {def.control === 'select' && <SelectInput {...input} options={def.options ?? []} />}
       {def.control === 'segmented' && <SegmentedInput {...input} options={def.options ?? []} />}
       {def.control === 'number+unit' && <NumberUnitInput {...input} units={def.units ?? ['px']} />}

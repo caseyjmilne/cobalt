@@ -10,6 +10,8 @@ export type DragSource =
 /** A node's frame position shown while dragging, before it is committed. */
 export interface FramePreview {
   nodeId: NodeId;
+  /** The artboard's breakpoint: the move is shown, and saved, at that breakpoint. */
+  breakpointId: BreakpointId;
   x: number;
   y: number;
 }

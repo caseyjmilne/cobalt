@@ -31,6 +31,7 @@ export default function Artboard({ artboard, head, children }: ArtboardProps) {
   }, [frameDocument, theme]);
   // While text is edited inline, the iframe takes the pointer (caret, selection) instead of the overlay.
   const editingHere = useEditorStore((state) => state.editing?.breakpointId === artboard.id);
+  const active = useEditorStore((state) => state.activeBreakpointId === artboard.id);
 
   useEffect(() => {
     registerFrameDocument(artboard.id, frameDocument);
@@ -39,7 +40,7 @@ export default function Artboard({ artboard, head, children }: ArtboardProps) {
 
   return (
     <div
-      className={`cobalt-artboard${editingHere ? ' cobalt-artboard--editing' : ''}`}
+      className={`cobalt-artboard${editingHere ? ' cobalt-artboard--editing' : ''}${active ? ' cobalt-artboard--active' : ''}`}
       id={`cobalt-artboard-${artboard.id}`}
       style={{ left: artboard.x, top: artboard.y, width: artboard.width, height: artboard.height }}
     >

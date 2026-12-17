@@ -10,6 +10,9 @@ export const COMMIT_DELAY = 300;
 export function useDraft(value: string, commit: (value: string) => void) {
   const [draft, setDraft] = useState(value);
   const editing = useRef(false);
+  // Bumped when typing ends, so the field shows what the store now holds (e.g. the inherited value
+  // after it was cleared at a breakpoint).
+  const [settled, setSettled] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastCommitted = useRef(value);
   const latest = useRef({ draft, commit });
@@ -21,7 +24,7 @@ export function useDraft(value: string, commit: (value: string) => void) {
       setDraft(value);
       lastCommitted.current = value;
     }
-  }, [value]);
+  }, [value, settled]);
 
   const send = (next: string) => {
     if (next === lastCommitted.current) return;
@@ -38,8 +41,10 @@ export function useDraft(value: string, commit: (value: string) => void) {
 
   const flush = () => {
     clearTimeout(timer.current);
-    if (editing.current) send(latest.current.draft);
+    if (!editing.current) return;
+    send(latest.current.draft);
     editing.current = false;
+    setSettled((count) => count + 1);
   };
 
   // Commit a pending edit if the input goes away (e.g. the selection changes mid-typing).

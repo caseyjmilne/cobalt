@@ -57,7 +57,8 @@ class TestPageTest extends TestCase {
 		$head = $this->head();
 
 		$this->assertStringStartsWith( '<style id="cobalt-document-css">', $head );
-		$this->assertStringContainsString( ".pb-n_title1 {\n  margin: 0;\n  font-size: 64px;", $head );
+		$this->assertStringContainsString( "@media (min-width: 768px) {\n  .pb-hero01 {", str_replace( 'pb-n_', 'pb-', $head ) );
+		$this->assertStringContainsString( "@media (max-width: 767px) {", $head );
 	}
 
 	public function testShowsTheLatestSave(): void {

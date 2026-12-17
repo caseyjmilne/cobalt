@@ -434,3 +434,59 @@ describe('collapsible style sections', () => {
   });
 });
 
+describe('breakpoint inheritance', () => {
+  const size = () => field('Size').querySelector<HTMLInputElement>('input')!;
+
+  beforeEach(() => {
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(<SettingsPanel />);
+    openStyleTab();
+    act(() => useEditorStore.getState().setActiveBreakpoint('tablet'));
+  });
+
+  it('says which breakpoint is being edited', () => {
+    expect(container.querySelector('.cobalt-settings__breakpoint')!.textContent).toContain('Editing Tablet (up to 1024px)');
+    act(() => useEditorStore.getState().setActiveBreakpoint('desktop'));
+    expect(container.querySelector('.cobalt-settings__breakpoint')).toBeNull();
+  });
+
+  it('shows an inherited value muted, and a changed one bright with a dot and what it overrides', () => {
+    expect(field('Size').classList.contains('cobalt-field--inherited')).toBe(true);
+    expect(field('Size').textContent).toContain('Inherited from Desktop');
+
+    type(size(), '48');
+    blur(size());
+
+    expect(field('Size').classList.contains('cobalt-field--set')).toBe(true);
+    expect(field('Size').querySelector('.cobalt-field__dot')).not.toBeNull();
+    expect(field('Size').textContent).toContain('Overrides Desktop: 64px');
+    expect(styles().tablet).toEqual({ fontSize: '48px' });
+  });
+
+  it('goes back to the inherited value when the override is cleared', () => {
+    type(size(), '48');
+    blur(size());
+
+    type(size(), '');
+    blur(size());
+
+    expect(styles().tablet).toBeUndefined();
+    expect(size().value).toBe('64');
+    expect(field('Size').textContent).toContain('Inherited from Desktop');
+  });
+
+  it('on mobile, inherits a tablet override and names it', () => {
+    type(size(), '48');
+    blur(size());
+    act(() => useEditorStore.getState().setActiveBreakpoint('mobile'));
+
+    // minimal.json sets 36px on mobile: it overrides Tablet's 48px.
+    expect(size().value).toBe('36');
+    expect(field('Size').textContent).toContain('Overrides Tablet: 48px');
+
+    act(() => field('Size').querySelector<HTMLButtonElement>('.cobalt-field__reset')!.click());
+    expect(size().value).toBe('48');
+    expect(field('Size').textContent).toContain('Inherited from Tablet');
+  });
+});
+

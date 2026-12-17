@@ -1,5 +1,6 @@
-import { canContain, isSelfOrAncestor, layoutModeOf } from '../document/mutations';
-import type { BreakpointId, Document, Node, NodeId } from '../document/types';
+import { canContain, isSelfOrAncestor } from '../document/mutations';
+import { breakpointIndex, layoutAt } from '../document/responsive';
+import type { BreakpointId, Document, LayoutValues, NodeId } from '../document/types';
 import type { DragSource } from '../editor/dragStore';
 import type { Point } from './coordinates';
 import { flowDrop, freeformDrop, type Axis, type DropLine } from './dropGeometry';
@@ -62,8 +63,10 @@ export function computeDropTarget(
   if (!parentId || !container) return null;
 
   const parent = document.nodes[parentId];
+  // The parent's layout as this artboard shows it (it may be freeform on desktop only).
+  const layout = layoutAt(document, parent, Math.max(0, breakpointIndex(document, breakpointId)));
 
-  if (layoutModeOf(parent) === 'freeform') {
+  if ((layout.mode ?? 'flow') === 'freeform') {
     const grabOffset = source.kind === 'move' ? source.grabOffset : undefined;
     // Frame x/y are relative to the parent's content box (spec §6).
     return { breakpointId, parentId, frame: freeformDrop(container.content, point, grabOffset), indicator: { container } };
@@ -74,13 +77,12 @@ export function computeDropTarget(
     .map((id) => rects[id])
     .filter((rect): rect is NodeRect => rect !== undefined);
 
-  const { index, line } = flowDrop(siblings, container, point, axisOf(parent));
+  const { index, line } = flowDrop(siblings, container, point, axisOf(layout));
   return { breakpointId, parentId, index, indicator: { container, line } };
 }
 
-function axisOf(node: Node): Axis {
-  const layout = node.layout?.base;
-  return layout?.mode === 'flex' && (layout.direction === 'row' || layout.direction === 'row-reverse' || layout.direction === undefined)
+function axisOf(layout: LayoutValues): Axis {
+  return layout.mode === 'flex' && (layout.direction === 'row' || layout.direction === 'row-reverse' || layout.direction === undefined)
     ? 'horizontal'
     : 'vertical';
 }
