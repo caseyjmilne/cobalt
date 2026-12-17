@@ -10,6 +10,9 @@ use Cobalt\Render\DocumentRenderer;
  * Front-end preview while developing: on the page with the slug "test" (filter
  * `cobalt_test_page_slug`), the page's own content is replaced by the saved Cobalt document,
  * rendered in PHP, and its CSS is printed in <head>. The theme's header and footer stay.
+ *
+ * The output is full width: its wrapper has WordPress's `alignfull` class, which block themes'
+ * post-content layout lets span the whole viewport, as the editor canvas does.
  */
 class TestPage {
 
@@ -59,7 +62,7 @@ class TestPage {
 			return $content;
 		}
 
-		return $this->renderer->render( $this->document() );
+		return '<div class="cobalt-document alignfull">' . $this->renderer->render( $this->document() ) . '</div>';
 	}
 
 	public function print_styles(): void {

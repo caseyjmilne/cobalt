@@ -48,7 +48,7 @@ class TestPageTest extends TestCase {
 	public function testReplacesTheTestPageContentWithTheSavedDocument(): void {
 		cobalt_test_set_request( 'test', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
 
-		$this->assertSame( '<div class="pb-root"><section class="pb-n_hero01"><h1 class="pb-n_title1">Welcome</h1></section></div>', $this->content() );
+		$this->assertSame( '<div class="cobalt-document alignfull"><div class="pb-root"><section class="pb-n_hero01"><h1 class="pb-n_title1">Welcome</h1></section></div></div>', $this->content() );
 	}
 
 	public function testPrintsTheDocumentCssInTheHead(): void {
@@ -95,6 +95,6 @@ class TestPageTest extends TestCase {
 		$this->assertSame( '<p>Page content</p>', $this->content() );
 
 		cobalt_test_set_request( 'builder-preview', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
-		$this->assertStringStartsWith( '<div class="pb-root">', $this->content() );
+		$this->assertStringStartsWith( '<div class="cobalt-document alignfull"><div class="pb-root">', $this->content() );
 	}
 }
