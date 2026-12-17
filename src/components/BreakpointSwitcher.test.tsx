@@ -45,8 +45,14 @@ describe('BreakpointSwitcher', () => {
     expect(dots()).toEqual(['Mobile']);
   });
 
-  it('switches the active breakpoint', () => {
+  it('switches the active breakpoint and tells the zoom bar (to zoom to its artboard)', () => {
+    const picked: string[] = [];
+    act(() => root.render(<BreakpointSwitcher onSelect={(id) => picked.push(id)} />));
+
     act(() => [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')][1].click());
+
     expect(useEditorStore.getState().activeBreakpointId).toBe('tablet');
+    expect(picked).toEqual(['tablet']);
+    expect(container.querySelector('[aria-checked="true"]')!.textContent).toBe('Tablet');
   });
 });

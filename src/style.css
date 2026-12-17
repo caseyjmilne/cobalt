@@ -536,7 +536,7 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 12px 0 16px;
   overflow: visible;
 }
 
@@ -1350,15 +1350,46 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   margin-left: 6px;
   border-radius: 50%;
   background: #3b82f6;
-  vertical-align: middle;
 }
 
-.cobalt-segmented__option--on .cobalt-breakpoints__dot {
-  background: #fff;
+/* Breakpoints in the canvas zoom bar. */
+.cobalt-breakpoints {
+  display: inline-flex;
+  gap: 2px;
 }
 
-.cobalt-breakpoints .cobalt-segmented__option {
+.cobalt-controls .cobalt-breakpoints__option {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+  color: #50575e;
+}
+
+.cobalt-controls .cobalt-breakpoints__option--on {
+  background: #1d2327;
+  color: #fff;
+}
+
+.cobalt-controls .cobalt-breakpoints__option--on:hover {
+  background: #1d2327;
+}
+
+.cobalt-controls__divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 4px;
+  background: #dcdcde;
+}
+
+.cobalt-controls .cobalt-breakpoints__option--on .cobalt-breakpoints__dot {
+  background: #fff;
+}
+
+/* Wordmark, header left. */
+.cobalt-logo {
+  color: #e4e4e7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  user-select: none;
 }

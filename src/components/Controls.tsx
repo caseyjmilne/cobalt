@@ -1,7 +1,9 @@
 import { useControls, useTransformComponent } from 'react-zoom-pan-pinch';
 import type { ArtboardLayout } from '../canvas/artboardLayout';
 import { nextZoomStep } from '../canvas/zoom';
+import BreakpointSwitcher from './BreakpointSwitcher';
 
+/** The canvas zoom bar: zoom, fit, and the breakpoints (pick one to edit it and zoom to its artboard). */
 export default function Controls({ artboards }: { artboards: ArtboardLayout[] }) {
   const { instance, zoomToPoint, fitToView, zoomToElement } = useControls();
   const scale = useTransformComponent(({ state }) => state.scale);
@@ -20,11 +22,13 @@ export default function Controls({ artboards }: { artboards: ArtboardLayout[] })
       <span className="cobalt-controls__zoom">{Math.round(scale * 100)}%</span>
       <button type="button" aria-label="Zoom in" onClick={() => step(1)}>+</button>
       <button type="button" onClick={() => fitToView()}>Fit</button>
-      {artboards.map((artboard) => (
-        <button key={artboard.id} type="button" onClick={() => zoomToElement(`cobalt-artboard-${artboard.id}`)}>
-          {artboard.label}
-        </button>
-      ))}
+      <span className="cobalt-controls__divider" aria-hidden="true" />
+      {/* Picks the breakpoint being edited, and zooms to its artboard. */}
+      <BreakpointSwitcher
+        onSelect={(breakpointId) => {
+          if (artboards.some((artboard) => artboard.id === breakpointId)) zoomToElement(`cobalt-artboard-${breakpointId}`);
+        }}
+      />
     </div>
   );
 }
