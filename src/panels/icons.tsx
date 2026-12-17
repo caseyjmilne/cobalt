@@ -10,6 +10,7 @@ const PATHS: Record<string, ReactElement> = {
   lock: <path d="M4.5 7.5h7v6h-7z M6 7.5V5.5a2 2 0 014 0v2" />,
   unlock: <path d="M4.5 7.5h7v6h-7z M6 7.5V5.5a2 2 0 013.9-.6" />,
   plus: <path d="M8 3v10 M3 8h10" />,
+  close: <path d="M4 4l8 8 M12 4l-8 8" />,
   undo: <path d="M5.5 4L2.5 7l3 3 M2.5 7h7a4 4 0 010 8H8" />,
   redo: <path d="M10.5 4l3 3-3 3 M13.5 7h-7a4 4 0 000 8H8" />,
   history: <path d="M2.5 8a5.5 5.5 0 105.5-5.5A5.6 5.6 0 003.6 4.6 M2.5 2.5v2.5H5 M8 5v3l2 1.5" />,

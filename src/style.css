@@ -1,10 +1,12 @@
-/* Full-height canvas inside wp-admin */
-body.toplevel_page_cobalt #wpcontent { padding-left: 0; }
-body.toplevel_page_cobalt #wpbody-content { padding-bottom: 0; }
-body.toplevel_page_cobalt #wpfooter { display: none; }
+/* The editor is a stand-alone page (AdminPage::render_standalone): it fills the window. */
+body.cobalt-editor {
+  margin: 0;
+  overflow: hidden;
+  background: #0b0b0c;
+}
 
 #cobalt-root {
-  height: calc(100vh - 32px);
+  height: 100vh;
 }
 
 .cobalt-layout {
@@ -118,9 +120,6 @@ body.toplevel_page_cobalt #wpfooter { display: none; }
   font-variant-numeric: tabular-nums;
 }
 
-@media screen and (max-width: 782px) {
-  #cobalt-root { height: calc(100vh - 46px); }
-}
 
 /* Artboard overlay: hit-testing and outlines on top of the iframe. */
 .cobalt-overlay {
@@ -1386,6 +1385,36 @@ ul.cobalt-select__list .cobalt-select__option--selected {
 }
 
 /* Wordmark, header left. */
+.cobalt-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#cobalt-root .cobalt-header__exit {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: #a1a1aa;
+  text-decoration: none;
+}
+
+#cobalt-root .cobalt-header__exit:hover {
+  background: #27272a;
+  color: #fafafa;
+}
+
+.cobalt-header__title {
+  overflow: hidden;
+  color: #a1a1aa;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .cobalt-logo {
   color: #e4e4e7;
   font-size: 11px;

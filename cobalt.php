@@ -18,11 +18,16 @@ use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\HistoryStorage;
 use Cobalt\Document\OptionHistoryStorage;
 use Cobalt\Document\OptionDocumentStorage;
+use Cobalt\Document\PostMetaDocumentStorage;
+use Cobalt\Document\PostMetaHistoryStorage;
 use Cobalt\Elements\DefaultElements;
+use Cobalt\Admin\EditLinks;
 use Cobalt\Frontend\CanvasStyles;
+use Cobalt\Frontend\PageRenderer;
 use Cobalt\Frontend\TestPage;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
+use Cobalt\Rest\DocumentController;
 use Cobalt\Rest\TestDocumentController;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -48,38 +53,58 @@ spl_autoload_register(
 );
 
 /**
- * Where the editor's document is stored. This is the one place to change when moving from the
- * test option to posts: return a PostMetaDocumentStorage for the edited post instead.
+ * Test mode, kept for comparison: one document in an option (Cobalt > Test document, and the
+ * page with the slug "test" on the front end).
  */
 function document_storage(): DocumentStorage {
 	return new OptionDocumentStorage();
 }
 
-/** Where the document's undo history is stored; switches with document_storage() (PostMetaHistoryStorage). */
 function history_storage(): HistoryStorage {
 	return new OptionHistoryStorage();
 }
 
-function document_repository(): DocumentRepository {
+/** A repository over any storage: validates, normalizes and migrates the same way for both modes. */
+function repository_for( DocumentStorage $storage ): DocumentRepository {
 	$registry = DefaultElements::registry();
 
 	return new DocumentRepository(
-		document_storage(),
+		$storage,
 		new DocumentValidator( $registry ),
 		new DocumentMigrator(),
 		new DocumentNormalizer( $registry )
 	);
 }
 
+function document_repository(): DocumentRepository {
+	return repository_for( document_storage() );
+}
+
+/** Per page: each page's document and undo history live in its post meta. */
+function page_repository( int $postId ): DocumentRepository {
+	return repository_for( new PostMetaDocumentStorage( $postId ) );
+}
+
+function page_history( int $postId ): HistoryStorage {
+	return new PostMetaHistoryStorage( $postId );
+}
+
 add_action(
 	'rest_api_init',
 	function () {
+		( new DocumentController( __NAMESPACE__ . '\\page_repository', __NAMESPACE__ . '\\page_history' ) )->register_routes();
 		( new TestDocumentController( document_repository(), history_storage() ) )->register_routes();
 	}
 );
 
-// Front-end preview: the page with the slug "test" shows the saved document, rendered in PHP.
+// Front end: pages built with Cobalt show their document instead of their content.
+( new PageRenderer( __NAMESPACE__ . '\\page_repository', DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+
+// Test mode: the page with the slug "test" shows the test document.
 ( new TestPage( document_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+
+// "Edit with Cobalt" in the pages list, the admin bar and the post editors.
+( new EditLinks() )->register();
 
 // The theme's front-end styles, for the editor canvas.
 ( new CanvasStyles() )->register();

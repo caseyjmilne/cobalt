@@ -20,8 +20,13 @@ class CanvasStyles {
 		add_action( 'template_redirect', array( $this, 'maybe_output' ), 99 );
 	}
 
-	public static function url(): string {
-		return add_query_arg( self::QUERY_VAR, '1', home_url( '/' ) );
+	/**
+	 * The styles page for a post: its own URL when published (its template's body classes and
+	 * styles), else the home page.
+	 */
+	public static function url( ?int $postId = null ): string {
+		$base = $postId && 'publish' === get_post_status( $postId ) ? get_permalink( $postId ) : home_url( '/' );
+		return add_query_arg( self::QUERY_VAR, '1', $base );
 	}
 
 	public function is_request(): bool {

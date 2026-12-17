@@ -17,7 +17,16 @@ final class RestDispatcher {
 	 * @return array{status: int, body: mixed}
 	 */
 	public static function dispatch( string $method, string $route, ?array $body = null ): array {
-		$handlers = $GLOBALS['cobalt_test_routes'][ $route ] ?? null;
+		// Routes are regexes, as in WordPress; named groups become URL params.
+		$handlers = null;
+		$params   = array();
+		foreach ( $GLOBALS['cobalt_test_routes'] as $pattern => $route_handlers ) {
+			if ( preg_match( '@^' . $pattern . '$@i', $route, $matches ) ) {
+				$handlers = $route_handlers;
+				$params   = array_filter( $matches, 'is_string', ARRAY_FILTER_USE_KEY );
+				break;
+			}
+		}
 		if ( null === $handlers ) {
 			return array( 'status' => 404, 'body' => null );
 		}
@@ -28,6 +37,9 @@ final class RestDispatcher {
 			}
 
 			$request = new WP_REST_Request( $method, $route );
+			foreach ( $params as $key => $value ) {
+				$request->set_param( $key, $value );
+			}
 			if ( null !== $body ) {
 				$request->set_body( json_encode( $body ) );
 			}

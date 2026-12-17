@@ -2,6 +2,7 @@
 
 namespace Cobalt\Frontend;
 
+use Cobalt\Document\BuilderMode;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
@@ -61,12 +62,16 @@ class TestPage {
 		if ( ! $this->is_test_page() || (int) get_the_ID() !== (int) get_queried_object_id() ) {
 			return $content;
 		}
+		// The test page edited with Cobalt as a page: its own content wins (PageRenderer).
+		if ( BuilderMode::isEnabled( (int) get_queried_object_id() ) ) {
+			return $content;
+		}
 
 		return '<div class="cobalt-document alignfull">' . $this->renderer->render( $this->document() ) . '</div>';
 	}
 
 	public function print_styles(): void {
-		if ( ! $this->is_test_page() ) {
+		if ( ! $this->is_test_page() || BuilderMode::isEnabled( (int) get_queried_object_id() ) ) {
 			return;
 		}
 

@@ -6,10 +6,22 @@ export interface CobaltConfig {
   nonce: string;
   /** WP_DEBUG: enables dev-only tools such as Reset to blank. */
   dev: boolean;
-  /** The front-end preview page (slug "test"), or null when that page does not exist. */
-  testPageUrl?: string | null;
+  /** The page being edited (or the test document, with id null). */
+  page?: PageConfig;
   /** A bare front-end page whose <head> holds the theme's styles (CanvasStyles.php). */
   canvasStylesUrl?: string;
+}
+
+export interface PageConfig {
+  /** Post id; null for the test document saved in an option. */
+  id: number | null;
+  title: string;
+  /** Where the saved page shows on the front end (permalink or preview), or null. */
+  viewUrl: string | null;
+  /** Label of the view link: "View page", "Preview" or "View test page". */
+  viewLabel: string;
+  /** Where the exit button leads: the post's edit screen, or the Cobalt pages list. */
+  backUrl: string | null;
 }
 
 declare global {
@@ -26,8 +38,8 @@ export function getConfig(): CobaltConfig {
   return config;
 }
 
-export function testPageUrl(): string | null {
-  return window.cobaltConfig?.testPageUrl ?? null;
+export function pageConfig(): PageConfig | null {
+  return window.cobaltConfig?.page ?? null;
 }
 
 export function canvasStylesUrl(): string | null {

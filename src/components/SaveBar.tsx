@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isDev, testPageUrl } from '../api/config';
+import { isDev, pageConfig } from '../api/config';
 import { selectCanRedo, selectCanUndo, useHistoryStore } from '../document/history';
 import { useDocumentStore } from '../document/store';
 import { saveLabel, useSyncStore } from '../editor/syncStore';
@@ -18,7 +18,8 @@ export default function SaveBar() {
   const [errorsOpen, setErrorsOpen] = useState(true);
   const label = saveLabel(saveStatus, isDirty);
   const state = label === 'Saving…' ? 'saving' : label.toLowerCase();
-  const previewUrl = testPageUrl();
+  const page = pageConfig();
+  const previewUrl = page?.viewUrl ?? null;
 
   return (
     <div className="cobalt-savebar">
@@ -44,9 +45,9 @@ export default function SaveBar() {
           href={previewUrl}
           target="_blank"
           rel="noreferrer"
-          title={isDirty ? 'Shows the last saved version: changes save automatically in a moment' : 'Open the test page in a new tab'}
+          title={isDirty ? 'Shows the last saved version: changes save automatically in a moment' : 'Open in a new tab'}
         >
-          View test page ↗
+          {page?.viewLabel ?? 'View page'} ↗
         </a>
       )}
 

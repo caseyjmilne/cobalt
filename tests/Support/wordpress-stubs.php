@@ -76,8 +76,58 @@ function cobalt_test_set_caps( array $caps ): void {
 	$GLOBALS['cobalt_test_caps'] = $caps;
 }
 
+/** Meta capabilities on an object are given as "capability:id", e.g. "edit_post:5". */
 function current_user_can( $capability, ...$args ) {
-	return in_array( $capability, $GLOBALS['cobalt_test_caps'], true );
+	$name = $args ? $capability . ':' . $args[0] : $capability;
+	return in_array( $name, $GLOBALS['cobalt_test_caps'], true );
+}
+
+// Posts: add them with cobalt_test_add_post().
+$GLOBALS['cobalt_test_posts'] = array();
+
+class WP_Post {
+	public $ID;
+	public $post_type   = 'page';
+	public $post_status = 'publish';
+	public $post_title  = '';
+
+	public function __construct( array $fields ) {
+		foreach ( $fields as $key => $value ) {
+			$this->$key = $value;
+		}
+	}
+}
+
+function cobalt_test_reset_posts(): void {
+	$GLOBALS['cobalt_test_posts'] = array();
+}
+
+function cobalt_test_add_post( int $id, string $type = 'page', string $status = 'publish' ): WP_Post {
+	return $GLOBALS['cobalt_test_posts'][ $id ] = new WP_Post( array( 'ID' => $id, 'post_type' => $type, 'post_status' => $status ) );
+}
+
+function get_post( $post = null ) {
+	if ( $post instanceof WP_Post ) {
+		return $post;
+	}
+	return $GLOBALS['cobalt_test_posts'][ (int) $post ] ?? null;
+}
+
+function get_post_status( $post = null ) {
+	$post = get_post( $post );
+	return $post ? $post->post_status : false;
+}
+
+function wp_update_post( $postarr ) {
+	$post = get_post( $postarr['ID'] );
+	foreach ( $postarr as $key => $value ) {
+		$post->$key = $value;
+	}
+	return $post->ID;
+}
+
+function rest_url( $path = '' ) {
+	return 'http://site.test/wp-json/' . ltrim( $path, '/' );
 }
 
 function __( $text, $domain = 'default' ) {
@@ -129,6 +179,16 @@ class WP_REST_Request {
 
 	public function get_route() {
 		return $this->route;
+	}
+
+	private $params = array();
+
+	public function set_param( $key, $value ) {
+		$this->params[ $key ] = $value;
+	}
+
+	public function get_param( $key ) {
+		return $this->params[ $key ] ?? null;
 	}
 
 	public function set_body( $body ) {
@@ -201,6 +261,10 @@ function cobalt_test_set_request( ?string $page_slug, int $queried_id, int $curr
 function is_page( $page = '' ) {
 	$slug = $GLOBALS['cobalt_test_request']['page_slug'];
 	return null !== $slug && ( '' === $page || $page === $slug );
+}
+
+function is_singular( $post_types = '' ) {
+	return $GLOBALS['cobalt_test_request']['queried_id'] > 0;
 }
 
 function get_queried_object_id() {

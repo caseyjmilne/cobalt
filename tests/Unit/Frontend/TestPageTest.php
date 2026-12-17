@@ -2,6 +2,7 @@
 
 namespace Cobalt\Tests\Unit\Frontend;
 
+use Cobalt\Document\BuilderMode;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentRepository;
@@ -22,6 +23,7 @@ class TestPageTest extends TestCase {
 
 	protected function setUp(): void {
 		cobalt_test_reset_options();
+		cobalt_test_reset_post_meta();
 		$GLOBALS['cobalt_test_hooks'] = array();
 
 		$registry         = DefaultElements::registry();
@@ -97,5 +99,14 @@ class TestPageTest extends TestCase {
 
 		cobalt_test_set_request( 'builder-preview', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
 		$this->assertStringStartsWith( '<div class="cobalt-document alignfull"><div class="pb-root">', $this->content() );
+	}
+
+	public function testDefersToTheTestPagesOwnCobaltDocument(): void {
+		// The test page edited with Cobalt as a page: PageRenderer shows its own document.
+		BuilderMode::enable( self::TEST_PAGE_ID );
+		cobalt_test_set_request( 'test', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
+
+		$this->assertSame( '<p>Page content</p>', $this->content() );
+		$this->assertSame( '', $this->head() );
 	}
 }
