@@ -20,6 +20,7 @@ class PostMetaDocumentStorage extends SlotDocumentStorage {
 		self::SLOT_PUBLISHED        => self::PUBLISHED_META_KEY,
 		self::SLOT_PREVIEW_MODIFIED => self::PREVIEW_MODIFIED_META_KEY,
 		self::SLOT_PUBLISHED_AT     => self::PUBLISHED_AT_META_KEY,
+		self::SLOT_COMPILED         => self::COMPILED_META_KEY,
 	);
 
 	/** @var int */

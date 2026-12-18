@@ -44,12 +44,12 @@ class DocumentSlotsTest extends TestCase {
 	private static function storage( string $kind ): SlotDocumentStorage {
 		return 'meta' === $kind
 			? new class( self::POST_ID ) extends PostMetaDocumentStorage {
-				protected function now(): int {
+				public function now(): int {
 					return DocumentSlotsTest::$now;
 				}
 			}
 			: new class() extends OptionDocumentStorage {
-				protected function now(): int {
+				public function now(): int {
 					return DocumentSlotsTest::$now;
 				}
 			};
@@ -94,6 +94,7 @@ class DocumentSlotsTest extends TestCase {
 					SlotDocumentStorage::SLOT_PUBLISHED        => '_cobalt_document',
 					SlotDocumentStorage::SLOT_PREVIEW_MODIFIED => '_cobalt_preview_modified',
 					SlotDocumentStorage::SLOT_PUBLISHED_AT     => '_cobalt_published_at',
+					SlotDocumentStorage::SLOT_COMPILED         => '_cobalt_compiled',
 				),
 				PostMetaDocumentStorage::KEYS
 			);

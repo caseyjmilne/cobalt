@@ -236,6 +236,19 @@ class ClassRepository {
 		return $this->post( $id ) ? ClassUsageIndex::documentsUsing( $id ) : array();
 	}
 
+	/**
+	 * Whether the class's draft differs from its published styles (a class without a draft has
+	 * nothing to publish).
+	 */
+	public function hasUnpublishedChanges( int $id ): bool {
+		$preview = get_post_meta( $id, self::PREVIEW_META_KEY, true );
+		if ( ! $this->post( $id ) || ! is_string( $preview ) || '' === $preview ) {
+			return false;
+		}
+		$published = get_post_meta( $id, self::DATA_META_KEY, true );
+		return ! is_string( $published ) || DocumentJson::decode( $preview ) !== DocumentJson::decode( $published );
+	}
+
 	/** Whether a class with this id exists. */
 	public function exists( int $id ): bool {
 		return null !== $this->post( $id );

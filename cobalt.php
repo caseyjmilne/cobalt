@@ -23,6 +23,7 @@ use Cobalt\Document\OptionHistoryStorage;
 use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Document\PostMetaDocumentStorage;
 use Cobalt\Document\PostMetaHistoryStorage;
+use Cobalt\Document\Publisher;
 use Cobalt\Elements\DefaultElements;
 use Cobalt\Admin\EditLinks;
 use Cobalt\Frontend\CanvasStyles;
@@ -32,6 +33,7 @@ use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
 use Cobalt\Rest\ClassesController;
 use Cobalt\Rest\DocumentController;
+use Cobalt\Rest\PublishController;
 use Cobalt\Rest\TestDocumentController;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -81,6 +83,19 @@ function repository_for( DocumentStorage $storage ): DocumentRepository {
 	);
 }
 
+/** A document by its REST id: a post id, or "test" for the test document. */
+function repository_by_id( string $id ): DocumentRepository {
+	return PublishController::TEST_ID === $id ? document_repository() : page_repository( (int) $id );
+}
+
+function history_by_id( string $id ): HistoryStorage {
+	return PublishController::TEST_ID === $id ? history_storage() : page_history( (int) $id );
+}
+
+function publisher(): Publisher {
+	return new Publisher( class_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler() );
+}
+
 /** Global classes (cobalt_class posts). */
 function class_repository(): ClassRepository {
 	return new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) );
@@ -105,6 +120,7 @@ add_action(
 		( new DocumentController( __NAMESPACE__ . '\\page_repository', __NAMESPACE__ . '\\page_history' ) )->register_routes();
 		( new TestDocumentController( document_repository(), history_storage() ) )->register_routes();
 		( new ClassesController( class_repository(), new ClassUsageIndex() ) )->register_routes();
+		( new PublishController( __NAMESPACE__ . '\\repository_by_id', __NAMESPACE__ . '\\history_by_id', publisher() ) )->register_routes();
 	}
 );
 

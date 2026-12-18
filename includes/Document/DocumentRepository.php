@@ -65,6 +65,40 @@ class DocumentRepository {
 	}
 
 	/**
+	 * Errors in the stored preview, checked as a save would (migrated, normalized, validated).
+	 *
+	 * @return array<int, array{path: string, message: string}>
+	 */
+	public function validatePreview(): array {
+		return $this->validator->validate( $this->normalizer->normalize( $this->loadPreview() ) );
+	}
+
+	/**
+	 * Copies published back to preview, exactly, and updates the class usage index to match.
+	 * Not validated: it is what visitors see, even if a class it used was deleted since.
+	 *
+	 * @throws RuntimeException When it was never published.
+	 */
+	public function revertToPublished(): array {
+		$this->storage->revertToPublished();
+		$document = $this->loadPreview();
+		if ( $this->classUsage ) {
+			$this->classUsage->sync( $this->storage->documentId(), $document );
+		}
+		return $document;
+	}
+
+	/** @param array{html: string, css: string, publishedAt: int} $compiled */
+	public function saveCompiled( array $compiled ): void {
+		$this->storage->saveCompiled( $compiled );
+	}
+
+	/** @return array{html: string, css: string, publishedAt: int}|null */
+	public function loadCompiled(): ?array {
+		return $this->storage->loadCompiled();
+	}
+
+	/**
 	 * @return array{previewModified: int|null, publishedAt: int|null, hasUnpublished: bool}
 	 */
 	public function status(): array {

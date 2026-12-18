@@ -47,6 +47,25 @@ interface DocumentStorage {
 	public function publish(): void;
 
 	/**
+	 * Copies published back to preview, exactly, and sets the preview modified time.
+	 *
+	 * @throws RuntimeException When it was never published.
+	 */
+	public function revertToPublished(): void;
+
+	/**
+	 * Stores the published document's compiled output (HTML and CSS), for the front end.
+	 *
+	 * @param array{html: string, css: string, publishedAt: int} $compiled
+	 */
+	public function saveCompiled( array $compiled ): void;
+
+	/**
+	 * @return array{html: string, css: string, publishedAt: int}|null
+	 */
+	public function loadCompiled(): ?array;
+
+	/**
 	 * @return array{previewModified: int|null, publishedAt: int|null, hasUnpublished: bool}
 	 *         Unix times; hasUnpublished: the preview differs from published (or exists and was
 	 *         never published).

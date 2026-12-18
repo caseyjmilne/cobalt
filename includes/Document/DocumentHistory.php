@@ -79,6 +79,33 @@ final class DocumentHistory {
 	/**
 	 * The history shaped for JSON: each document's empty objects stay {} (see DocumentJson).
 	 */
+	/**
+	 * Adds a point after the current one (dropping the points that could be redone), as the
+	 * editor's history does, keeping at most MAX_ENTRIES.
+	 *
+	 * @param array|null $history A sanitized history, or null for none.
+	 * @param int        $at      Milliseconds since the epoch, like the editor's points.
+	 */
+	public static function append( ?array $history, array $document, string $label, int $at ): array {
+		$all     = $history ? $history['entries'] : array();
+		$entries = $history ? array_slice( $all, 0, $history['index'] + 1 ) : array();
+		// After every id, dropped redo points included, so an id is never reused.
+		$nextId = $all ? max( array_column( $all, 'id' ) ) + 1 : 1;
+
+		$entries[] = array(
+			'id'       => $nextId,
+			'label'    => mb_substr( $label, 0, self::MAX_LABEL_LENGTH ),
+			'at'       => $at,
+			'document' => $document,
+		);
+		$entries = array_slice( $entries, -self::MAX_ENTRIES );
+
+		return array(
+			'entries' => $entries,
+			'index'   => count( $entries ) - 1,
+		);
+	}
+
 	public static function toJsonShape( array $history ): array {
 		$history['entries'] = array_map(
 			function ( array $entry ) {

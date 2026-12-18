@@ -21,6 +21,7 @@ abstract class SlotDocumentStorage implements DocumentStorage {
 	const SLOT_PUBLISHED        = 'published';
 	const SLOT_PREVIEW_MODIFIED = 'preview_modified';
 	const SLOT_PUBLISHED_AT     = 'published_at';
+	const SLOT_COMPILED         = 'compiled';
 
 	/** @var bool */
 	private $migrated = false;
@@ -42,7 +43,7 @@ abstract class SlotDocumentStorage implements DocumentStorage {
 	protected function published(): void {}
 
 	/** The current time (unix seconds); overridable in tests. */
-	protected function now(): int {
+	public function now(): int {
 		return time();
 	}
 
@@ -79,6 +80,31 @@ abstract class SlotDocumentStorage implements DocumentStorage {
 		$this->write( self::SLOT_PUBLISHED, $preview );
 		$this->write( self::SLOT_PUBLISHED_AT, (string) $this->now() );
 		$this->published();
+	}
+
+	public function revertToPublished(): void {
+		$this->migrate();
+		$published = $this->read( self::SLOT_PUBLISHED );
+		if ( null === $published || null === $this->read( self::SLOT_PUBLISHED_AT ) ) {
+			throw new RuntimeException( 'The document was never published.' );
+		}
+
+		$this->write( self::SLOT_PREVIEW, $published );
+		$this->write( self::SLOT_PREVIEW_MODIFIED, (string) $this->now() );
+	}
+
+	public function saveCompiled( array $compiled ): void {
+		$json = wp_json_encode( $compiled, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		if ( false === $json ) {
+			throw new RuntimeException( 'The compiled output could not be encoded as JSON.' );
+		}
+		$this->write( self::SLOT_COMPILED, $json );
+	}
+
+	public function loadCompiled(): ?array {
+		$raw = $this->read( self::SLOT_COMPILED );
+		$compiled = null === $raw ? null : json_decode( $raw, true );
+		return is_array( $compiled ) && isset( $compiled['html'], $compiled['css'] ) ? $compiled : null;
 	}
 
 	public function status(): array {
