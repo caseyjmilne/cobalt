@@ -358,6 +358,27 @@ function home_url( $path = '' ) {
 	return 'http://site.test' . $path;
 }
 
+function get_permalink( $post = 0 ) {
+	return 'http://site.test/?page_id=' . ( $post instanceof WP_Post ? $post->ID : (int) $post );
+}
+
+/** Records the call: $GLOBALS['cobalt_test_nocache'] is true once headers were sent. */
+function nocache_headers() {
+	$GLOBALS['cobalt_test_nocache'] = true;
+}
+
+function esc_attr( $text ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES );
+}
+
+function esc_url( $url ) {
+	return htmlspecialchars( (string) $url, ENT_QUOTES );
+}
+
+function esc_html__( $text, $domain = 'default' ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES );
+}
+
 function add_query_arg( $key, $value, $url ) {
 	return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . rawurlencode( $key ) . '=' . rawurlencode( $value );
 }

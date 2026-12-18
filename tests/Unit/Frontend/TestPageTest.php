@@ -28,7 +28,9 @@ class TestPageTest extends TestCase {
 
 		$registry         = DefaultElements::registry();
 		$this->repository = new DocumentRepository( new OptionDocumentStorage(), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ) );
+		$_GET = array();
 		$this->repository->savePreview( TestElements::fixture( 'minimal' ) );
+		PageRendererTest::publisher()->publish( $this->repository );
 
 		( new TestPage( $this->repository, DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
 	}
@@ -63,10 +65,11 @@ class TestPageTest extends TestCase {
 		$this->assertStringContainsString( "@media (max-width: 767px) {", $head );
 	}
 
-	public function testShowsTheLatestSave(): void {
+	public function testShowsTheLatestPublish(): void {
 		$document = TestElements::fixture( 'minimal' );
 		$document['nodes']['n_title1']['props']['content'] = 'Saved <em>later</em>';
 		$this->repository->savePreview( $document );
+		PageRendererTest::publisher()->publish( $this->repository );
 		cobalt_test_set_request( 'test', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
 
 		$this->assertStringContainsString( '<h1 class="pb-n_title1">Saved <em>later</em></h1>', $this->content() );

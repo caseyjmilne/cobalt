@@ -2,12 +2,14 @@
 
 namespace Cobalt\Tests\Unit\Frontend;
 
+use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\BuilderMode;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\PostMetaDocumentStorage;
+use Cobalt\Document\Publisher;
 use Cobalt\Elements\DefaultElements;
 use Cobalt\Frontend\PageRenderer;
 use Cobalt\Render\CssCompiler;
@@ -25,10 +27,16 @@ class PageRendererTest extends TestCase {
 		$GLOBALS['cobalt_test_hooks'] = array();
 		cobalt_test_add_post( self::PAGE_ID );
 
+		$_GET = array();
 		self::repository( self::PAGE_ID )->savePreview( TestElements::fixture( 'minimal' ) );
+		self::publisher()->publish( self::repository( self::PAGE_ID ) );
 		BuilderMode::enable( self::PAGE_ID );
 
 		( new PageRenderer( array( self::class, 'repository' ), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+	}
+
+	public static function publisher(): Publisher {
+		return new Publisher( new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) ), DocumentRenderer::withDefaultElements(), new CssCompiler() );
 	}
 
 	public static function repository( int $id ): DocumentRepository {
@@ -60,6 +68,7 @@ class PageRendererTest extends TestCase {
 	public function testLeavesPagesWithoutBuilderModeAlone(): void {
 		cobalt_test_add_post( 6 );
 		self::repository( 6 )->savePreview( TestElements::fixture( 'minimal' ) );
+		self::publisher()->publish( self::repository( 6 ) );
 		cobalt_test_set_request( 'contact', 6, 6 );
 
 		$this->assertSame( '<p>Page content</p>', $this->content() );
