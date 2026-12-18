@@ -2,18 +2,25 @@
 
 namespace Cobalt\Document;
 
-use Cobalt\Document\Document;
-use Cobalt\Document\DocumentJson;
-use Cobalt\Document\DocumentStorage;
-use RuntimeException;
+use Cobalt\Document\SlotDocumentStorage;
 
 /**
- * A post's document in post meta (spec §1). Missing or invalid meta loads an empty document.
+ * A post's document in post meta (spec §1), as preview and published (see SlotDocumentStorage).
  */
-class PostMetaDocumentStorage implements DocumentStorage {
+class PostMetaDocumentStorage extends SlotDocumentStorage {
 
-	const META_KEY          = '_cobalt_document';
-	const COMPILED_META_KEY = '_cobalt_compiled';
+	const PREVIEW_META_KEY          = '_cobalt_document_preview';
+	const PUBLISHED_META_KEY        = '_cobalt_document';
+	const PREVIEW_MODIFIED_META_KEY = '_cobalt_preview_modified';
+	const PUBLISHED_AT_META_KEY     = '_cobalt_published_at';
+	const COMPILED_META_KEY         = '_cobalt_compiled';
+
+	const KEYS = array(
+		self::SLOT_PREVIEW          => self::PREVIEW_META_KEY,
+		self::SLOT_PUBLISHED        => self::PUBLISHED_META_KEY,
+		self::SLOT_PREVIEW_MODIFIED => self::PREVIEW_MODIFIED_META_KEY,
+		self::SLOT_PUBLISHED_AT     => self::PUBLISHED_AT_META_KEY,
+	);
 
 	/** @var int */
 	private $postId;
@@ -26,37 +33,40 @@ class PostMetaDocumentStorage implements DocumentStorage {
 		return $this->postId;
 	}
 
-	public function load(): array {
-		$raw = get_post_meta( $this->postId, self::META_KEY, true );
-
-		if ( ! is_string( $raw ) || '' === $raw ) {
-			return Document::emptyDocument();
-		}
-
-		$document = DocumentJson::decode( $raw );
-		if ( null === $document ) {
-			error_log( sprintf( '[cobalt] Invalid document JSON in post %d: %s', $this->postId, json_last_error_msg() ) );
-			return Document::emptyDocument();
-		}
-
-		return $document;
+	protected function read( string $slot ): ?string {
+		$raw = get_post_meta( $this->postId, self::KEYS[ $slot ], true );
+		return is_string( $raw ) && '' !== $raw ? $raw : null;
 	}
 
-	public function save( array $document ): void {
-		$json = DocumentJson::encode( $document );
-		if ( false === $json ) {
-			throw new RuntimeException( 'The document could not be encoded as JSON.' );
-		}
-
+	protected function write( string $slot, string $value ): void {
 		// update_post_meta() unslashes its value, so slash it to keep JSON backslashes.
-		update_post_meta( $this->postId, self::META_KEY, wp_slash( $json ) );
+		update_post_meta( $this->postId, self::KEYS[ $slot ], wp_slash( $value ) );
+	}
 
+	protected function remove( string $slot ): void {
+		delete_post_meta( $this->postId, self::KEYS[ $slot ] );
+	}
+
+	protected function describe(): string {
+		return 'post ' . $this->postId;
+	}
+
+	protected function previewSaved( array $document ): void {
 		/**
-		 * Fires after a post's document is saved. The CSS compiler hooks in here to write _cobalt_compiled.
+		 * Fires after a post's preview document is saved (every autosave).
 		 *
 		 * @param int   $postId   Post ID.
 		 * @param array $document The saved document.
 		 */
-		do_action( 'cobalt_document_saved', $this->postId, $document );
+		do_action( 'cobalt_document_preview_saved', $this->postId, $document );
+	}
+
+	protected function published(): void {
+		/**
+		 * Fires after a post's preview is published.
+		 *
+		 * @param int $postId Post ID.
+		 */
+		do_action( 'cobalt_document_published', $this->postId );
 	}
 }

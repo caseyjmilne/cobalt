@@ -41,27 +41,27 @@ class DocumentRepositoryTest extends TestCase {
 
 		$expected = $this->normalizer->normalize( $document );
 
-		$this->assertSame( array(), $this->repository->save( $document ) );
-		$loaded = $this->repository->load();
+		$this->assertSame( array(), $this->repository->savePreview( $document ) );
+		$loaded = $this->repository->loadPreview();
 
 		$this->assertSame( $expected, $loaded );
-		$this->assertSame( get_post_meta( self::POST_ID, PostMetaDocumentStorage::META_KEY, true ), DocumentJson::encode( $loaded ) );
+		$this->assertSame( get_post_meta( self::POST_ID, PostMetaDocumentStorage::PREVIEW_META_KEY, true ), DocumentJson::encode( $loaded ) );
 	}
 
 	public function testEmptyObjectsAreStoredAsJsonObjects(): void {
-		$this->repository->save( TestElements::fixture( 'minimal' ) );
+		$this->repository->savePreview( TestElements::fixture( 'minimal' ) );
 
-		$raw = get_post_meta( self::POST_ID, PostMetaDocumentStorage::META_KEY, true );
+		$raw = get_post_meta( self::POST_ID, PostMetaDocumentStorage::PREVIEW_META_KEY, true );
 
 		$this->assertStringContainsString( '"props":{}', $raw );
 		$this->assertStringNotContainsString( '[]}', str_replace( '"children":[]', '', $raw ) );
 	}
 
 	public function testSaveIsBlockedByValidationErrors(): void {
-		$errors = $this->repository->save( TestElements::fixture( 'invalid-orphan' ) );
+		$errors = $this->repository->savePreview( TestElements::fixture( 'invalid-orphan' ) );
 
 		$this->assertSame( array( 'nodes.n_orphan1' ), array_column( $errors, 'path' ) );
-		$this->assertSame( '', get_post_meta( self::POST_ID, PostMetaDocumentStorage::META_KEY, true ) );
+		$this->assertSame( '', get_post_meta( self::POST_ID, PostMetaDocumentStorage::PREVIEW_META_KEY, true ) );
 	}
 
 	public function testSaveDropsUnknownPropsAndDisallowedStyles(): void {
@@ -72,21 +72,21 @@ class DocumentRepositoryTest extends TestCase {
 		$document['nodes']['n_hero01']['styles']['base']['background'] = 'url(https://evil.test/x.png)';
 		$document['nodes']['n_hero01']['styles']['base']['backgroundImage'] = 'url(https://evil.test/x.png)';
 
-		$this->assertSame( array(), $this->repository->save( $document ) );
+		$this->assertSame( array(), $this->repository->savePreview( $document ) );
 
-		$this->assertSame( TestElements::fixture( 'minimal' ), $this->repository->load() );
+		$this->assertSame( TestElements::fixture( 'minimal' ), $this->repository->loadPreview() );
 		$this->assertCount( 5, $this->normalizer->warnings() );
 	}
 
 	public function testMissingMetaLoadsEmptyDocument(): void {
-		$this->assertSame( Document::emptyDocument(), $this->repository->load() );
+		$this->assertSame( Document::emptyDocument(), $this->repository->loadPreview() );
 	}
 
 	public function testInvalidJsonLoadsEmptyDocument(): void {
-		update_post_meta( self::POST_ID, PostMetaDocumentStorage::META_KEY, '{"schemaVersion": 1,' );
+		update_post_meta( self::POST_ID, PostMetaDocumentStorage::PREVIEW_META_KEY, '{"schemaVersion": 1,' );
 
 		$log = ini_set( 'error_log', '/dev/null' );
-		$this->assertSame( Document::emptyDocument(), $this->repository->load() );
+		$this->assertSame( Document::emptyDocument(), $this->repository->loadPreview() );
 		ini_set( 'error_log', (string) $log );
 	}
 }

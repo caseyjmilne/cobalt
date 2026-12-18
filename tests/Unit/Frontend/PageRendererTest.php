@@ -25,7 +25,7 @@ class PageRendererTest extends TestCase {
 		$GLOBALS['cobalt_test_hooks'] = array();
 		cobalt_test_add_post( self::PAGE_ID );
 
-		self::repository( self::PAGE_ID )->save( TestElements::fixture( 'minimal' ) );
+		self::repository( self::PAGE_ID )->savePreview( TestElements::fixture( 'minimal' ) );
 		BuilderMode::enable( self::PAGE_ID );
 
 		( new PageRenderer( array( self::class, 'repository' ), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
@@ -59,7 +59,7 @@ class PageRendererTest extends TestCase {
 
 	public function testLeavesPagesWithoutBuilderModeAlone(): void {
 		cobalt_test_add_post( 6 );
-		self::repository( 6 )->save( TestElements::fixture( 'minimal' ) );
+		self::repository( 6 )->savePreview( TestElements::fixture( 'minimal' ) );
 		cobalt_test_set_request( 'contact', 6, 6 );
 
 		$this->assertSame( '<p>Page content</p>', $this->content() );

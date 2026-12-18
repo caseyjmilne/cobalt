@@ -38,6 +38,12 @@ function update_post_meta( $post_id, $meta_key, $meta_value ) {
 	return true;
 }
 
+function delete_post_meta( $post_id, $meta_key, $meta_value = '' ) {
+	$existed = isset( $GLOBALS['cobalt_test_post_meta'][ $post_id ][ $meta_key ] );
+	unset( $GLOBALS['cobalt_test_post_meta'][ $post_id ][ $meta_key ] );
+	return $existed;
+}
+
 function get_post_meta( $post_id, $key = '', $single = false ) {
 	$value = $GLOBALS['cobalt_test_post_meta'][ $post_id ][ $key ] ?? null;
 	if ( null === $value ) {
@@ -61,6 +67,12 @@ function cobalt_test_reset_options(): void {
 
 function get_option( $option, $default_value = false ) {
 	return array_key_exists( $option, $GLOBALS['cobalt_test_options'] ) ? $GLOBALS['cobalt_test_options'][ $option ] : $default_value;
+}
+
+function delete_option( $option ) {
+	$existed = array_key_exists( $option, $GLOBALS['cobalt_test_options'] );
+	unset( $GLOBALS['cobalt_test_options'][ $option ], $GLOBALS['cobalt_test_autoload'][ $option ] );
+	return $existed;
 }
 
 function update_option( $option, $value, $autoload = null ) {

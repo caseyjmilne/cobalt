@@ -84,7 +84,8 @@ class TestPage {
 
 	private function document(): array {
 		if ( null === $this->document ) {
-			$this->document = $this->repository->load();
+			// The preview until preview mode exists (see PageRenderer).
+			$this->document = $this->repository->loadPreview();
 		}
 		return $this->document;
 	}

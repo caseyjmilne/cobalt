@@ -28,7 +28,7 @@ class TestPageTest extends TestCase {
 
 		$registry         = DefaultElements::registry();
 		$this->repository = new DocumentRepository( new OptionDocumentStorage(), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ) );
-		$this->repository->save( TestElements::fixture( 'minimal' ) );
+		$this->repository->savePreview( TestElements::fixture( 'minimal' ) );
 
 		( new TestPage( $this->repository, DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
 	}
@@ -66,7 +66,7 @@ class TestPageTest extends TestCase {
 	public function testShowsTheLatestSave(): void {
 		$document = TestElements::fixture( 'minimal' );
 		$document['nodes']['n_title1']['props']['content'] = 'Saved <em>later</em>';
-		$this->repository->save( $document );
+		$this->repository->savePreview( $document );
 		cobalt_test_set_request( 'test', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
 
 		$this->assertStringContainsString( '<h1 class="pb-n_title1">Saved <em>later</em></h1>', $this->content() );

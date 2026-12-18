@@ -2,17 +2,18 @@
 
 namespace Cobalt\Document;
 
-use Cobalt\Document\Document;
-use Cobalt\Document\DocumentJson;
-use Cobalt\Document\DocumentStorage;
-use RuntimeException;
+use Cobalt\Document\SlotDocumentStorage;
 
 /**
- * Test-mode storage: one document in a wp_options row, for developing outside of posts.
- * A missing or invalid option loads a blank page (root only).
+ * Test-mode storage: the test document in wp_options rows (not autoloaded), as preview and
+ * published (see SlotDocumentStorage):
+ *
+ * - cobalt_test_document_preview, cobalt_test_document (published)
+ * - cobalt_test_document_preview_modified, cobalt_test_document_published_at
  */
-class OptionDocumentStorage implements DocumentStorage {
+class OptionDocumentStorage extends SlotDocumentStorage {
 
+	/** The published option, and the test document's id (e.g. in the class usage index). */
 	const OPTION_KEY = 'cobalt_test_document';
 
 	/** @var string */
@@ -26,27 +27,29 @@ class OptionDocumentStorage implements DocumentStorage {
 		return $this->optionKey;
 	}
 
-	public function load(): array {
-		$raw = get_option( $this->optionKey, null );
-
-		if ( is_string( $raw ) && '' !== $raw ) {
-			$document = DocumentJson::decode( $raw );
-			if ( null !== $document ) {
-				return $document;
-			}
-			error_log( sprintf( '[cobalt] Invalid document JSON in option %s: %s', $this->optionKey, json_last_error_msg() ) );
-		}
-
-		return Document::emptyDocument();
+	/** The option for a slot: the key itself for published, else the key with the slot as suffix. */
+	public function optionName( string $slot ): string {
+		return self::SLOT_PUBLISHED === $slot ? $this->optionKey : $this->optionKey . '_' . $slot;
 	}
 
-	public function save( array $document ): void {
-		$json = DocumentJson::encode( $document );
-		if ( false === $json ) {
-			throw new RuntimeException( 'The document could not be encoded as JSON.' );
+	protected function read( string $slot ): ?string {
+		$raw = get_option( $this->optionName( $slot ), null );
+		if ( is_int( $raw ) ) {
+			$raw = (string) $raw;
 		}
+		return is_string( $raw ) && '' !== $raw ? $raw : null;
+	}
 
+	protected function write( string $slot, string $value ): void {
 		// Options are stored as given (no unslashing), so no wp_slash() here. Not autoloaded.
-		update_option( $this->optionKey, $json, false );
+		update_option( $this->optionName( $slot ), $value, false );
+	}
+
+	protected function remove( string $slot ): void {
+		delete_option( $this->optionName( $slot ) );
+	}
+
+	protected function describe(): string {
+		return 'option ' . $this->optionKey;
 	}
 }

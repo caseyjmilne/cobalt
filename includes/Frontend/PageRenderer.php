@@ -80,7 +80,9 @@ class PageRenderer {
 
 	private function document( int $id ): array {
 		if ( ! isset( $this->documents[ $id ] ) ) {
-			$this->documents[ $id ] = call_user_func( $this->repositoryFor, $id )->load();
+			// Until preview mode exists (?cobalt_preview=1), the front end shows the preview: nothing
+			// can be published yet. Visitors are then switched to the published document.
+			$this->documents[ $id ] = call_user_func( $this->repositoryFor, $id )->loadPreview();
 		}
 		return $this->documents[ $id ];
 	}

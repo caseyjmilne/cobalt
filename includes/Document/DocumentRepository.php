@@ -42,11 +42,38 @@ class DocumentRepository {
 	}
 
 	/**
-	 * The document at the current schema version. Migrated documents are not written back here;
-	 * only an explicit save() does that.
+	 * The preview document (the editor's saved state) at the current schema version. Migrated
+	 * documents are not written back here; only an explicit savePreview() does that.
 	 */
-	public function load(): array {
-		return $this->migrator->migrate( $this->storage->load() );
+	public function loadPreview(): array {
+		return $this->migrator->migrate( $this->storage->loadPreview() );
+	}
+
+	/** The published document (what visitors see) at the current schema version, or null if never published. */
+	public function loadPublished(): ?array {
+		$document = $this->storage->loadPublished();
+		return null === $document ? null : $this->migrator->migrate( $document );
+	}
+
+	/**
+	 * Copies the stored preview to published, exactly. Callers validate the preview first.
+	 *
+	 * @throws RuntimeException When there is no preview to publish.
+	 */
+	public function publish(): void {
+		$this->storage->publish();
+	}
+
+	/**
+	 * @return array{previewModified: int|null, publishedAt: int|null, hasUnpublished: bool}
+	 */
+	public function status(): array {
+		return $this->storage->status();
+	}
+
+	/** The document's id: a post id, or the test document's option key. */
+	public function documentId() {
+		return $this->storage->documentId();
 	}
 
 	/**
@@ -60,11 +87,12 @@ class DocumentRepository {
 	}
 
 	/**
-	 * Normalizes, validates and stores the document. Any validation error blocks the write.
+	 * Normalizes, validates and stores the document as the preview (autosave). Any validation
+	 * error blocks the write. Published is never touched.
 	 *
 	 * @return array<int, array{path: string, message: string}> Errors; empty when saved.
 	 */
-	public function save( array $document ): array {
+	public function savePreview( array $document ): array {
 		$document = $this->normalizer->normalize( $document );
 		$errors   = $this->validator->validate( $document );
 
@@ -73,7 +101,7 @@ class DocumentRepository {
 		}
 
 		try {
-			$this->storage->save( $document );
+			$this->storage->savePreview( $document );
 			if ( $this->classUsage ) {
 				$this->classUsage->sync( $this->storage->documentId(), $document );
 			}

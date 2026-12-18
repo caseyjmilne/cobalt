@@ -56,7 +56,7 @@ class ClassUsageIndexTest extends TestCase {
 	}
 
 	public function testSavingADocumentIndexesItsClassesBothWays(): void {
-		self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) )->save( self::documentWith( array( $this->card ), array( $this->button, $this->card ) ) );
+		self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) )->savePreview( self::documentWith( array( $this->card ), array( $this->button, $this->card ) ) );
 
 		$this->assertSame( array( $this->card, $this->button ), ClassUsageIndex::classesUsedBy( self::PAGE_ID ) );
 		$this->assertSame( array( $this->card, $this->button ), get_post_meta( self::PAGE_ID, ClassUsageIndex::DOCUMENT_META_KEY, true ) );
@@ -66,9 +66,9 @@ class ClassUsageIndexTest extends TestCase {
 
 	public function testRemovingAClassFromTheDocumentRemovesTheDocumentFromThatClass(): void {
 		$repository = self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) );
-		$repository->save( self::documentWith( array( $this->card, $this->button ) ) );
+		$repository->savePreview( self::documentWith( array( $this->card, $this->button ) ) );
 
-		$repository->save( self::documentWith( array( $this->button ) ) );
+		$repository->savePreview( self::documentWith( array( $this->button ) ) );
 
 		$this->assertSame( array( $this->button ), ClassUsageIndex::classesUsedBy( self::PAGE_ID ) );
 		$this->assertSame( array(), $this->classes->usage( $this->card ) );
@@ -76,33 +76,33 @@ class ClassUsageIndexTest extends TestCase {
 	}
 
 	public function testEachDocumentIsListedOnceAndOthersAreKept(): void {
-		self::repository( new PostMetaDocumentStorage( 6 ) )->save( self::documentWith( array( $this->card ) ) );
+		self::repository( new PostMetaDocumentStorage( 6 ) )->savePreview( self::documentWith( array( $this->card ) ) );
 		$repository = self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) );
-		$repository->save( self::documentWith( array( $this->card ) ) );
-		$repository->save( self::documentWith( array( $this->card ), array( $this->card, $this->button ) ) );
+		$repository->savePreview( self::documentWith( array( $this->card ) ) );
+		$repository->savePreview( self::documentWith( array( $this->card ), array( $this->card, $this->button ) ) );
 
 		$this->assertSame( array( 6, self::PAGE_ID ), $this->classes->usage( $this->card ) );
 		$this->assertSame( array( self::PAGE_ID ), $this->classes->usage( $this->button ) );
 
-		$repository->save( self::documentWith( array() ) );
+		$repository->savePreview( self::documentWith( array() ) );
 		$this->assertSame( array( 6 ), $this->classes->usage( $this->card ) );
 	}
 
 	public function testTheTestDocumentIsIndexedByItsOptionKey(): void {
 		$repository = self::repository( new OptionDocumentStorage() );
-		$repository->save( self::documentWith( array( $this->card ) ) );
+		$repository->savePreview( self::documentWith( array( $this->card ) ) );
 
 		$this->assertSame( array( OptionDocumentStorage::OPTION_KEY ), $this->classes->usage( $this->card ) );
 		$this->assertSame( array( $this->card ), ClassUsageIndex::classesUsedBy( OptionDocumentStorage::OPTION_KEY ) );
 		$this->assertFalse( $GLOBALS['cobalt_test_autoload'][ OptionDocumentStorage::OPTION_KEY . '_used_classes' ] );
 
-		$repository->save( self::documentWith( array() ) );
+		$repository->savePreview( self::documentWith( array() ) );
 		$this->assertSame( array(), $this->classes->usage( $this->card ) );
 	}
 
 	public function testUnknownClassIdsAreNotIndexed(): void {
 		cobalt_test_add_post( 7 );
-		self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) )->save( self::documentWith( array( 999, 7, $this->card ) ) );
+		self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) )->savePreview( self::documentWith( array( 999, 7, $this->card ) ) );
 
 		$this->assertSame( array( $this->card ), ClassUsageIndex::classesUsedBy( self::PAGE_ID ) );
 		$this->assertArrayNotHasKey( ClassUsageIndex::CLASS_META_KEY, $GLOBALS['cobalt_test_post_meta'][7] ?? array() );
@@ -110,21 +110,21 @@ class ClassUsageIndexTest extends TestCase {
 
 	public function testADeletedClassDropsOutOfTheDocumentIndexOnTheNextSave(): void {
 		$repository = self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) );
-		$repository->save( self::documentWith( array( $this->card, $this->button ) ) );
+		$repository->savePreview( self::documentWith( array( $this->card, $this->button ) ) );
 		$this->classes->delete( $this->card );
 
-		$repository->save( self::documentWith( array( $this->card, $this->button ) ) );
+		$repository->savePreview( self::documentWith( array( $this->card, $this->button ) ) );
 
 		$this->assertSame( array( $this->button ), ClassUsageIndex::classesUsedBy( self::PAGE_ID ) );
 	}
 
 	public function testAnInvalidDocumentLeavesTheIndexAlone(): void {
 		$repository = self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) );
-		$repository->save( self::documentWith( array( $this->card ) ) );
+		$repository->savePreview( self::documentWith( array( $this->card ) ) );
 
 		$invalid           = self::documentWith( array( $this->button ) );
 		$invalid['rootId'] = 'missing';
-		$this->assertNotEmpty( $repository->save( $invalid ) );
+		$this->assertNotEmpty( $repository->savePreview( $invalid ) );
 
 		$this->assertSame( array( $this->card ), ClassUsageIndex::classesUsedBy( self::PAGE_ID ) );
 		$this->assertSame( array(), $this->classes->usage( $this->button ) );
@@ -133,7 +133,7 @@ class ClassUsageIndexTest extends TestCase {
 	public function testARepositoryWithoutTheIndexDoesNotTouchIt(): void {
 		$registry = DefaultElements::registry();
 		( new DocumentRepository( new PostMetaDocumentStorage( self::PAGE_ID ), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ) ) )
-			->save( self::documentWith( array( $this->card ) ) );
+			->savePreview( self::documentWith( array( $this->card ) ) );
 
 		$this->assertSame( array(), $this->classes->usage( $this->card ) );
 	}

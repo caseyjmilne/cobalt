@@ -63,13 +63,13 @@ class TestDocumentControllerTest extends TestCase {
 
 	public function testInvalidDocumentReturns422WithErrorsAndLeavesTheOptionUnchanged(): void {
 		RestDispatcher::dispatch( 'POST', self::ROUTE, array( 'document' => TestElements::fixture( 'minimal' ) ) );
-		$before = get_option( OptionDocumentStorage::OPTION_KEY );
+		$before = get_option( OptionDocumentStorage::OPTION_KEY . '_preview' );
 
 		$response = RestDispatcher::dispatch( 'POST', self::ROUTE, array( 'document' => TestElements::fixture( 'invalid-orphan' ) ) );
 
 		$this->assertSame( 422, $response['status'] );
 		$this->assertSame( array( array( 'path' => 'nodes.n_orphan1', 'message' => 'is not reachable from the root' ) ), $response['body']['errors'] );
-		$this->assertSame( $before, get_option( OptionDocumentStorage::OPTION_KEY ) );
+		$this->assertSame( $before, get_option( OptionDocumentStorage::OPTION_KEY . '_preview' ) );
 	}
 
 	public function testMissingDocumentReturns422(): void {
@@ -77,7 +77,7 @@ class TestDocumentControllerTest extends TestCase {
 
 		$this->assertSame( 422, $response['status'] );
 		$this->assertSame( 'document', $response['body']['errors'][0]['path'] );
-		$this->assertFalse( get_option( OptionDocumentStorage::OPTION_KEY ) );
+		$this->assertFalse( get_option( OptionDocumentStorage::OPTION_KEY . '_preview' ) );
 	}
 
 	public function testUserWithoutManageOptionsGets403OnBothRoutes(): void {
@@ -85,7 +85,7 @@ class TestDocumentControllerTest extends TestCase {
 
 		$this->assertSame( 403, RestDispatcher::dispatch( 'GET', self::ROUTE )['status'] );
 		$this->assertSame( 403, RestDispatcher::dispatch( 'POST', self::ROUTE, array( 'document' => TestElements::fixture( 'minimal' ) ) )['status'] );
-		$this->assertFalse( get_option( OptionDocumentStorage::OPTION_KEY ) );
+		$this->assertFalse( get_option( OptionDocumentStorage::OPTION_KEY . '_preview' ) );
 	}
 
 	/** A history of `count` points, each renaming the title, with the current point at `index`. */

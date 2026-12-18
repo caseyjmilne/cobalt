@@ -56,7 +56,7 @@ class DocumentControllerTest extends TestCase {
 
 		$this->assertSame( array( 'status' => 200, 'body' => array( 'saved' => true ) ), $saved );
 		$this->assertTrue( BuilderMode::isEnabled( self::PAGE_ID ) );
-		$this->assertArrayHasKey( PostMetaDocumentStorage::META_KEY, $GLOBALS['cobalt_test_post_meta'][ self::PAGE_ID ] );
+		$this->assertArrayHasKey( PostMetaDocumentStorage::PREVIEW_META_KEY, $GLOBALS['cobalt_test_post_meta'][ self::PAGE_ID ] );
 		$this->assertSame( array(), $GLOBALS['cobalt_test_options'], 'The test document option is untouched' );
 		$this->assertSame( $document, RestDispatcher::dispatch( 'GET', self::ROUTE )['body']['document'] );
 	}

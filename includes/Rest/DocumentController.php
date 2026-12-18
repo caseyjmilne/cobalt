@@ -87,7 +87,7 @@ class DocumentController {
 		// Shaped so empty objects reach the editor as {} rather than [].
 		return new WP_REST_Response(
 			array(
-				'document' => DocumentJson::toJsonShape( $repository->load() ),
+				'document' => DocumentJson::toJsonShape( $repository->loadPreview() ),
 				'history'  => $history ? DocumentHistory::toJsonShape( $history ) : null,
 			),
 			200
@@ -111,7 +111,7 @@ class DocumentController {
 		}
 
 		$repository = $this->repository( $id );
-		$errors     = $repository->save( $document );
+		$errors     = $repository->savePreview( $document );
 		if ( $errors ) {
 			return self::errors( $errors );
 		}

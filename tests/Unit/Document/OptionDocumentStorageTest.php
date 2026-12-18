@@ -34,40 +34,42 @@ class OptionDocumentStorageTest extends TestCase {
 	public function testSaveThenLoadReturnsIdenticalArrayWithUnicodeQuotesBackslashesAndHtml(): void {
 		$document = TestElements::withSpecialCharacters();
 
-		$this->assertSame( array(), $this->repository->save( $document ) );
+		$this->assertSame( array(), $this->repository->savePreview( $document ) );
 
-		$this->assertSame( $this->normalizer->normalize( $document ), $this->repository->load() );
+		$this->assertSame( $this->normalizer->normalize( $document ), $this->repository->loadPreview() );
 	}
 
-	public function testStoresJsonInTheCobaltOptionWithoutAutoload(): void {
-		$this->repository->save( TestElements::fixture( 'minimal' ) );
+	public function testStoresJsonInThePreviewOptionWithoutAutoload(): void {
+		$this->repository->savePreview( TestElements::fixture( 'minimal' ) );
 
-		$raw = get_option( 'cobalt_test_document' );
+		$raw = get_option( 'cobalt_test_document_preview' );
 
 		$this->assertIsString( $raw );
 		$this->assertSame( DocumentJson::encode( TestElements::fixture( 'minimal' ) ), $raw );
-		$this->assertFalse( $GLOBALS['cobalt_test_autoload']['cobalt_test_document'] );
+		$this->assertFalse( $GLOBALS['cobalt_test_autoload']['cobalt_test_document_preview'] );
+		$this->assertFalse( $GLOBALS['cobalt_test_autoload']['cobalt_test_document_preview_modified'] );
+		$this->assertFalse( get_option( 'cobalt_test_document' ), 'Published is untouched' );
 	}
 
 	public function testMissingOptionLoadsABlankPage(): void {
-		$this->assertSame( Document::emptyDocument(), $this->repository->load() );
+		$this->assertSame( Document::emptyDocument(), $this->repository->loadPreview() );
 	}
 
 	public function testInvalidOptionLoadsABlankPage(): void {
-		update_option( OptionDocumentStorage::OPTION_KEY, '{"schemaVersion": 1,', false );
+		update_option( OptionDocumentStorage::OPTION_KEY . '_preview', '{"schemaVersion": 1,', false );
 
 		$log = ini_set( 'error_log', '/dev/null' );
-		$this->assertSame( Document::emptyDocument(), $this->repository->load() );
+		$this->assertSame( Document::emptyDocument(), $this->repository->loadPreview() );
 		ini_set( 'error_log', (string) $log );
 	}
 
 	public function testInvalidDocumentIsNotWritten(): void {
-		$this->repository->save( TestElements::fixture( 'minimal' ) );
-		$before = get_option( OptionDocumentStorage::OPTION_KEY );
+		$this->repository->savePreview( TestElements::fixture( 'minimal' ) );
+		$before = get_option( OptionDocumentStorage::OPTION_KEY . '_preview' );
 
-		$errors = $this->repository->save( TestElements::fixture( 'invalid-cycle' ) );
+		$errors = $this->repository->savePreview( TestElements::fixture( 'invalid-cycle' ) );
 
 		$this->assertNotEmpty( $errors );
-		$this->assertSame( $before, get_option( OptionDocumentStorage::OPTION_KEY ) );
+		$this->assertSame( $before, get_option( OptionDocumentStorage::OPTION_KEY . '_preview' ) );
 	}
 }
