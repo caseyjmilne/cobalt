@@ -1,7 +1,7 @@
 import type { Styles } from '../document/types';
 import { FEATURE_CONTROLS } from './controlGroups';
 import { featureLabel, resolveStyleFeatures, styleErrors, type StyleFeatureId, type StylesDeclaration } from './styleFeatures';
-import { renderTemplate, templateErrors, type TemplateTag } from './template';
+import { templateErrors, templateHtmlProps, type TemplateTag } from './template';
 import type { ControlCondition, ControlDef, ControlGroup, ControlType, ElementDefinition, ElementRenderProps } from './types';
 
 /**
@@ -62,14 +62,6 @@ export function styleGroups(features: Partial<Record<StyleFeatureId, string[]>>)
 /** What a manifest leaves to code: rendering on the canvas, unless its template does it. */
 export interface ElementBehaviour {
   render: ElementDefinition['render'];
-}
-
-/** The canvas renderer of a template element. */
-export function templateRender(manifest: ElementManifest): ElementDefinition['render'] {
-  const template = manifest.template!;
-  return function TemplateElement({ props, attributes, children, h }: ElementRenderProps) {
-    return renderTemplate(template, props, manifest.props, attributes, children, h) as ReturnType<typeof h>;
-  };
 }
 
 /** The control a prop type gets in the Content tab. */
@@ -180,6 +172,8 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     render: behaviour.render,
     styleProperties: [...new Set(Object.values(features).flat())],
     controls: { content, style: styleGroups(features) },
+    // Typed in place: the template's first inline HTML prop, or (code-rendered) the first rich-text prop.
+    inlineEdit: manifest.template ? templateHtmlProps(manifest.template)[0] : content.find((control) => control.control === 'rich-text')?.key,
     parts: Object.entries(manifest.parts ?? {}).map(([name, part]) => {
       const partFeatures = resolveStyleFeatures(part.styles);
       return { name, title: part.title, styleProperties: [...new Set(Object.values(partFeatures).flat())], style: styleGroups(partFeatures) };

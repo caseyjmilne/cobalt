@@ -115,7 +115,7 @@ A template is the element's markup. Cobalt renders it on the canvas (React) and 
 | --- | --- |
 | `"Hello {{name}}"` | Text; `{{prop}}` is replaced by the prop's value, escaped |
 | `{ "tag", "attrs"?, "children"?, "if"?, "part"? }` | An element |
-| `{ "html": "content" }` | A rich-text prop's sanitized HTML; must be its tag's only child |
+| `{ "html": "content" }` | A rich-text prop's sanitized HTML; must be its tag's only child. The first one is typed in place on the canvas |
 | `{ "slot": "children" }` | The node's child elements |
 
 - **Root**: the root is always a tag. It gets the node's class (`co-<id>` and its global classes), so it can't set `class`, `if` or `part`.
@@ -134,6 +134,8 @@ cobalt_register_element( __DIR__ . '/elements/countdown', function ( array $node
 ```
 
 `$class` must go on the root tag. `$children` is safe HTML. A part's class is `co-{$node['id']}__<part>`. Prove the two match with the [parity kit](testing.md).
+
+Cobalt's own elements are built this way: each is a folder under `elements/` with only an `element.json`, found automatically by PHP and bundled into the editor as data. Text is typed in place on the canvas because its template renders `{ "html": "content" }`, with no element-specific code.
 
 ## Parts
 

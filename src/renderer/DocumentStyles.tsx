@@ -8,8 +8,8 @@ import { generateCss } from './generateCss';
 const BASE_CSS = [
   'body { margin: 0; }',
   // Editor only: an emptied text keeps a clickable size and shows a placeholder.
-  '[data-co-type="text"]:empty { min-height: 1em; }',
-  '[data-co-type="text"]:empty::before { content: "Type something…"; opacity: 0.4; }',
+  '[data-co-edit]:empty { min-height: 1em; }',
+  '[data-co-edit]:empty::before { content: "Type something…"; opacity: 0.4; }',
   '[contenteditable="true"] { outline: none; cursor: text; }',
 ].join('\n');
 

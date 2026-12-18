@@ -1,8 +1,5 @@
-import boxManifest from '../../elements/box/element.json';
-import rootManifest from '../../elements/root/element.json';
-import textManifest from '../../elements/text/element.json';
-import { definitionFromManifest, manifestErrors, placeholderRender, templateRender, type ElementBehaviour, type ElementManifest } from './manifest';
-import { textBehaviour } from './text';
+import { definitionFromManifest, manifestErrors, placeholderRender, type ElementBehaviour, type ElementManifest } from './manifest';
+import { templateRender } from './templateElement';
 import type { ElementDefinition } from './types';
 
 /**
@@ -34,10 +31,15 @@ export function registerElement(manifest: ElementManifest, behaviour?: Partial<E
   return true;
 }
 
-// Root and Box render from their templates; Text has canvas code for typing in place.
-registerElement(rootManifest as ElementManifest);
-registerElement(boxManifest as ElementManifest);
-registerElement(textManifest as ElementManifest, textBehaviour);
+/**
+ * Cobalt's own elements: every elements/<name>/element.json, bundled (as plain data, no code per
+ * element) and registered as a plugin's would be, the page root first. Adding a folder adds one;
+ * includes/Elements/ElementTypes.php discovers the same folders.
+ */
+const builtIns = Object.values(import.meta.glob<ElementManifest>('../../elements/*/element.json', { eager: true, import: 'default' }));
+for (const manifest of builtIns.sort((a, b) => Number(b.name === 'root') - Number(a.name === 'root') || a.name.localeCompare(b.name))) {
+  registerElement(manifest);
+}
 
 /** A plugin's canvas renderer, queued by its editor script: `(window.cobaltElements ||= []).push({ name, render })`. */
 export interface QueuedElement {

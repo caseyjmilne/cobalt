@@ -141,6 +141,13 @@ function resolveTag(tag: string, props: Props, defs: Record<string, PropDef>): s
   return typeof def?.default === 'string' && values.includes(def.default) ? def.default : values[0];
 }
 
+/** The props a template renders as inline HTML ({ html: prop }), in template order. */
+export function templateHtmlProps(template: TemplateNode): string[] {
+  if (typeof template === 'string' || 'slot' in template) return [];
+  if ('html' in template) return [template.html];
+  return [...new Set((template.children ?? []).flatMap(templateHtmlProps))];
+}
+
 /**
  * Renders a template as React elements: the root gets the node's attributes (class, data-co-*), a
  * part's tag the class co-<id>__<part>.
@@ -152,6 +159,8 @@ export function renderTemplate(
   attributes: NodeAttributes,
   children: ReactNode,
   h: typeof createElement,
+  /** Editor: mark the tags holding inline HTML (data-co-edit="<prop>"), where typing goes. */
+  editable = false,
 ): ReactNode {
   const renderNode = (node: TemplateNode, key: number | undefined, root: boolean): ReactNode => {
     if (typeof node === 'string') return interpolate(node, props);
@@ -178,7 +187,7 @@ export function renderTemplate(
     const html = kids.length === 1 && typeof kids[0] === 'object' && 'html' in kids[0] ? kids[0] : null;
     if (html) {
       const shown = html.if === undefined || conditionHolds(html.if, props);
-      return h(tag, { ...element, dangerouslySetInnerHTML: { __html: shown ? sanitizeInlineHtml(stringValue(props[html.html])) : '' } });
+      return h(tag, { ...element, ...(editable && { 'data-co-edit': html.html }), dangerouslySetInnerHTML: { __html: shown ? sanitizeInlineHtml(stringValue(props[html.html])) : '' } });
     }
     return h(tag, element, ...kids.map((child, index) => renderNode(child, index, false)));
   };

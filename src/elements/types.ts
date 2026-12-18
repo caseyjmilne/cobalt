@@ -126,4 +126,6 @@ export interface ElementDefinition<P extends Props = Props> {
   controls: ElementControls;
   /** Inner pieces styled on their own (element.json parts), in manifest order. */
   parts: ElementPart[];
+  /** The rich-text prop typed in place on the canvas, if any. */
+  inlineEdit?: string;
 }

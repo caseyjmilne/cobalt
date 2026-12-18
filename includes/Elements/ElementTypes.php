@@ -19,8 +19,6 @@ use InvalidArgumentException;
  */
 final class ElementTypes implements ElementRegistry {
 
-	/** Cobalt's own elements (directories under elements/), all rendered from their templates. */
-	const BUILT_IN = array( 'root', 'box', 'text' );
 
 	/** @var array<string, ElementManifest> */
 	private $manifests = array();
@@ -33,6 +31,16 @@ final class ElementTypes implements ElementRegistry {
 
 	/** @var array<string, ElementManifest> Parsed once per request. */
 	private static $builtInManifests;
+
+	/**
+	 * The names of Cobalt's own elements: one per directory under elements/, rendered from their
+	 * templates, like any plugin's.
+	 *
+	 * @return string[]
+	 */
+	public static function builtInNames(): array {
+		return array_keys( self::builtInManifests() );
+	}
 
 	/** Cobalt's own elements only. */
 	public static function builtIn(): self {
@@ -72,9 +80,13 @@ final class ElementTypes implements ElementRegistry {
 	/** @return array<string, ElementManifest> */
 	private static function builtInManifests(): array {
 		if ( null === self::$builtInManifests ) {
+			// Every elements/<name>/element.json, the page root first (as src/elements/registry.ts).
+			$names = array_map( 'basename', glob( dirname( __DIR__, 2 ) . '/elements/*', GLOB_ONLYDIR ) ?: array() );
+			usort( $names, static fn( string $a, string $b ): int => ( 'root' === $b ) <=> ( 'root' === $a ) ?: strcmp( $a, $b ) );
 			self::$builtInManifests = array();
-			foreach ( self::BUILT_IN as $name ) {
-				self::$builtInManifests[ $name ] = ElementManifest::fromFile( dirname( __DIR__, 2 ) . '/elements/' . $name );
+			foreach ( $names as $name ) {
+				$manifest = ElementManifest::fromFile( dirname( __DIR__, 2 ) . '/elements/' . $name );
+				self::$builtInManifests[ $manifest->name() ] = $manifest;
 			}
 		}
 		return self::$builtInManifests;

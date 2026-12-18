@@ -7,9 +7,19 @@ import { getElement } from '../elements/registry';
 import { sanitizeInlineHtml } from '../elements/sanitizeInlineHtml';
 import { COMMIT_DELAY } from '../panels/settings/useDraft';
 
-/** The prop an element edits inline on the canvas (its `rich-text` control), if any. */
+/** The prop an element edits inline on the canvas (its template's inline HTML, or its rich-text prop), if any. */
 export function inlineEditProp(type: string): string | undefined {
-  return getElement(type)?.controls.content.find((control) => control.control === 'rich-text')?.key;
+  return getElement(type)?.inlineEdit;
+}
+
+/**
+ * Where typing goes: the node's own tag marked data-co-edit for the prop (its template's inline
+ * HTML, maybe nested), not one of a child node's; else the node's root (code-rendered elements).
+ */
+export function editableElement(root: HTMLElement, prop: string): HTMLElement {
+  if (root.dataset.coEdit === prop) return root;
+  const own = [...root.querySelectorAll<HTMLElement>(`[data-co-edit="${prop}"]`)].find((candidate) => candidate.closest('[data-co-id]') === root);
+  return own ?? root;
 }
 
 /**
@@ -29,7 +39,7 @@ export function canEditInline(id: NodeId, breakpointId: BreakpointId): boolean {
  * this artboard, that element is contenteditable.
  *
  * - Typing updates the document after a pause (so the settings panel follows along); the element
- *   itself is not re-rendered meanwhile (see TextRender), so the caret stays put.
+ *   itself is not re-rendered meanwhile (see templateRender), so the caret stays put.
  * - Blur, Escape, a press anywhere in the editor outside the iframe, or the iframe losing focus
  *   ends editing with a final sanitized update. (Focus moving to the parent page does not blur
  *   the element inside the iframe.) Enter inserts a line break, and paste inserts plain text.
@@ -45,7 +55,8 @@ export function useInlineEdit(frameDocument: Document | null, breakpointId: Brea
 
     const node = useDocumentStore.getState().document.nodes[id];
     const prop = node && inlineEditProp(node.type);
-    const element = frameDocument.querySelector<HTMLElement>(`[data-co-id="${id}"]`);
+    const root = frameDocument.querySelector<HTMLElement>(`[data-co-id="${id}"]`);
+    const element = root && prop ? editableElement(root, prop) : null;
     if (!node || !prop || !element) {
       useEditorStore.getState().setEditing(null);
       return;
