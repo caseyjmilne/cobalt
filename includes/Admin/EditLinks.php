@@ -9,7 +9,7 @@ use WP_Post;
 
 /**
  * "Edit with Cobalt" wherever a page can be edited: the pages list row actions, the admin bar on
- * the front end, the block editor's summary panel and the classic editor (below the title).
+ * the front end, the block editor's header toolbar and the classic editor (below the title).
  */
 class EditLinks {
 
@@ -59,33 +59,26 @@ class EditLinks {
 		}
 	}
 
-	/** A button in the block editor's post summary panel. */
+	/** A button in the block editor's header toolbar, as page builders do. */
 	public function block_editor_button(): void {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || ! in_array( $screen->post_type, BuilderMode::postTypes(), true ) ) {
+		if ( ! $screen || ! in_array( $screen->post_type, BuilderMode::postTypes(), true ) || ! current_user_can( 'edit_posts' ) ) {
 			return;
 		}
 
-		wp_register_script( 'cobalt-block-editor', false, array( 'wp-plugins', 'wp-element', 'wp-components', 'wp-data', 'wp-editor' ), COBALT_VERSION, true );
-		wp_enqueue_script( 'cobalt-block-editor' );
+		wp_enqueue_script( 'cobalt-block-editor', COBALT_URL . 'assets/js/block-editor.js', array( 'wp-data', 'wp-dom-ready', 'wp-editor' ), COBALT_VERSION, true );
 		wp_add_inline_script(
 			'cobalt-block-editor',
-			sprintf(
-				'(function (wp, editorUrl, label) {
-					var el = wp.element.createElement;
-					var Slot = (wp.editor && wp.editor.PluginPostStatusInfo) || (wp.editPost && wp.editPost.PluginPostStatusInfo);
-					if (!Slot) return;
-					wp.plugins.registerPlugin("cobalt-edit", {
-						render: function () {
-							var id = wp.data.useSelect(function (select) { return select("core/editor").getCurrentPostId(); }, []);
-							return el(Slot, null, el(wp.components.Button, { variant: "primary", href: editorUrl + id, __next40pxDefaultSize: true }, label));
-						}
-					});
-				})(window.wp, %s, %s);',
-				wp_json_encode( admin_url( 'admin.php?page=' . AdminPage::SLUG . '&post=' ) ),
-				wp_json_encode( __( 'Edit with Cobalt', 'cobalt' ) )
-			)
+			'window.cobaltBlockEditor = ' . wp_json_encode(
+				array(
+					'editorUrl'   => admin_url( 'admin.php?page=' . AdminPage::SLUG . '&post=' ),
+					'label'       => __( 'Edit with Cobalt', 'cobalt' ),
+					'savingLabel' => __( 'Opening Cobalt…', 'cobalt' ),
+				)
+			) . ';',
+			'before'
 		);
+		wp_add_inline_style( 'wp-edit-post', '.cobalt-edit-button{margin-left:12px;white-space:nowrap}' );
 	}
 
 	/**

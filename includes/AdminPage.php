@@ -185,7 +185,8 @@ class AdminPage {
 				'canvasStylesUrl' => CanvasStyles::url( $post->ID ),
 				'page'            => array(
 					'id'        => $post->ID,
-					'title'     => get_the_title( $post ) ?: __( '(no title)', 'cobalt' ),
+					// WordPress titles a new page "Auto Draft" until it is saved with a title.
+					'title'     => ( 'auto-draft' !== $post->post_status ? get_the_title( $post ) : '' ) ?: __( '(no title)', 'cobalt' ),
 					'viewUrl'   => $published ? get_permalink( $post ) : get_preview_post_link( $post ),
 					'viewLabel' => $published ? __( 'View page', 'cobalt' ) : __( 'Preview', 'cobalt' ),
 					'backUrl'   => get_edit_post_link( $post->ID, 'raw' ),
