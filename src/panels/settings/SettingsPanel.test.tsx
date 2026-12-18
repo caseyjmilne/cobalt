@@ -362,7 +362,7 @@ describe('select controls', () => {
     act(() => {
       button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     });
-    const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+    const list = document.querySelector<HTMLElement>('body > [role="listbox"]')!;
     expect(button.getAttribute('aria-expanded')).toBe('true');
 
     const press = (key: string) =>
@@ -374,17 +374,17 @@ describe('select controls', () => {
     press('Enter');
 
     expect(styles().base?.textTransform).toBe('uppercase');
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(document.querySelector('body > [role="listbox"]')).toBeNull();
   });
 
   it('close on Escape without changing anything', () => {
     const before = useDocumentStore.getState().document;
     act(() => field('Transform').querySelector<HTMLElement>('[aria-haspopup="listbox"]')!.click());
     act(() => {
-      document.querySelector('[role="listbox"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.querySelector('body > [role="listbox"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
 
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(document.querySelector('body > [role="listbox"]')).toBeNull();
     expect(useDocumentStore.getState().document).toBe(before);
   });
 });

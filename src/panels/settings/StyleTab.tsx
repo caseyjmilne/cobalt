@@ -8,6 +8,7 @@ import { isResponsiveControl, type ControlDef, type ControlGroup } from '../../e
 import { splitCssValue } from '../../renderer/generateCss';
 import Section from '../Section';
 import BreakpointBanner from './BreakpointBanner';
+import ClassChipInput from './ClassChipInput';
 import Field from './Field';
 import { useBaseBreakpoint } from './useBaseBreakpoint';
 import { ColorInput, NumberUnitInput, SegmentedInput, SelectInput, TextInput } from './inputs';
@@ -18,6 +19,7 @@ export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: C
 
   return (
     <>
+      <ClassChipInput nodeId={nodeId} />
       <BreakpointBanner />
       {groups.map((group) => (
         <Section key={group.id} id={`style:${group.id}`} title={group.label}>

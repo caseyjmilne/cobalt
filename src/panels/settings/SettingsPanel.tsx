@@ -21,6 +21,7 @@ export default function SettingsPanel() {
   const selectedId = useEditorStore((state) => state.selectedId);
   const node = useDocumentStore((state) => (selectedId ? state.document.nodes[selectedId] : undefined));
   const isRoot = useDocumentStore((state) => state.document.rootId === selectedId);
+  const editState = useEditorStore((state) => state.activeState);
   const [tab, setTab] = useState<Tab>('content');
   const [renaming, setRenaming] = useState(false);
 
@@ -47,6 +48,11 @@ export default function SettingsPanel() {
             onDoubleClick={() => !locked && setRenaming(true)}
           >
             {node.name ?? element.label}
+          </span>
+        )}
+        {editState !== 'normal' && (
+          <span className={`cobalt-state-badge cobalt-state-badge--${editState}`} title={`Style edits apply to the :${editState} state`}>
+            :{editState}
           </span>
         )}
         <span className="cobalt-settings__type">{element.label}</span>

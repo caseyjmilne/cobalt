@@ -71,6 +71,8 @@ interface DocumentState {
   applyClassIdMap: (idMap: Record<string, number>, sent: Document) => Document;
   /** Creates a class (temporary id until saved). Returns its id, or null for an invalid or taken name. */
   createClass: (name: string) => string | null;
+  /** Creates a class and assigns it to a node (at the end), as one step. Returns its id, or null when not allowed. */
+  createClassOn: (id: NodeId, name: string) => string | null;
   /** Renames a class everywhere. Returns false for an invalid or taken name. */
   renameClass: (id: string, name: string) => boolean;
   /** Deletes a class and takes it off every node of this document. */
@@ -263,6 +265,15 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
           return { classes: created.state, result: created.id };
         },
         () => ({ label: `Create class .${cleanClassName(name)}` }),
+        null,
+      ),
+    createClassOn: (id, name) =>
+      apply<string | null>(
+        (document, classes) => {
+          const created = createClass(classes, name);
+          return { document: addClass(document, id, created.id), classes: created.state, result: created.id };
+        },
+        (before) => ({ label: `Add class .${cleanClassName(name)} to ${nodeLabel(before, id)}` }),
         null,
       ),
     renameClass: (id, name) =>

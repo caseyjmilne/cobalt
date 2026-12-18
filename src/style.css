@@ -1490,3 +1490,229 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   opacity: 0.45;
   font-style: italic;
 }
+
+/* Classes: the style target chips and the state select at the top of the Style tab. */
+.cobalt-classes {
+  padding: 10px 14px;
+  border-bottom: 1px solid #26262a;
+}
+
+.cobalt-classes__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+#cobalt-root .cobalt-classes__row .cobalt-select--compact {
+  width: 78px;
+}
+
+.cobalt-classes__field {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+  box-sizing: border-box;
+  padding: 3px;
+  border: 1px solid #2e2e33;
+  border-radius: 5px;
+  background: #1f1f23;
+  cursor: text;
+}
+
+.cobalt-classes__field:focus-within {
+  border-color: #3b82f6;
+}
+
+.cobalt-classes__field--locked {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.cobalt-classes__chips {
+  display: contents;
+}
+
+.cobalt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #2a2a30;
+  color: #d4d4d8;
+  font-size: 11px;
+  line-height: 18px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cobalt-chip:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
+
+.cobalt-chip--local {
+  color: #a1a1aa;
+}
+
+.cobalt-chip--class .cobalt-chip__label::before {
+  content: '.';
+  opacity: 0.6;
+}
+
+.cobalt-chip__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cobalt-chip--active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.22);
+  color: #fff;
+}
+
+/* Backspace selected it: the next Backspace removes it. */
+.cobalt-chip--armed {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.cobalt-chip--dragging {
+  opacity: 0.4;
+}
+
+.cobalt-chip--drop-before {
+  box-shadow: -3px 0 0 -1px #3b82f6;
+}
+
+.cobalt-chip--drop-after {
+  box-shadow: 3px 0 0 -1px #3b82f6;
+}
+
+.cobalt-chip__remove {
+  display: none;
+  width: 12px;
+  margin-right: -3px;
+  color: #a1a1aa;
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+}
+
+.cobalt-chip:hover .cobalt-chip__remove,
+.cobalt-chip:focus-visible .cobalt-chip__remove {
+  display: inline-block;
+}
+
+.cobalt-chip__remove:hover {
+  color: #fff;
+}
+
+#cobalt-root .cobalt-chip--rename {
+  width: 110px;
+  margin: 0;
+  border-color: #3b82f6;
+  background: #111114;
+  box-shadow: none;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+  cursor: text;
+}
+
+.cobalt-classes__combo {
+  position: relative;
+  flex: 1;
+  min-width: 70px;
+}
+
+#cobalt-root .cobalt-classes__input {
+  width: 100%;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #f4f4f5;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.cobalt-classes__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: -4px;
+  min-width: 160px;
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid #2e2e33;
+  border-radius: 6px;
+  background: #1f1f23;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  list-style: none;
+}
+
+.cobalt-classes__option {
+  padding: 5px 8px;
+  border-radius: 4px;
+  color: #e4e4e7;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cobalt-classes__option--active {
+  background: #3b82f6;
+  color: #fff;
+}
+
+.cobalt-classes__option--create {
+  color: #93c5fd;
+}
+
+.cobalt-classes__option--create.cobalt-classes__option--active {
+  color: #fff;
+}
+
+.cobalt-classes__error {
+  margin: 6px 0 0;
+  color: #f87171;
+  font-size: 11px;
+}
+
+/* The state style edits apply to, in the settings header when it isn't Normal. */
+.cobalt-state-badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #111;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cobalt-state-badge--hover {
+  background: #f59e0b;
+}
+
+.cobalt-state-badge--focus {
+  background: #a78bfa;
+}
+
+.cobalt-state-badge--active {
+  background: #34d399;
+}
