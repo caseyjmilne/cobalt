@@ -2,6 +2,7 @@
 
 namespace Cobalt\Frontend;
 
+use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Render\CssCompiler;
@@ -27,12 +28,20 @@ abstract class DocumentView {
 	/** @var CssCompiler */
 	protected $css;
 
+	/** @var ClassRepository|null */
+	protected $classes;
+
 	/** @var array<string, array{html: string, css: string}|null> Output by request (queried post and mode). */
 	private $outputs = array();
 
-	public function __construct( DocumentRenderer $renderer, CssCompiler $css ) {
+	/**
+	 * @param ClassRepository|null $classes The class styles: drafts in preview mode, published ones
+	 *                                      when the published page is compiled without its cache.
+	 */
+	public function __construct( DocumentRenderer $renderer, CssCompiler $css, ?ClassRepository $classes = null ) {
 		$this->renderer = $renderer;
 		$this->css      = $css;
+		$this->classes  = $classes;
 	}
 
 	/**
@@ -115,8 +124,8 @@ abstract class DocumentView {
 	/** @return array{html: string, css: string}|null */
 	private function build( DocumentRepository $repository, string $mode ): ?array {
 		if ( PreviewMode::PREVIEW === $mode ) {
-			// Compiled per request: the preview changes with every autosave.
-			return $this->compile( $repository->loadPreview() );
+			// Compiled per request, with the class drafts: the preview changes with every autosave.
+			return $this->compile( $repository->loadPreview(), true );
 		}
 
 		$compiled = $repository->loadCompiled();
@@ -129,14 +138,14 @@ abstract class DocumentView {
 
 		// Published before the cache existed (or it was cleared): compile, without storing.
 		$published = $repository->loadPublished();
-		return null === $published ? null : $this->compile( $published );
+		return null === $published ? null : $this->compile( $published, false );
 	}
 
 	/** @return array{html: string, css: string} */
-	private function compile( array $document ): array {
+	private function compile( array $document, bool $preview ): array {
 		return array(
 			'html' => $this->renderer->render( $document ),
-			'css'  => $this->css->compile( $document ),
+			'css'  => $this->css->compile( $document, $this->classes ? $this->classes->stylesFor( $document, $preview ) : array() ),
 		);
 	}
 }

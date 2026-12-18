@@ -3,16 +3,16 @@ import type { Node, Props, Styles } from '../document/types';
 
 export interface NodeAttributes {
   className: string;
-  'data-pb-id': string;
+  'data-co-id': string;
   /** Editor only, for editor CSS such as the empty text placeholder. */
-  'data-pb-type': string;
+  'data-co-type': string;
 }
 
 export interface ElementRenderProps<P extends Props = Props> {
   node: Node;
   /** The node's props merged over the element's default props. */
   props: P;
-  /** Spread onto the element's root DOM node: the `pb-<id>` class the CSS targets and `data-pb-id` for measuring and hit-testing. */
+  /** Spread onto the element's root DOM node: the `co-<id>` class the CSS targets and `data-co-id` for measuring and hit-testing. */
   attributes: NodeAttributes;
   children?: ReactNode;
 }

@@ -61,7 +61,7 @@ class PageRendererTest extends TestCase {
 	public function testShowsThePagesCobaltDocumentInPlaceOfItsContent(): void {
 		cobalt_test_set_request( 'about', self::PAGE_ID, self::PAGE_ID );
 
-		$this->assertSame( '<div class="cobalt-document alignfull"><div class="pb-root"><section class="pb-n_hero01"><h1 class="pb-n_title1">Welcome</h1></section></div></div>', $this->content() );
+		$this->assertSame( '<div class="cobalt-document alignfull"><div class="co-root"><section class="co-n_hero01"><h1 class="co-n_title1">Welcome</h1></section></div></div>', $this->content() );
 		$this->assertStringStartsWith( '<style id="cobalt-document-css">', $this->head() );
 	}
 

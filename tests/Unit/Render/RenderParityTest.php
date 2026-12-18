@@ -36,12 +36,27 @@ class RenderParityTest extends TestCase {
 		$this->assertSame( file_get_contents( $expectedPath . '.html' ), DocumentRenderer::withDefaultElements()->render( $document ) . "\n" );
 	}
 
+	public function testClassesAndStatesMatchTheEditor(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures/render';
+		$fixture  = json_decode( file_get_contents( $fixtures . '/classes-states.json' ), true );
+
+		$this->assertSame( file_get_contents( $fixtures . '/classes-states.css' ), ( new CssCompiler() )->compile( $fixture['document'], $fixture['classes'] ) . "\n" );
+	}
+
+	public function testWithoutClassStylesOnlyTheNodesOwnStylesApply(): void {
+		$fixture = json_decode( file_get_contents( dirname( __DIR__, 2 ) . '/fixtures/render/classes-states.json' ), true );
+		$css     = ( new CssCompiler() )->compile( $fixture['document'] );
+
+		$this->assertDoesNotMatchRegularExpression( '/^\s*color:/m', $css );
+		$this->assertStringContainsString( ".co-n_title1:hover {\n  letter-spacing: 1px;\n}", $css );
+	}
+
 	public function testSkipsUnknownTypesAndSurvivesCycles(): void {
 		$document = json_decode( file_get_contents( dirname( __DIR__, 2 ) . '/fixtures/documents/minimal.json' ), true );
 		$document['nodes']['n_title1']['type']     = 'video';
 		$document['nodes']['n_hero01']['children'] = array( 'n_title1', 'root' );
 
-		$this->assertSame( '<div class="pb-root"><section class="pb-n_hero01"></section></div>', DocumentRenderer::withDefaultElements()->render( $document ) );
+		$this->assertSame( '<div class="co-root"><section class="co-n_hero01"></section></div>', DocumentRenderer::withDefaultElements()->render( $document ) );
 	}
 
 	public function testComparesValuesAsStringsAcrossBreakpoints(): void {
@@ -50,7 +65,7 @@ class RenderParityTest extends TestCase {
 
 		$css = ( new CssCompiler() )->compile( $document );
 
-		$this->assertStringContainsString( "@media (max-width: 1024px) {\n  .pb-n_title1 {\n    line-height: 1.10;", $css );
+		$this->assertStringContainsString( "@media (max-width: 1024px) {\n  .co-n_title1 {\n    line-height: 1.10;", $css );
 	}
 }
 

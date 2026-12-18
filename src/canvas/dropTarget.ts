@@ -35,7 +35,7 @@ export function findDropContainer(
   const isDragged = (id: NodeId) => draggedId !== undefined && isSelfOrAncestor(document, draggedId, id);
 
   for (const element of frameDocument.elementsFromPoint(point.x, point.y)) {
-    const id = element.closest<HTMLElement>('[data-pb-id]')?.dataset.pbId;
+    const id = element.closest<HTMLElement>('[data-co-id]')?.dataset.coId;
     if (!id || !document.nodes[id] || isDragged(id)) continue;
 
     for (let current: NodeId | null = id; current !== null; current = document.nodes[current].parent) {

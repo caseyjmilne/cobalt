@@ -93,7 +93,15 @@ function history_by_id( string $id ): HistoryStorage {
 }
 
 function publisher(): Publisher {
-	return new Publisher( class_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler() );
+	return new Publisher( class_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler(), __NAMESPACE__ . '\\repository_by_document_id' );
+}
+
+/** A document by its id in the class usage index: a post id, or the test document's option key. */
+function repository_by_document_id( $documentId ): ?DocumentRepository {
+	if ( is_int( $documentId ) ) {
+		return page_repository( $documentId );
+	}
+	return OptionDocumentStorage::OPTION_KEY === $documentId ? document_repository() : null;
 }
 
 /** Global classes (cobalt_class posts). */
@@ -125,10 +133,10 @@ add_action(
 );
 
 // Front end: pages built with Cobalt show their document instead of their content.
-( new PageRenderer( __NAMESPACE__ . '\\page_repository', DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+( new PageRenderer( __NAMESPACE__ . '\\page_repository', DocumentRenderer::withDefaultElements(), new CssCompiler(), class_repository() ) )->register();
 
 // Test mode: the page with the slug "test" shows the test document.
-( new TestPage( document_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+( new TestPage( document_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler(), class_repository() ) )->register();
 
 // Global classes: a hidden post type, one post per class.
 ( new ClassPostType() )->register();

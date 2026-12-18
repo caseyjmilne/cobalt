@@ -11,7 +11,7 @@ interface ElementRenderer {
 	/**
 	 * @param array  $node     The document node.
 	 * @param array  $props    The node's props merged over the element's defaults.
-	 * @param string $class    The node's class, `pb-<id>`, which the compiled CSS targets.
+	 * @param string $class    The node's class, `co-<id>`, which the compiled CSS targets.
 	 * @param string $children The rendered children, already safe HTML.
 	 */
 	public function render( array $node, array $props, string $class, string $children ): string;

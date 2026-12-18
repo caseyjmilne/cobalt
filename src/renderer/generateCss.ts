@@ -1,7 +1,17 @@
-import { frameAt, hiddenAt, layoutAt, layoutModeAt, stylesAtBreakpoint } from '../document/responsive';
+import { frameAt, hiddenAt, layoutAt, layoutModeAt, valuesAt } from '../document/responsive';
 import { bucketFor } from '../document/styles';
 import { isAllowedStyleProperty, isSafeStyleValue } from '../document/styleSafety';
-import type { Breakpoint, BreakpointId, Document, FrameSize, FrameValues, LayoutValues, Node, NodeId, StyleValues } from '../document/types';
+import type { Breakpoint, BreakpointId, Document, FrameSize, FrameValues, LayoutValues, Node, NodeId, StyleState, Styles, StyleValues } from '../document/types';
+
+/** The states that get rules, in this order: with equal specificity, a later one wins (active over hover). */
+export const CSS_STATES: StyleState[] = ['hover', 'focus', 'active'];
+
+export interface CssOptions {
+  /** Global class styles by class id: drafts in the editor and in preview mode, published on the live site. */
+  classes?: Record<string, Styles>;
+  /** Editor only: nodes shown in a state without the pointer on them (the state being edited). */
+  forcedStates?: Record<NodeId, StyleState>;
+}
 
 
 /** A drag in progress: frame values shown for one breakpoint without changing the document. */
@@ -11,29 +21,33 @@ export interface FrameOverride {
 }
 
 /**
- * Builds the CSS for a document: one `.pb-<id>` rule per node, from its layout, styles and (inside
+ * Builds the CSS for a document: one `.co-<id>` rule per node, from its layout, styles and (inside
  * a freeform parent) its frame, resolved at every breakpoint through the desktop-first cascade.
  *
  * A declaration that is the same at every breakpoint goes in the plain rule. One that differs is
  * emitted only for the widths where it applies, as a media query range per run of breakpoints
  * with the same value: e.g. `@media (max-width: 1024px) and (min-width: 768px)` for tablet. So no
  * rule ever has to undo another (a narrower breakpoint without a value just gets none, and theme
- * styles apply as usual). States are not handled yet.
+ * styles apply as usual).
+ *
+ * Styles are resolved as the style panel resolves them: the node's classes in order, then its own
+ * styles (later wins), each with its own breakpoint cascade. So a node's rule holds its classes'
+ * values merged in: one exact rule per node, whatever order each node lists its classes in.
+ * Each state (hover, focus, active) gets a `.co-<id>:<state>` rule with the values that differ
+ * from the normal ones there (within a target, the state wins over normal).
  *
  * `frameOverrides` replaces frame values at a breakpoint without changing the document (drag preview).
  *
  * The PHP CssCompiler must produce identical CSS; tests/fixtures/render/*.css checks both.
  */
-export function generateCss(document: Document, frameOverrides: Record<NodeId, FrameOverride> = {}): string {
+export function generateCss(document: Document, frameOverrides: Record<NodeId, FrameOverride> = {}, options: CssOptions = {}): string {
   const breakpoints = usableBreakpoints(document);
   const base: string[] = [];
   const ranged = new Map<string, { start: number; end: number; rules: string[] }>();
+  const classes = options.classes ?? {};
 
-  for (const original of Object.values(document.nodes)) {
-    if (original.flags.hidden) continue;
-    const node = withFrameOverride(document, original, frameOverrides[original.id]);
-
-    const perBreakpoint = breakpoints.map((_, index) => nodeDeclarations(document, node, index));
+  /** Adds a selector's rules: one plain rule for what is the same everywhere, media ranges for the rest. */
+  const emit = (selector: string, perBreakpoint: Array<Map<string, string>>) => {
     const properties = [...new Set(perBreakpoint.flatMap((declarations) => [...declarations.keys()]))];
 
     const shared: string[] = [];
@@ -59,10 +73,26 @@ export function generateCss(document: Document, frameOverrides: Record<NodeId, F
       }
     }
 
-    if (shared.length > 0) base.push(rule(node.id, shared, ''));
+    if (shared.length > 0) base.push(rule(selector, shared, ''));
     for (const [key, run] of runs) {
       if (!ranged.has(key)) ranged.set(key, { start: run.start, end: run.end, rules: [] });
-      ranged.get(key)!.rules.push(rule(node.id, run.declarations, '  '));
+      ranged.get(key)!.rules.push(rule(selector, run.declarations, '  '));
+    }
+  };
+
+  for (const original of Object.values(document.nodes)) {
+    if (original.flags.hidden) continue;
+    const node = withFrameOverride(document, original, frameOverrides[original.id]);
+    const targets = targetsOf(node, classes);
+
+    const normal = breakpoints.map((_, index) => mergedStyles(document, targets, index));
+    emit(`.co-${node.id}`, breakpoints.map((_, index) => nodeDeclarations(document, node, index, normal[index], classes)));
+
+    for (const state of CSS_STATES) {
+      const forced = options.forcedStates?.[node.id] === state;
+      // Forced (editor): also without the pointer, with the specificity of the pseudo-class.
+      const selector = forced ? `.co-${node.id}:${state}, .co-${node.id}.co-${node.id}` : `.co-${node.id}:${state}`;
+      emit(selector, breakpoints.map((_, index) => declarationMap(styleDeclarations(stateStyles(document, targets, index, state, normal[index])))));
     }
   }
 
@@ -74,8 +104,55 @@ export function generateCss(document: Document, frameOverrides: Record<NodeId, F
   return [...base, ...media].join('\n\n');
 }
 
-function rule(id: NodeId, declarations: string[], indent: string): string {
-  return `${indent}.pb-${id} {\n${declarations.map((declaration) => `${indent}  ${declaration};`).join('\n')}\n${indent}}`;
+function rule(selector: string, declarations: string[], indent: string): string {
+  return `${indent}${selector} {\n${declarations.map((declaration) => `${indent}  ${declaration};`).join('\n')}\n${indent}}`;
+}
+
+function declarationMap(declarations: string[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const declaration of declarations) {
+    const at = declaration.indexOf(': ');
+    map.set(declaration.slice(0, at), declaration.slice(at + 2));
+  }
+  return map;
+}
+
+/** The node's style sources, highest priority first: its own styles, then its classes from last to first. */
+function targetsOf(node: Node, classes: Record<string, Styles>): Styles[] {
+  return [node.styles, ...[...(node.classes ?? [])].reverse().flatMap((id) => (classes[id] ? [classes[id]] : []))];
+}
+
+/** The normal values at a breakpoint: for each property, the first target (by priority) that sets it. */
+function mergedStyles(document: Document, targets: Styles[], index: number): StyleValues {
+  const merged: StyleValues = {};
+  for (const styles of targets) {
+    for (const [property, value] of Object.entries(valuesAt<StyleValues>(document, styles as never, index))) {
+      if (!(property in merged)) merged[property] = value;
+    }
+  }
+  return merged;
+}
+
+/**
+ * A state's values at a breakpoint that differ from the normal ones. For each property some target
+ * sets in that state: the first target (by priority) that sets it at all decides, with its state
+ * value over its normal one.
+ */
+function stateStyles(document: Document, targets: Styles[], index: number, state: StyleState, normal: StyleValues): StyleValues {
+  const resolved = targets.map((styles) => ({
+    state: valuesAt<StyleValues>(document, styles.states?.[state] as never, index),
+    normal: valuesAt<StyleValues>(document, styles as never, index),
+  }));
+  const values: StyleValues = {};
+  for (const { state: stateValues } of resolved) {
+    for (const property of Object.keys(stateValues)) {
+      if (property in values) continue;
+      const decider = resolved.find((target) => property in target.state || property in target.normal)!;
+      const value = decider.state[property] ?? decider.normal[property];
+      if (value !== normal[property]) values[property] = value;
+    }
+  }
+  return values;
 }
 
 /** Breakpoints that can be targeted: the base, then each with a max width. */
@@ -98,21 +175,21 @@ function withFrameOverride(document: Document, node: Node, override: FrameOverri
 }
 
 /** Everything a node's rule holds at one breakpoint, property → value, in rule order. */
-function nodeDeclarations(document: Document, node: Node, index: number): Map<string, string> {
+function nodeDeclarations(document: Document, node: Node, index: number, styles: StyleValues, classes: Record<string, Styles>): Map<string, string> {
   const declarations = new Map<string, string>();
   const add = (declaration: string) => {
     const at = declaration.indexOf(': ');
     declarations.set(declaration.slice(0, at), declaration.slice(at + 2));
   };
 
-  const frame = frameDeclarations(node, document, index);
+  const frame = frameDeclarations(node, document, index, classes);
 
   // A freeform container is the positioning context for its framed children.
   if (layoutModeAt(document, node, index) === 'freeform') add('position: relative');
   // Framed nodes sit exactly at x/y: reset browser default margins, before the node's own styles.
   if (frame.length > 0) add('margin: 0');
   layoutDeclarations(layoutAt(document, node, index)).forEach(add);
-  styleDeclarations(stylesAtBreakpoint(document, node, index)).forEach(add);
+  styleDeclarations(styles).forEach(add);
   frame.forEach(add);
   // Hidden at this breakpoint (Advanced > Visibility): replaces any layout display.
   if (hiddenAt(document, node, index)) add('display: none');
@@ -168,7 +245,7 @@ function layoutDeclarations(layout: LayoutValues | undefined): string[] {
   return declarations;
 }
 
-function frameDeclarations(node: Node, document: Document, index: number): string[] {
+function frameDeclarations(node: Node, document: Document, index: number, classes: Record<string, Styles>): string[] {
   const parent = node.parent ? document.nodes[node.parent] : undefined;
   const frame = frameAt(document, node, index);
 
@@ -179,7 +256,8 @@ function frameDeclarations(node: Node, document: Document, index: number): strin
 
   // x/y are relative to the parent's content box (spec §6), but an absolutely positioned box is
   // placed from the parent's padding edge, so add the parent's padding.
-  const padding = paddingOf(stylesAtBreakpoint(document, parent, index));
+  // The parent's padding as it applies: its classes' and its own.
+  const padding = paddingOf(mergedStyles(document, targetsOf(parent, classes), index));
   const declarations = [
     'position: absolute',
     `left: ${offset(padding.left, frame.x)}`,

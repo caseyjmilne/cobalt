@@ -82,6 +82,21 @@ class ClassRepository {
 	}
 
 	/**
+	 * The styles of the classes a document uses, by id, for the CSS compiler: the drafts (preview
+	 * mode, the editor) or the published styles (the live site; classes deleted in the editor but
+	 * kept for live pages included).
+	 *
+	 * @return array<string, array>
+	 */
+	public function stylesFor( array $document, bool $preview ): array {
+		$styles = array();
+		foreach ( $this->findMany( ClassUsageIndex::classIdsIn( $document ), $preview ) as $class ) {
+			$styles[ (string) $class['id'] ] = $class['styles'];
+		}
+		return $styles;
+	}
+
+	/**
 	 * Every class's name, by id.
 	 *
 	 * @return array<int, string>

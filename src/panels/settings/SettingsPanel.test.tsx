@@ -110,12 +110,12 @@ describe('Content tab', () => {
         </div>
       </>,
     );
-    expect($('#canvas [data-pb-id="n_title1"]').tagName).toBe('H1');
+    expect($('#canvas [data-co-id="n_title1"]').tagName).toBe('H1');
 
     choose(field('HTML tag').querySelector<HTMLElement>('[aria-haspopup="listbox"]')!, 'h2');
 
     expect(useDocumentStore.getState().document.nodes.n_title1.props.tag).toBe('h2');
-    expect($('#canvas [data-pb-id="n_title1"]').tagName).toBe('H2');
+    expect($('#canvas [data-co-id="n_title1"]').tagName).toBe('H2');
     expect(useDocumentStore.getState().isDirty).toBe(true);
   });
 
@@ -157,7 +157,7 @@ describe('Content tab', () => {
       act(() => vi.advanceTimersByTime(COMMIT_DELAY));
 
       expect(useDocumentStore.getState().document.nodes.n_title1.props.content).toBe('Hello <strong>world</strong>');
-      expect($('#canvas [data-pb-id="n_title1"]').innerHTML).toBe('Hello <strong>world</strong>');
+      expect($('#canvas [data-co-id="n_title1"]').innerHTML).toBe('Hello <strong>world</strong>');
       // The field keeps what is being typed until it loses focus.
       expect(richText().innerHTML).toBe('Hello <b>world</b>');
       blur(richText());
@@ -273,7 +273,7 @@ describe('inline text editing', () => {
 
   it('commits sanitized content on blur, stripping <script> and block tags', () => {
     render(<InlineHarness />);
-    const title = $('[data-pb-id="n_title1"]');
+    const title = $('[data-co-id="n_title1"]');
 
     act(() => useEditorStore.getState().setEditing({ id: 'n_title1', breakpointId: 'desktop' }));
     expect(title.getAttribute('contenteditable')).toBe('true');
@@ -297,7 +297,7 @@ describe('inline text editing', () => {
         <InlineHarness />
       </>,
     );
-    const title = $('[data-pb-id="n_title1"]');
+    const title = $('[data-co-id="n_title1"]');
     act(() => useEditorStore.getState().setEditing({ id: 'n_title1', breakpointId: 'desktop' }));
 
     title.innerHTML = 'Live <i>typing</i>';
@@ -316,7 +316,7 @@ describe('inline text editing', () => {
 
   it('commits on Escape', () => {
     render(<InlineHarness />);
-    const title = $('[data-pb-id="n_title1"]');
+    const title = $('[data-co-id="n_title1"]');
     act(() => useEditorStore.getState().setEditing({ id: 'n_title1', breakpointId: 'desktop' }));
 
     title.textContent = 'Changed';

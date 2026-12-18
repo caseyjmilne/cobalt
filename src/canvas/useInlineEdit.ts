@@ -45,7 +45,7 @@ export function useInlineEdit(frameDocument: Document | null, breakpointId: Brea
 
     const node = useDocumentStore.getState().document.nodes[id];
     const prop = node && inlineEditProp(node.type);
-    const element = frameDocument.querySelector<HTMLElement>(`[data-pb-id="${id}"]`);
+    const element = frameDocument.querySelector<HTMLElement>(`[data-co-id="${id}"]`);
     if (!node || !prop || !element) {
       useEditorStore.getState().setEditing(null);
       return;
@@ -94,7 +94,7 @@ export function useInlineEdit(frameDocument: Document | null, breakpointId: Brea
       const target = event.target as Element | null;
       if (target && element.contains(target)) return;
 
-      const nextId = target?.closest?.<HTMLElement>('[data-pb-id]')?.dataset.pbId ?? null;
+      const nextId = target?.closest?.<HTMLElement>('[data-co-id]')?.dataset.coId ?? null;
       finish();
       if (!nextId) return;
 

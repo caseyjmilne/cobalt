@@ -2,6 +2,7 @@
 
 namespace Cobalt\Frontend;
 
+use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\BuilderMode;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Frontend\DocumentView;
@@ -21,8 +22,8 @@ class PageRenderer extends DocumentView {
 	/** @var array<int, DocumentRepository> */
 	private $repositories = array();
 
-	public function __construct( callable $repositoryFor, DocumentRenderer $renderer, CssCompiler $css ) {
-		parent::__construct( $renderer, $css );
+	public function __construct( callable $repositoryFor, DocumentRenderer $renderer, CssCompiler $css, ?ClassRepository $classes = null ) {
+		parent::__construct( $renderer, $css, $classes );
 		$this->repositoryFor = $repositoryFor;
 	}
 

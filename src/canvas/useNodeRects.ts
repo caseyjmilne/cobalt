@@ -5,7 +5,7 @@ import type { BreakpointId } from '../document/types';
 import { useRectStore, type NodeRects } from './rectStore';
 
 /**
- * Keeps the rect cache for one artboard up to date: measures every [data-pb-id] element in the
+ * Keeps the rect cache for one artboard up to date: measures every [data-co-id] element in the
  * iframe document, and measures again when any of them resizes (ResizeObserver) or the document
  * store changes (nodes added, removed or moved without changing size).
  */
@@ -22,7 +22,7 @@ export function useNodeRects(frameDocument: Document | null, breakpointId: Break
     const measure = () => {
       frame = 0;
       const rects: NodeRects = {};
-      for (const element of frameDocument.querySelectorAll<HTMLElement>('[data-pb-id]')) {
+      for (const element of frameDocument.querySelectorAll<HTMLElement>('[data-co-id]')) {
         const box = element.getBoundingClientRect();
         const style = view.getComputedStyle(element);
         const left = parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
@@ -32,7 +32,7 @@ export function useNodeRects(frameDocument: Document | null, breakpointId: Break
         const x = box.left + view.scrollX;
         const y = box.top + view.scrollY;
 
-        rects[element.dataset.pbId!] = {
+        rects[element.dataset.coId!] = {
           x,
           y,
           width: box.width,
@@ -58,7 +58,7 @@ export function useNodeRects(frameDocument: Document | null, breakpointId: Break
     const observeAll = () => {
       observer.disconnect();
       observer.observe(frameDocument.documentElement);
-      frameDocument.querySelectorAll('[data-pb-id]').forEach((element) => observer.observe(element));
+      frameDocument.querySelectorAll('[data-co-id]').forEach((element) => observer.observe(element));
       schedule();
     };
 

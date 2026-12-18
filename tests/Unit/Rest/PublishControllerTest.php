@@ -165,8 +165,8 @@ class PublishControllerTest extends TestCase {
 		$response = RestDispatcher::dispatch( 'POST', self::route( $id, 'publish' ) );
 
 		$compiled = json_decode( self::raw( $id, 'compiled' ), true );
-		$this->assertStringContainsString( '<h1 class="pb-n_title1">Live <em>now</em></h1>', $compiled['html'] );
-		$this->assertStringContainsString( '.pb-n_title1 {', $compiled['css'] );
+		$this->assertStringContainsString( '<h1 class="co-n_title1">Live <em>now</em></h1>', $compiled['html'] );
+		$this->assertStringContainsString( '.co-n_title1 {', $compiled['css'] );
 		$this->assertSame( $response['body']['publishedAt'], $compiled['publishedAt'] );
 		$this->assertSame( $compiled, $this->repository( (string) $id )->loadCompiled() );
 	}

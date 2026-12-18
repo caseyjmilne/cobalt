@@ -2,6 +2,7 @@
 
 namespace Cobalt\Frontend;
 
+use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\BuilderMode;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Frontend\DocumentView;
@@ -20,8 +21,8 @@ class TestPage extends DocumentView {
 	/** @var DocumentRepository */
 	private $repository;
 
-	public function __construct( DocumentRepository $repository, DocumentRenderer $renderer, CssCompiler $css ) {
-		parent::__construct( $renderer, $css );
+	public function __construct( DocumentRepository $repository, DocumentRenderer $renderer, CssCompiler $css, ?ClassRepository $classes = null ) {
+		parent::__construct( $renderer, $css, $classes );
 		$this->repository = $repository;
 	}
 

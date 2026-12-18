@@ -34,6 +34,11 @@ export function layoutModeAt(document: Document, node: Node, index: number): Lay
   return layoutAt(document, node, index).mode ?? 'flow';
 }
 
+/** Any responsive record (styles, a state's styles, …) resolved at breakpoint `index`. */
+export function valuesAt<T extends object>(document: Document, record: Buckets<T> | undefined, index: number): T {
+  return merge(record as Buckets<T>, bucketsAt(document, index));
+}
+
 export function stylesAtBreakpoint(document: Document, node: Node, index: number): StyleValues {
   return merge(node.styles as Buckets<StyleValues>, bucketsAt(document, index));
 }

@@ -28,10 +28,38 @@ class Publisher {
 	/** @var CssCompiler */
 	private $css;
 
-	public function __construct( ClassRepository $classes, DocumentRenderer $renderer, CssCompiler $css ) {
-		$this->classes  = $classes;
-		$this->renderer = $renderer;
-		$this->css      = $css;
+	/** @var callable(int|string): ?DocumentRepository|null */
+	private $repositoryForDocument;
+
+	/**
+	 * @param callable|null $repositoryForDocument Gives the repository of a document id (a post id,
+	 *                                             or the test document's option key), to recompile
+	 *                                             other live pages when shared classes are published.
+	 */
+	public function __construct( ClassRepository $classes, DocumentRenderer $renderer, CssCompiler $css, ?callable $repositoryForDocument = null ) {
+		$this->classes               = $classes;
+		$this->renderer              = $renderer;
+		$this->css                   = $css;
+		$this->repositoryForDocument = $repositoryForDocument;
+	}
+
+	/**
+	 * Compiles a document's published version into its cache, with its classes' published styles.
+	 * False when it was never published.
+	 */
+	public function compilePublished( DocumentRepository $repository ): bool {
+		$document = $repository->loadPublished();
+		if ( null === $document ) {
+			return false;
+		}
+		$repository->saveCompiled(
+			array(
+				'html'        => $this->renderer->render( $document ),
+				'css'         => $this->css->compile( $document, $this->classes->stylesFor( $document, false ) ),
+				'publishedAt' => (int) $repository->status()['publishedAt'],
+			)
+		);
+		return true;
 	}
 
 	/**
@@ -58,19 +86,41 @@ class Publisher {
 		$this->classes->purgeDeleted();
 
 		$publishedAt = (int) $repository->status()['publishedAt'];
-		$repository->saveCompiled(
-			array(
-				'html'        => $this->renderer->render( $document ),
-				'css'         => $this->css->compile( $document ),
-				'publishedAt' => $publishedAt,
-			)
-		);
+		$this->compilePublished( $repository );
+		$this->recompileOthersUsing( $publishedClasses, $repository->documentId() );
 
 		return array(
 			'publishedAt'      => $publishedAt,
 			'publishedClasses' => $publishedClasses,
 			'status'           => $this->status( $repository ),
 		);
+	}
+
+	/**
+	 * Shared classes just went live: the other live pages that use them are recompiled, so they
+	 * show the published class styles too (what the publish impact warned about).
+	 *
+	 * @param int[]      $classIds
+	 * @param int|string $except   The document just published (already compiled).
+	 */
+	private function recompileOthersUsing( array $classIds, $except ): void {
+		if ( ! $this->repositoryForDocument ) {
+			return;
+		}
+		$documents = array();
+		foreach ( $classIds as $classId ) {
+			foreach ( ClassUsageIndex::publishedDocumentsUsing( $classId ) ?? array() as $documentId ) {
+				if ( $documentId !== $except ) {
+					$documents[ is_int( $documentId ) ? "p$documentId" : "o$documentId" ] = $documentId;
+				}
+			}
+		}
+		foreach ( $documents as $documentId ) {
+			$repository = call_user_func( $this->repositoryForDocument, $documentId );
+			if ( $repository ) {
+				$this->compilePublished( $repository );
+			}
+		}
 	}
 
 	/**

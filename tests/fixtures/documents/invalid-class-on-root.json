@@ -70,7 +70,7 @@
       "styles": {
         "base": {
           "minHeight": "640px",
-          "backgroundColor": "var(--pb-color-surface)"
+          "backgroundColor": "var(--co-color-surface)"
         }
       },
       "bindings": {},

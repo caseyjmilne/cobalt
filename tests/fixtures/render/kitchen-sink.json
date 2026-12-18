@@ -73,7 +73,7 @@
         "base": {
           "minHeight": "480px",
           "padding": "48px 24px",
-          "backgroundColor": "var(--pb-color-surface)",
+          "backgroundColor": "var(--co-color-surface)",
           "position": "fixed"
         },
         "tablet": {

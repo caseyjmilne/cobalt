@@ -52,7 +52,7 @@ class TestPageTest extends TestCase {
 	public function testReplacesTheTestPageContentWithTheSavedDocument(): void {
 		cobalt_test_set_request( 'test', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
 
-		$this->assertSame( '<div class="cobalt-document alignfull"><div class="pb-root"><section class="pb-n_hero01"><h1 class="pb-n_title1">Welcome</h1></section></div></div>', $this->content() );
+		$this->assertSame( '<div class="cobalt-document alignfull"><div class="co-root"><section class="co-n_hero01"><h1 class="co-n_title1">Welcome</h1></section></div></div>', $this->content() );
 	}
 
 	public function testPrintsTheDocumentCssInTheHead(): void {
@@ -61,7 +61,7 @@ class TestPageTest extends TestCase {
 		$head = $this->head();
 
 		$this->assertStringStartsWith( '<style id="cobalt-document-css">', $head );
-		$this->assertStringContainsString( "@media (min-width: 768px) {\n  .pb-hero01 {", str_replace( 'pb-n_', 'pb-', $head ) );
+		$this->assertStringContainsString( "@media (min-width: 768px) {\n  .co-hero01 {", str_replace( 'co-n_', 'co-', $head ) );
 		$this->assertStringContainsString( "@media (max-width: 767px) {", $head );
 	}
 
@@ -72,7 +72,7 @@ class TestPageTest extends TestCase {
 		PageRendererTest::publisher()->publish( $this->repository );
 		cobalt_test_set_request( 'test', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
 
-		$this->assertStringContainsString( '<h1 class="pb-n_title1">Saved <em>later</em></h1>', $this->content() );
+		$this->assertStringContainsString( '<h1 class="co-n_title1">Saved <em>later</em></h1>', $this->content() );
 	}
 
 	public function testLeavesOtherPagesAlone(): void {
@@ -101,7 +101,7 @@ class TestPageTest extends TestCase {
 		$this->assertSame( '<p>Page content</p>', $this->content() );
 
 		cobalt_test_set_request( 'builder-preview', self::TEST_PAGE_ID, self::TEST_PAGE_ID );
-		$this->assertStringStartsWith( '<div class="cobalt-document alignfull"><div class="pb-root">', $this->content() );
+		$this->assertStringStartsWith( '<div class="cobalt-document alignfull"><div class="co-root">', $this->content() );
 	}
 
 	public function testDefersToTheTestPagesOwnCobaltDocument(): void {

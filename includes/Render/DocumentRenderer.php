@@ -13,7 +13,7 @@ use Cobalt\Render\Elements\TextRenderer;
  * node with its element's renderer. Hidden nodes and unknown types are skipped.
  *
  * The output matches the editor canvas markup (src/renderer/NodeRenderer.tsx) minus the editor's
- * data-pb-id attributes; tests/fixtures/render/*.html is checked by the PHP and the JS tests.
+ * data-co-id attributes; tests/fixtures/render/*.html is checked by the PHP and the JS tests.
  */
 class DocumentRenderer {
 
@@ -67,6 +67,6 @@ class DocumentRenderer {
 
 		$props = array_merge( $renderer->defaultProps(), is_array( $node['props'] ?? null ) ? $node['props'] : array() );
 
-		return $renderer->render( $node, $props, 'pb-' . $id, $children );
+		return $renderer->render( $node, $props, 'co-' . $id, $children );
 	}
 }

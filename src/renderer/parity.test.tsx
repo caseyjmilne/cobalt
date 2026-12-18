@@ -2,13 +2,15 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it } from 'vitest';
 import minimal from '../../tests/fixtures/documents/minimal.json';
+import classesStates from '../../tests/fixtures/render/classes-states.json';
+import classesStatesCss from '../../tests/fixtures/render/classes-states.css?raw';
 import kitchenSink from '../../tests/fixtures/render/kitchen-sink.json';
 import kitchenSinkCss from '../../tests/fixtures/render/kitchen-sink.css?raw';
 import kitchenSinkHtml from '../../tests/fixtures/render/kitchen-sink.html?raw';
 import minimalCss from '../../tests/fixtures/render/minimal.css?raw';
 import minimalHtml from '../../tests/fixtures/render/minimal.html?raw';
 import { useDocumentStore } from '../document/store';
-import type { Document } from '../document/types';
+import type { Document, Styles } from '../document/types';
 import DocumentRenderer from './DocumentRenderer';
 import { generateCss } from './generateCss';
 
@@ -28,14 +30,20 @@ describe.each(cases)('front-end parity: $name', ({ document, css, html }) => {
     expect(generateCss(document) + '\n').toBe(css);
   });
 
-  it('renders the same markup as the PHP DocumentRenderer, apart from the editor data-pb-* attributes', () => {
+  it('renders the same markup as the PHP DocumentRenderer, apart from the editor data-co-* attributes', () => {
     // Rendered as on the canvas (server rendering would read the store's initial state).
     const container = window.document.createElement('div');
     const root = createRoot(container);
     act(() => root.render(<DocumentRenderer />));
-    const markup = container.innerHTML.replace(/ data-pb-[a-z]+="[^"]*"/g, '');
+    const markup = container.innerHTML.replace(/ data-co-[a-z]+="[^"]*"/g, '');
     act(() => root.unmount());
 
     expect(markup + '\n').toBe(html);
+  });
+});
+
+describe('front-end parity: classes and states', () => {
+  it('generates the same CSS as the PHP CssCompiler', () => {
+    expect(generateCss(classesStates.document as Document, {}, { classes: classesStates.classes as Record<string, Styles> }) + '\n').toBe(classesStatesCss);
   });
 });

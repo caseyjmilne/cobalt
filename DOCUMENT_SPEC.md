@@ -136,7 +136,7 @@ Default set: desktop (1440, null), tablet (834, 1024), mobile (390, 767).
 
 ```json
 "styles": {
-  "base":   { "padding": "48px 24px", "backgroundColor": "var(--pb-color-surface)", "borderRadius": "12px" },
+  "base":   { "padding": "48px 24px", "backgroundColor": "var(--co-color-surface)", "borderRadius": "12px" },
   "tablet": { "padding": "32px 16px" },
   "states": {
     "hover": { "base": { "backgroundColor": "#111" } }
@@ -148,8 +148,8 @@ Default set: desktop (1440, null), tablet (834, 1024), mobile (390, 767).
 - The structure is `base`, optional breakpoint ids, and optional `states` (`hover`, `focus`, `active`). Each state uses the same base/breakpoint shape.
 - Allowed properties come from one shared allowlist (a PHP constant plus a JS export generated from the same JSON file). Anything off the allowlist is dropped on save.
 - Values are sanitized: no `url(` except `url(` with an attachment-resolved URL, no `expression(`, no `;`, `{`, `}` or `<`.
-- Design tokens are referenced as `var(--pb-…)` and resolved by the CSS compiler.
-- The compiler emits one class per node: `.pb-<id>`. Selectors are never stored in the document.
+- Design tokens are referenced as `var(--co-…)` and resolved by the CSS compiler.
+- The compiler emits one class per node: `.co-<id>`. Selectors are never stored in the document.
 
 ## 8. Versioning and migrations
 

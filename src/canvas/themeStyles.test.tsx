@@ -9,7 +9,7 @@ const PAGE = `<!DOCTYPE html><html><head>
 <style id='global-styles-inline-css'>:root{--wp--preset--color--base:#fff}body{font-family:Manrope}</style>
 <link rel='stylesheet' id='admin-bar-css' href='/wp-includes/css/admin-bar.min.css' />
 <style id='admin-bar-inline-css'>html{margin-top:32px!important}</style>
-<style id='cobalt-document-css'>.pb-root{}</style>
+<style id='cobalt-document-css'>.co-root{}</style>
 <link rel='stylesheet' id='theme-css' href='/wp-content/themes/ipsum/style.css' media='screen' />
 <link rel='preload' href='/font.woff2' as='font' />
 <style id='empty-css'>   </style>
@@ -73,7 +73,7 @@ describe('ThemeStyles', () => {
         root.render(
           <>
             <ThemeStyles theme={loaded} />
-            <style data-cobalt="document">{'.pb-root{}'}</style>
+            <style data-cobalt="document">{'.co-root{}'}</style>
           </>,
         ),
       );
