@@ -1,0 +1,7 @@
+{
+  "manifest": "../../../elements/text/element.json",
+  "cases": [
+    { "name": "defaults", "props": {}, "html": "<p class=\"co-n_case0001\">Text</p>" },
+    { "name": "heading with rich text", "props": { "tag": "h2", "content": "A <strong>bold</strong> & <script>x</script>move" }, "html": "<h2 class=\"co-n_case0001\">A <strong>bold</strong> &amp; move</h2>" }
+  ]
+}

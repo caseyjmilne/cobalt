@@ -1,9 +1,7 @@
 import boxManifest from '../../elements/box/element.json';
 import rootManifest from '../../elements/root/element.json';
 import textManifest from '../../elements/text/element.json';
-import { boxBehaviour } from './box';
-import { definitionFromManifest, manifestErrors, placeholderRender, type ElementBehaviour, type ElementManifest } from './manifest';
-import { rootBehaviour } from './root';
+import { definitionFromManifest, manifestErrors, placeholderRender, templateRender, type ElementBehaviour, type ElementManifest } from './manifest';
 import { textBehaviour } from './text';
 import type { ElementDefinition } from './types';
 
@@ -30,12 +28,15 @@ export function registerElement(manifest: ElementManifest, behaviour?: Partial<E
     console.warn(`[cobalt] Element "${manifest.name}" is already registered.`);
     return false;
   }
-  elements.set(manifest.name, definitionFromManifest(manifest, { render: behaviour?.render ?? placeholderRender(manifest.title) }));
+  // Code wins over the template (e.g. text, typed in place on the canvas); else the template; else a placeholder.
+  const render = behaviour?.render ?? (manifest.template ? templateRender(manifest) : placeholderRender(manifest.title));
+  elements.set(manifest.name, definitionFromManifest(manifest, { render }));
   return true;
 }
 
-registerElement(rootManifest as ElementManifest, rootBehaviour);
-registerElement(boxManifest as ElementManifest, boxBehaviour);
+// Root and Box render from their templates; Text has canvas code for typing in place.
+registerElement(rootManifest as ElementManifest);
+registerElement(boxManifest as ElementManifest);
 registerElement(textManifest as ElementManifest, textBehaviour);
 
 /** A plugin's canvas renderer, queued by its editor script: `(window.cobaltElements ||= []).push({ name, render })`. */

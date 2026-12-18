@@ -229,7 +229,7 @@ class AdminPage {
 	private static function pluginElements(): array {
 		$manifests = array();
 		foreach ( ElementTypes::site()->manifests() as $type => $manifest ) {
-			if ( ! array_key_exists( $type, ElementTypes::BUILT_IN ) ) {
+			if ( ! in_array( $type, ElementTypes::BUILT_IN, true ) ) {
 				$manifests[] = $manifest->toArray();
 			}
 		}

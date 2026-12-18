@@ -1,6 +1,7 @@
 import type { Styles } from '../document/types';
 import { FEATURE_CONTROLS } from './controlGroups';
 import { featureLabel, resolveStyleFeatures, styleErrors, type StyleFeatureId, type StylesDeclaration } from './styleFeatures';
+import { renderTemplate, templateErrors, type TemplateTag } from './template';
 import type { ControlCondition, ControlDef, ControlGroup, ControlType, ElementDefinition, ElementRenderProps } from './types';
 
 /**
@@ -22,6 +23,8 @@ export interface ElementManifest {
   children?: { allowed?: string[] | null };
   /** The style features the element supports (schema/style-features.json): a preset, or a preset and features. */
   styles?: StylesDeclaration;
+  /** The element's markup (template.ts): rendered on the canvas and the front end alike, no renderer code needed. */
+  template?: TemplateTag;
   defaultStyles?: Styles;
 }
 
@@ -53,9 +56,17 @@ export function styleGroups(features: Partial<Record<StyleFeatureId, string[]>>)
   });
 }
 
-/** What a manifest leaves to code: rendering on the canvas. */
+/** What a manifest leaves to code: rendering on the canvas, unless its template does it. */
 export interface ElementBehaviour {
   render: ElementDefinition['render'];
+}
+
+/** The canvas renderer of a template element. */
+export function templateRender(manifest: ElementManifest): ElementDefinition['render'] {
+  const template = manifest.template!;
+  return function TemplateElement({ props, attributes, children, h }: ElementRenderProps) {
+    return renderTemplate(template, props, manifest.props, attributes, children, h) as ReturnType<typeof h>;
+  };
 }
 
 /** The control a prop type gets in the Content tab. */
@@ -101,6 +112,7 @@ export function manifestErrors(manifest: ElementManifest): string[] {
   if (typeof manifest?.title !== 'string' || manifest.title.trim() === '') errors.push('title: must be a non-empty string');
   if (!manifest?.props || typeof manifest.props !== 'object' || Array.isArray(manifest.props)) errors.push('props: must be an object');
   if (manifest?.styles !== undefined) errors.push(...styleErrors(manifest.styles));
+  if (manifest?.template !== undefined && manifest.props && typeof manifest.props === 'object') errors.push(...templateErrors(manifest.template, manifest.props));
   return errors;
 }
 

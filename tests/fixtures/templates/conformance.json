@@ -1,0 +1,205 @@
+{
+  "description": "Template conformance: tests/Unit/Elements/ElementTemplateTest.php and src/elements/template.test.tsx render each case and expect exactly its html. \"children\": true passes <i>child</i> as the slot.",
+  "props": {
+    "tag": {
+      "type": "enum",
+      "enum": [
+        "a",
+        "button",
+        "span"
+      ],
+      "default": "a"
+    },
+    "url": {
+      "type": "url",
+      "default": "#"
+    },
+    "text": {
+      "type": "string",
+      "default": "Click"
+    },
+    "content": {
+      "type": "rich-text",
+      "default": ""
+    },
+    "icon": {
+      "type": "string",
+      "default": ""
+    },
+    "variant": {
+      "type": "enum",
+      "enum": [
+        "solid",
+        "ghost"
+      ],
+      "default": "solid"
+    },
+    "count": {
+      "type": "number",
+      "default": 0
+    },
+    "external": {
+      "type": "boolean",
+      "default": false
+    },
+    "image": {
+      "type": "url",
+      "default": ""
+    }
+  },
+  "template": {
+    "tag": "{{tag}}",
+    "attrs": {
+      "href": "{{url}}",
+      "title": "{{text}} ({{count}})",
+      "data-variant": "{{variant}}",
+      "aria-label": "{{text}}"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "if": "icon",
+        "attrs": {
+          "class": "btn-icon"
+        },
+        "children": [
+          "{{icon}}"
+        ]
+      },
+      {
+        "tag": "strong",
+        "children": [
+          {
+            "html": "content"
+          }
+        ]
+      },
+      "{{text}}",
+      {
+        "tag": "small",
+        "if": {
+          "prop": "variant",
+          "is": "ghost"
+        },
+        "children": [
+          "ghost"
+        ]
+      },
+      {
+        "tag": "em",
+        "if": {
+          "prop": "external",
+          "is": true
+        },
+        "children": [
+          "external {{external}}"
+        ]
+      },
+      {
+        "tag": "img",
+        "if": "image",
+        "attrs": {
+          "src": "{{image}}",
+          "alt": ""
+        }
+      },
+      {
+        "slot": "children"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "defaults",
+      "props": {
+        "tag": "a",
+        "url": "#",
+        "text": "Click",
+        "content": "",
+        "icon": "",
+        "variant": "solid",
+        "count": 0,
+        "external": false,
+        "image": ""
+      },
+      "html": "<a class=\"co-n_case0001\" href=\"#\" title=\"Click (0)\" data-variant=\"solid\" aria-label=\"Click\"><strong></strong>Click</a>"
+    },
+    {
+      "name": "escaping",
+      "props": {
+        "tag": "a",
+        "url": "/a?x=1&y=\"2\"",
+        "text": "Tom & Jerry <3 'quoted' \"double\" nbsp",
+        "content": "",
+        "icon": "",
+        "variant": "solid",
+        "count": 0,
+        "external": false,
+        "image": ""
+      },
+      "html": "<a class=\"co-n_case0001\" href=\"/a?x=1&amp;y=&quot;2&quot;\" title=\"Tom &amp; Jerry &lt;3 'quoted' &quot;double&quot;&nbsp;nbsp (0)\" data-variant=\"solid\" aria-label=\"Tom &amp; Jerry &lt;3 'quoted' &quot;double&quot;&nbsp;nbsp\"><strong></strong>Tom &amp; Jerry &lt;3 'quoted' \"double\"&nbsp;nbsp</a>"
+    },
+    {
+      "name": "unsafe url dropped",
+      "props": {
+        "tag": "a",
+        "url": " JavaScript:alert(1)",
+        "text": "x",
+        "content": "",
+        "icon": "",
+        "variant": "solid",
+        "count": 0,
+        "external": false,
+        "image": "data:image/png;base64,AA"
+      },
+      "html": "<a class=\"co-n_case0001\" title=\"x (0)\" data-variant=\"solid\" aria-label=\"x\"><strong></strong>x<img alt=\"\"></a>"
+    },
+    {
+      "name": "conditions, numbers and booleans",
+      "props": {
+        "tag": "button",
+        "url": "https://example.test/",
+        "text": "Go",
+        "content": "",
+        "icon": "→",
+        "variant": "ghost",
+        "count": 2.5,
+        "external": true,
+        "image": "https://example.test/i.png"
+      },
+      "html": "<button class=\"co-n_case0001\" href=\"https://example.test/\" title=\"Go (2.5)\" data-variant=\"ghost\" aria-label=\"Go\"><span class=\"btn-icon\">→</span><strong></strong>Go<small>ghost</small><em>external true</em><img alt=\"\" src=\"https://example.test/i.png\"></button>"
+    },
+    {
+      "name": "tag fallback and rich text",
+      "props": {
+        "tag": "script",
+        "url": "#",
+        "text": "",
+        "content": "<b>Bold</b> <script>alert(1)</script><a href=\"javascript:x\">link</a>",
+        "icon": "",
+        "variant": "solid",
+        "count": 3,
+        "external": false,
+        "image": ""
+      },
+      "html": "<a class=\"co-n_case0001 card\" href=\"#\" title=\" (3)\" data-variant=\"solid\" aria-label=\"\"><strong><strong>Bold</strong> <a>link</a></strong></a>",
+      "class": "co-n_case0001 card"
+    },
+    {
+      "name": "slot",
+      "props": {
+        "tag": "span",
+        "url": "#",
+        "text": "Hi",
+        "content": "",
+        "icon": "",
+        "variant": "solid",
+        "count": 0,
+        "external": false,
+        "image": ""
+      },
+      "children": true,
+      "html": "<span class=\"co-n_case0001\" href=\"#\" title=\"Hi (0)\" data-variant=\"solid\" aria-label=\"Hi\"><strong></strong>Hi<i>child</i></span>"
+    }
+  ]
+}

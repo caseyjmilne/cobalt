@@ -2,6 +2,7 @@
 
 namespace Cobalt\Elements;
 
+use Cobalt\Elements\ElementTemplate;
 use Cobalt\Elements\StyleFeatures;
 use InvalidArgumentException;
 
@@ -17,7 +18,7 @@ final class ElementManifest {
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
 	/** Cobalt's controls a prop can use (plugins' are namespaced: vendor/name), and "none" to hide it. */
 	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'none' );
-	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles' );
+	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles', 'template' );
 
 	/** @var array The manifest with defaults filled in. */
 	private $data;
@@ -97,7 +98,11 @@ final class ElementManifest {
 			$errors[] = 'inserter: must be true or false';
 		}
 
-		if ( ! isset( $data['props'] ) || ! is_array( $data['props'] ) || ( $data['props'] && array_is_list( $data['props'] ) ) ) {
+		$propsValid = isset( $data['props'] ) && is_array( $data['props'] ) && ! ( $data['props'] && array_is_list( $data['props'] ) );
+		if ( isset( $data['template'] ) && $propsValid ) {
+			array_push( $errors, ...ElementTemplate::errors( $data['template'], $data['props'] ) );
+		}
+		if ( ! $propsValid ) {
 			$errors[] = 'props: must be an object';
 		} else {
 			foreach ( $data['props'] as $prop => $definition ) {
@@ -264,6 +269,11 @@ final class ElementManifest {
 	/** @return string[] The style properties a node of this type may set on itself. */
 	public function styleProperties(): array {
 		return StyleFeatures::properties( $this->styleFeatures() );
+	}
+
+	/** Whether the element's markup comes from its template (no renderer code needed). */
+	public function hasTemplate(): bool {
+		return isset( $this->data['template'] );
 	}
 
 	/** The manifest with its defaults, as the editor gets it. */

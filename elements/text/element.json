@@ -31,5 +31,13 @@
   "children": {
     "allowed": []
   },
-  "styles": "text"
+  "styles": "text",
+  "template": {
+    "tag": "{{tag}}",
+    "children": [
+      {
+        "html": "content"
+      }
+    ]
+  }
 }

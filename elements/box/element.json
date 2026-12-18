@@ -30,5 +30,13 @@
     "base": {
       "minHeight": "120px"
     }
+  },
+  "template": {
+    "tag": "{{tag}}",
+    "children": [
+      {
+        "slot": "children"
+      }
+    ]
   }
 }

@@ -262,6 +262,10 @@
     "defaultStyles": {
       "description": "Styles a newly inserted node starts with (same shape as a node's styles); only properties its style features allow.",
       "type": "object"
+    },
+    "template": {
+      "description": "The element's markup, rendered identically on the canvas and the front end (no renderer code needed). The root is a tag node; it gets the node's class.",
+      "$ref": "#/$defs/templateTag"
     }
   },
   "$defs": {
@@ -354,6 +358,99 @@
           }
         }
       }
+    },
+    "templateTag": {
+      "type": "object",
+      "required": [
+        "tag"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tag": {
+          "description": "An allowed tag, or {{prop}} naming an enum prop whose values are all allowed tags.",
+          "type": "string"
+        },
+        "attrs": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(href|target|rel|title|alt|src|srcset|sizes|width|height|loading|decoding|role|type|name|datetime|cite|lang|dir|download|class|aria-[a-z][a-z0-9-]*|data-[a-z][a-z0-9-]*)$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/templateNode"
+          }
+        },
+        "if": {
+          "$ref": "#/$defs/templateCondition"
+        }
+      }
+    },
+    "templateNode": {
+      "oneOf": [
+        {
+          "description": "Text; {{prop}} is replaced by the prop's value, escaped.",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/templateTag"
+        },
+        {
+          "description": "The prop's inline HTML (sanitized); its tag's only child.",
+          "type": "object",
+          "required": [
+            "html"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "html": {
+              "type": "string"
+            },
+            "if": {
+              "$ref": "#/$defs/templateCondition"
+            }
+          }
+        },
+        {
+          "description": "The element's children.",
+          "type": "object",
+          "required": [
+            "slot"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "slot": {
+              "const": "children"
+            }
+          }
+        }
+      ]
+    },
+    "templateCondition": {
+      "description": "A prop name (shown when its value is non-empty, true or non-zero), or { prop, is }.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "prop",
+            "is"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "prop": {
+              "type": "string"
+            },
+            "is": {}
+          }
+        }
+      ]
     }
   }
 }

@@ -7,5 +7,15 @@
   "category": "structure",
   "inserter": false,
   "props": {},
-  "children": { "allowed": null }
+  "children": {
+    "allowed": null
+  },
+  "template": {
+    "tag": "div",
+    "children": [
+      {
+        "slot": "children"
+      }
+    ]
+  }
 }

@@ -5,10 +5,8 @@ namespace Cobalt\Elements;
 use Cobalt\Elements\ElementManifest;
 use Cobalt\Elements\ElementRegistry;
 use Cobalt\Render\ElementRenderer;
-use Cobalt\Render\Elements\BoxRenderer;
 use Cobalt\Render\Elements\CallbackRenderer;
-use Cobalt\Render\Elements\RootRenderer;
-use Cobalt\Render\Elements\TextRenderer;
+use Cobalt\Render\Elements\TemplateRenderer;
 use InvalidArgumentException;
 
 /**
@@ -21,12 +19,8 @@ use InvalidArgumentException;
  */
 final class ElementTypes implements ElementRegistry {
 
-	/** Cobalt's own elements: directory name => PHP renderer class. */
-	const BUILT_IN = array(
-		'root' => RootRenderer::class,
-		'box'  => BoxRenderer::class,
-		'text' => TextRenderer::class,
-	);
+	/** Cobalt's own elements (directories under elements/), all rendered from their templates. */
+	const BUILT_IN = array( 'root', 'box', 'text' );
 
 	/** @var array<string, ElementManifest> */
 	private $manifests = array();
@@ -43,9 +37,8 @@ final class ElementTypes implements ElementRegistry {
 	/** Cobalt's own elements only. */
 	public static function builtIn(): self {
 		$types = new self();
-		foreach ( self::builtInManifests() as $name => $manifest ) {
-			$class = self::BUILT_IN[ $name ];
-			$types->add( $manifest, new $class() );
+		foreach ( self::builtInManifests() as $manifest ) {
+			$types->add( $manifest, null );
 		}
 		return $types;
 	}
@@ -80,7 +73,7 @@ final class ElementTypes implements ElementRegistry {
 	private static function builtInManifests(): array {
 		if ( null === self::$builtInManifests ) {
 			self::$builtInManifests = array();
-			foreach ( array_keys( self::BUILT_IN ) as $name ) {
+			foreach ( self::BUILT_IN as $name ) {
 				self::$builtInManifests[ $name ] = ElementManifest::fromFile( dirname( __DIR__, 2 ) . '/elements/' . $name );
 			}
 		}
@@ -93,7 +86,8 @@ final class ElementTypes implements ElementRegistry {
 	 * @param ElementManifest           $manifest
 	 * @param ElementRenderer|callable  $renderer Renders the element on the front end:
 	 *        function ( array $node, array $props, string $class, string $children ): string.
-	 *        Without one, the element renders nothing on the front end.
+	 *        Not needed with a template in the manifest (it is used then); without either, the
+	 *        element renders nothing on the front end.
 	 * @throws InvalidArgumentException When the type is taken, or a bare (un-namespaced) name is
 	 *                                  used by a plugin.
 	 */
@@ -115,6 +109,10 @@ final class ElementTypes implements ElementRegistry {
 				throw new InvalidArgumentException( sprintf( 'The renderer of "%s" must be an ElementRenderer or a callable.', $name ) );
 			}
 			$renderer = new CallbackRenderer( $renderer, $manifest->defaultProps() );
+		}
+
+		if ( null === $renderer && $manifest->hasTemplate() ) {
+			$renderer = new TemplateRenderer( $manifest );
 		}
 
 		$this->manifests[ $name ] = $manifest;
