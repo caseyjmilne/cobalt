@@ -61,16 +61,7 @@ final class DocumentJson {
 		}
 
 		if ( isset( $node['styles'] ) && is_array( $node['styles'] ) ) {
-			$styles = $node['styles'];
-			if ( isset( $styles['states'] ) && is_array( $styles['states'] ) ) {
-				foreach ( $styles['states'] as $state => $stateStyles ) {
-					if ( is_array( $stateStyles ) ) {
-						$styles['states'][ $state ] = self::responsiveForJson( $stateStyles );
-					}
-				}
-				$styles['states'] = (object) $styles['states'];
-			}
-			$node['styles'] = self::responsiveForJson( $styles );
+			$node['styles'] = self::stylesForJson( $node['styles'] );
 		}
 
 		if ( isset( $node['bindings'] ) && is_array( $node['bindings'] ) ) {
@@ -82,6 +73,21 @@ final class DocumentJson {
 		}
 
 		return $node;
+	}
+
+	/**
+	 * A styles object (node or global class) shaped so empty objects encode as {} rather than [].
+	 */
+	public static function stylesForJson( array $styles ): stdClass {
+		if ( isset( $styles['states'] ) && is_array( $styles['states'] ) ) {
+			foreach ( $styles['states'] as $state => $stateStyles ) {
+				if ( is_array( $stateStyles ) ) {
+					$styles['states'][ $state ] = self::responsiveForJson( $stateStyles );
+				}
+			}
+			$styles['states'] = (object) $styles['states'];
+		}
+		return self::responsiveForJson( $styles );
 	}
 
 	private static function responsiveForJson( array $buckets ): stdClass {

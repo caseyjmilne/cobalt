@@ -64,7 +64,7 @@ class ClassRepositoryTest extends TestCase {
 			'uppercase'  => array( 'Button' ),
 			'space'      => array( 'big button' ),
 			'other'      => array( 'card:hover' ),
-			'too long'   => array( str_repeat( 'a', 101 ) ),
+			'too long'   => array( str_repeat( 'a', 65 ) ),
 		);
 	}
 
@@ -93,9 +93,9 @@ class ClassRepositoryTest extends TestCase {
 
 		$this->assertSame(
 			array(
-				array( 'id' => $b, 'name' => 'b' ),
-				array( 'id' => $a, 'name' => 'a' ),
-				array( 'id' => $c, 'name' => 'c' ),
+				array( 'id' => $b, 'name' => 'b', 'order' => 0 ),
+				array( 'id' => $a, 'name' => 'a', 'order' => 1 ),
+				array( 'id' => $c, 'name' => 'c', 'order' => 2 ),
 			),
 			$this->classes->all()
 		);
@@ -105,14 +105,14 @@ class ClassRepositoryTest extends TestCase {
 		cobalt_test_add_post( 5 );
 		$id = $this->classes->create( 'card' );
 
-		$this->assertSame( array( array( 'id' => $id, 'name' => 'card' ) ), $this->classes->all() );
+		$this->assertSame( array( array( 'id' => $id, 'name' => 'card', 'order' => 0 ) ), $this->classes->all() );
 	}
 
 	public function testFindReturnsTheClassWithItsPreviewStyles(): void {
 		$id = $this->classes->create( 'card' );
 		$this->classes->updateStyles( $id, array( 'base' => array( 'padding' => '24px' ) ) );
 
-		$this->assertSame( array( 'id' => $id, 'name' => 'card', 'styles' => array( 'base' => array( 'padding' => '24px' ) ) ), $this->classes->find( $id ) );
+		$this->assertSame( array( 'id' => $id, 'name' => 'card', 'order' => 0, 'styles' => array( 'base' => array( 'padding' => '24px' ) ) ), $this->classes->find( $id ) );
 		$this->assertSame( array(), $this->classes->find( $id, false )['styles'], 'Nothing is published yet' );
 	}
 
@@ -135,6 +135,17 @@ class ClassRepositoryTest extends TestCase {
 		$b = $this->classes->create( 'b' );
 
 		$this->assertSame( array( 'b', 'a' ), array_column( $this->classes->findMany( array( $b, 999, $a, $b ) ), 'name' ) );
+	}
+
+	public function testNewClassesGoAfterTheLastPosition(): void {
+		$a = $this->classes->create( 'a' );
+		$b = $this->classes->create( 'b' );
+		$this->classes->setOrder( $a, 5 );
+
+		$c = $this->classes->create( 'c' );
+
+		$this->assertSame( array( $b, $a, $c ), array_column( $this->classes->all(), 'id' ) );
+		$this->assertSame( 6, $this->classes->find( $c )['order'] );
 	}
 
 	public function testRenameChangesTheName(): void {

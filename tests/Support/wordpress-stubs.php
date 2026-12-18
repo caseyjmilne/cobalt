@@ -73,7 +73,26 @@ function update_option( $option, $value, $autoload = null ) {
 $GLOBALS['cobalt_test_caps'] = array();
 
 function cobalt_test_set_caps( array $caps ): void {
-	$GLOBALS['cobalt_test_caps'] = $caps;
+	$GLOBALS['cobalt_test_caps']      = $caps;
+	$GLOBALS['cobalt_test_logged_in'] = true;
+}
+
+/** No user: what WordPress sees for a REST request without a nonce. */
+function cobalt_test_log_out(): void {
+	$GLOBALS['cobalt_test_caps']      = array();
+	$GLOBALS['cobalt_test_logged_in'] = false;
+}
+
+// Whether a user is logged in (a REST request without a valid nonce has no user).
+$GLOBALS['cobalt_test_logged_in'] = true;
+
+function is_user_logged_in() {
+	return $GLOBALS['cobalt_test_logged_in'];
+}
+
+/** Like WordPress: 401 without a user, 403 for a user without the capability. */
+function rest_authorization_required_code() {
+	return is_user_logged_in() ? 403 : 401;
 }
 
 /** Meta capabilities on an object are given as "capability:id", e.g. "edit_post:5". */
@@ -137,7 +156,7 @@ function register_post_type( $post_type, $args = array() ) {
 
 function wp_insert_post( $postarr, $wp_error = false, $fire_after_hooks = true ) {
 	$id = $GLOBALS['cobalt_test_next_post_id']++;
-	$GLOBALS['cobalt_test_posts'][ $id ] = new WP_Post( array( 'ID' => $id, 'menu_order' => 0 ) + $postarr );
+	$GLOBALS['cobalt_test_posts'][ $id ] = new WP_Post( array( 'ID' => $id ) + $postarr + array( 'menu_order' => 0 ) );
 	return $id;
 }
 

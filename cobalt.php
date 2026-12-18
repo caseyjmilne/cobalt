@@ -30,6 +30,7 @@ use Cobalt\Frontend\PageRenderer;
 use Cobalt\Frontend\TestPage;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
+use Cobalt\Rest\ClassesController;
 use Cobalt\Rest\DocumentController;
 use Cobalt\Rest\TestDocumentController;
 
@@ -103,6 +104,7 @@ add_action(
 	function () {
 		( new DocumentController( __NAMESPACE__ . '\\page_repository', __NAMESPACE__ . '\\page_history' ) )->register_routes();
 		( new TestDocumentController( document_repository(), history_storage() ) )->register_routes();
+		( new ClassesController( class_repository(), new ClassUsageIndex() ) )->register_routes();
 	}
 );
 

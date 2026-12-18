@@ -56,6 +56,22 @@ final class ClassUsageIndex {
 	}
 
 	/**
+	 * Removes the class from every document's index (before a forced delete). The documents' JSON
+	 * keeps the id: the validator reports it when they are next loaded.
+	 */
+	public function forgetClass( int $classId ): void {
+		foreach ( self::documentsUsing( $classId ) as $documentId ) {
+			$kept = array_values( array_diff( self::classesUsedBy( $documentId ), array( $classId ) ) );
+			if ( is_int( $documentId ) ) {
+				update_post_meta( $documentId, self::DOCUMENT_META_KEY, $kept );
+			} else {
+				update_option( self::optionKey( (string) $documentId ), $kept, false );
+			}
+		}
+		update_post_meta( $classId, self::CLASS_META_KEY, array() );
+	}
+
+	/**
 	 * The class ids on the document's nodes, each once, in the order first used.
 	 *
 	 * @return int[]

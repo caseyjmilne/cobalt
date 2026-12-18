@@ -14,7 +14,8 @@ use WP_Post;
  * Global classes: one `cobalt_class` post per class.
  *
  * - post_title: the class name, without a leading dot: [a-z0-9-_], unique site-wide.
- * - menu_order: the order of all() (creation order).
+ * - menu_order: the class's position (0-based); lists are sorted by it, then by id. New
+ *   classes go last.
  * - _cobalt_class_data_preview: the editor's draft styles; every editor write goes here.
  * - _cobalt_class_data: the published styles, the only ones the front end reads. Written by
  *   publish() only.
@@ -27,7 +28,7 @@ class ClassRepository {
 	const DATA_META_KEY    = '_cobalt_class_data';
 	const PREVIEW_META_KEY = '_cobalt_class_data_preview';
 	const NAME_PATTERN     = '/^[a-z0-9_-]+$/';
-	const NAME_MAX_LENGTH  = 100;
+	const NAME_MAX_LENGTH  = 64;
 
 	/** @var DocumentNormalizer */
 	private $normalizer;
@@ -39,23 +40,33 @@ class ClassRepository {
 	/**
 	 * Every class, in order.
 	 *
-	 * @return array<int, array{id: int, name: string}>
+	 * @return array<int, array{id: int, name: string, order: int}>
 	 */
 	public function all(): array {
 		$items = array();
 		foreach ( $this->query() as $post ) {
 			$items[] = array(
-				'id'   => (int) $post->ID,
-				'name' => (string) $post->post_title,
+				'id'    => (int) $post->ID,
+				'name'  => (string) $post->post_title,
+				'order' => (int) $post->menu_order,
 			);
 		}
 		return $items;
 	}
 
 	/**
+	 * Every class's name, by id.
+	 *
+	 * @return array<int, string>
+	 */
+	public function names(): array {
+		return array_column( $this->all(), 'name', 'id' );
+	}
+
+	/**
 	 * A class with its styles (the draft by default, as the editor sees it), or null.
 	 *
-	 * @return array{id: int, name: string, styles: array}|null
+	 * @return array{id: int, name: string, order: int, styles: array}|null
 	 */
 	public function find( int $id, bool $preview = true ): ?array {
 		$post = $this->post( $id );
@@ -66,7 +77,7 @@ class ClassRepository {
 	 * The classes with these ids, in the order given; unknown ids are skipped.
 	 *
 	 * @param int[] $ids
-	 * @return array<int, array{id: int, name: string, styles: array}>
+	 * @return array<int, array{id: int, name: string, order: int, styles: array}>
 	 */
 	public function findMany( array $ids, bool $preview = true ): array {
 		$items = array();
@@ -91,7 +102,7 @@ class ClassRepository {
 				'post_type'   => ClassPostType::POST_TYPE,
 				'post_status' => 'publish',
 				'post_title'  => $name,
-				'menu_order'  => count( $this->query() ),
+				'menu_order'  => $this->nextOrder(),
 			),
 			true
 		);
@@ -122,6 +133,29 @@ class ClassRepository {
 	}
 
 	/**
+	 * Writes a name without checking it: for callers that validated the names of a whole batch
+	 * first (ClassBatch), where names may swap between classes.
+	 */
+	public function setName( int $id, string $name ): void {
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'post_title' => $name,
+			)
+		);
+	}
+
+	/** Moves the class to this position (menu_order). */
+	public function setOrder( int $id, int $order ): void {
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'menu_order' => max( 0, $order ),
+			)
+		);
+	}
+
+	/**
 	 * Sanitizes and stores the styles: in the draft (preview) or, with $preview false, as published.
 	 *
 	 * @return array<int, array{path: string, message: string}> Errors; empty when stored.
@@ -130,7 +164,7 @@ class ClassRepository {
 	public function updateStyles( int $id, array $styles, bool $preview = true ): array {
 		$this->requirePost( $id );
 
-		$errors = $this->checkStyleBuckets( $styles );
+		$errors = $this->checkStyles( $styles );
 		if ( $errors ) {
 			return $errors;
 		}
@@ -186,19 +220,37 @@ class ClassRepository {
 		return null !== $this->post( $id );
 	}
 
+	/** The name as stored: trimmed, without a leading dot. */
+	public static function cleanName( string $name ): string {
+		return ltrim( trim( $name ), '.' );
+	}
+
+	/**
+	 * Why a (cleaned) name is not a valid class name, or null when it is. Does not check uniqueness.
+	 */
+	public static function nameError( string $name ): ?string {
+		if ( '' === $name ) {
+			return __( 'A class needs a name.', 'cobalt' );
+		}
+		if ( strlen( $name ) > self::NAME_MAX_LENGTH ) {
+			return sprintf( /* translators: %d: maximum length */ __( 'Class names are at most %d characters.', 'cobalt' ), self::NAME_MAX_LENGTH );
+		}
+		if ( ! preg_match( self::NAME_PATTERN, $name ) ) {
+			return __( 'Class names may only use lowercase letters, digits, - and _.', 'cobalt' );
+		}
+		return null;
+	}
+
 	/**
 	 * The name as stored: trimmed, without a leading dot.
 	 *
-	 * @throws ClassException When it is empty, has other characters than [a-z0-9-_], or is taken.
+	 * @throws ClassException When it is empty, too long, has other characters than [a-z0-9-_], or is taken.
 	 */
 	public function checkName( string $name, int $exceptId = 0 ): string {
-		$name = ltrim( trim( $name ), '.' );
-
-		if ( '' === $name ) {
-			throw new ClassException( 'name', __( 'A class needs a name.', 'cobalt' ) );
-		}
-		if ( strlen( $name ) > self::NAME_MAX_LENGTH || ! preg_match( self::NAME_PATTERN, $name ) ) {
-			throw new ClassException( 'name', __( 'Class names may only use lowercase letters, digits, - and _.', 'cobalt' ) );
+		$name  = self::cleanName( $name );
+		$error = self::nameError( $name );
+		if ( null !== $error ) {
+			throw new ClassException( 'name', $error );
 		}
 		foreach ( $this->query() as $post ) {
 			if ( $post->post_title === $name && (int) $post->ID !== $exceptId ) {
@@ -207,6 +259,29 @@ class ClassRepository {
 		}
 
 		return $name;
+	}
+
+	/**
+	 * The styles cleaned as updateStyles() stores them: off-allowlist properties and unsafe values
+	 * dropped. Check them with checkStyles() first.
+	 */
+	public function sanitizeStyles( array $styles ): array {
+		return $this->normalizer->normalizeStyles( 'class', $styles );
+	}
+
+	/** Stores already checked and sanitized styles as the class's draft. */
+	public function writePreview( int $id, array $styles ): void {
+		$this->writeStyles( $id, self::PREVIEW_META_KEY, $styles );
+	}
+
+	private function nextOrder(): int {
+		$orders = array_map(
+			static function ( WP_Post $post ): int {
+				return (int) $post->menu_order;
+			},
+			$this->query()
+		);
+		return $orders ? max( $orders ) + 1 : 0;
 	}
 
 	/** @return WP_Post[] */
@@ -249,6 +324,7 @@ class ClassRepository {
 		return array(
 			'id'     => (int) $post->ID,
 			'name'   => (string) $post->post_title,
+			'order'  => (int) $post->menu_order,
 			'styles' => $styles,
 		);
 	}
@@ -272,12 +348,17 @@ class ClassRepository {
 	}
 
 	/**
-	 * Bucket keys: base, the default breakpoints and states. Classes are shared by every document,
-	 * so they use the default breakpoint set.
+	 * Errors in a styles object's shape. Bucket keys: base, the default breakpoints and states;
+	 * classes are shared by every document, so they use the default breakpoint set.
 	 *
+	 * @param mixed  $styles
+	 * @param string $path   Where the styles are in the request, for error paths.
 	 * @return array<int, array{path: string, message: string}>
 	 */
-	private function checkStyleBuckets( array $styles ): array {
+	public function checkStyles( $styles, string $path = 'styles' ): array {
+		if ( ! is_array( $styles ) ) {
+			return array( array( 'path' => $path, 'message' => 'must be an object' ) );
+		}
 		$breakpointIds = array_column( Document::defaultBreakpoints(), 'id' );
 		$errors        = array();
 
@@ -298,16 +379,16 @@ class ClassRepository {
 
 		$states = $styles['states'] ?? array();
 		unset( $styles['states'] );
-		$check( 'styles', $styles );
+		$check( $path, $styles );
 
 		if ( ! is_array( $states ) ) {
-			$errors[] = array( 'path' => 'styles.states', 'message' => 'must be an object' );
+			$errors[] = array( 'path' => "$path.states", 'message' => 'must be an object' );
 		} else {
 			foreach ( $states as $state => $stateStyles ) {
 				if ( ! in_array( $state, Document::STATES, true ) ) {
-					$errors[] = array( 'path' => "styles.states.$state", 'message' => sprintf( 'unknown state, expected one of %s', implode( ', ', Document::STATES ) ) );
+					$errors[] = array( 'path' => "$path.states.$state", 'message' => sprintf( 'unknown state, expected one of %s', implode( ', ', Document::STATES ) ) );
 				} else {
-					$check( "styles.states.$state", $stateStyles );
+					$check( "$path.states.$state", $stateStyles );
 				}
 			}
 		}

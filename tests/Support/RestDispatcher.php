@@ -17,6 +17,13 @@ final class RestDispatcher {
 	 * @return array{status: int, body: mixed}
 	 */
 	public static function dispatch( string $method, string $route, ?array $body = null ): array {
+		// A query string becomes params, as in WordPress.
+		$query = array();
+		if ( false !== strpos( $route, '?' ) ) {
+			list( $route, $queryString ) = explode( '?', $route, 2 );
+			parse_str( $queryString, $query );
+		}
+
 		// Routes are regexes, as in WordPress; named groups become URL params.
 		$handlers = null;
 		$params   = array();
@@ -37,7 +44,7 @@ final class RestDispatcher {
 			}
 
 			$request = new WP_REST_Request( $method, $route );
-			foreach ( $params as $key => $value ) {
+			foreach ( $query + $params as $key => $value ) {
 				$request->set_param( $key, $value );
 			}
 			if ( null !== $body ) {

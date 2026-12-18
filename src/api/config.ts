@@ -4,6 +4,8 @@ export interface CobaltConfig {
   documentUrl: string;
   /** wp_rest nonce, sent as X-WP-Nonce. */
   nonce: string;
+  /** The REST API root, with a trailing slash (e.g. https://site.test/wp-json/). */
+  restRoot?: string;
   /** WP_DEBUG: enables dev-only tools such as Reset to blank. */
   dev: boolean;
   /** The page being edited (or the test document, with id null). */
@@ -44,6 +46,20 @@ export function pageConfig(): PageConfig | null {
 
 export function canvasStylesUrl(): string | null {
   return window.cobaltConfig?.canvasStylesUrl ?? null;
+}
+
+/** A REST route's URL: restRoot + path ("cobalt/v1/classes"). Works with ?rest_route= roots too. */
+export function restUrl(path: string, query?: Record<string, string>): string {
+  const root = window.cobaltConfig?.restRoot;
+  if (!root) throw new Error('Cobalt editor config is missing restRoot (window.cobaltConfig).');
+  const url = new URL(root, window.location.href);
+  if (url.searchParams.has('rest_route')) {
+    url.searchParams.set('rest_route', `/${path.replace(/^\//, '')}`);
+  } else {
+    url.pathname = `${url.pathname.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
+  }
+  for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
+  return url.toString();
 }
 
 export function isDev(): boolean {

@@ -173,8 +173,10 @@ class AdminPage {
 	 */
 	public static function config( ?WP_Post $post ): array {
 		$shared = array(
-			'nonce' => wp_create_nonce( 'wp_rest' ),
-			'dev'   => defined( 'WP_DEBUG' ) && WP_DEBUG,
+			'nonce'    => wp_create_nonce( 'wp_rest' ),
+			// The REST API root (with a trailing slash), for routes such as cobalt/v1/classes.
+			'restRoot' => esc_url_raw( rest_url() ),
+			'dev'      => defined( 'WP_DEBUG' ) && WP_DEBUG,
 		);
 
 		if ( $post ) {
