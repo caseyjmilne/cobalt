@@ -47,7 +47,7 @@ function handle(url: string, init: RequestInit) {
     }
     for (const update of body.updated ?? []) {
       const stored = server.classes.find((item) => item.id === update.id)!;
-      Object.assign(stored, update.name !== undefined && { name: update.name }, update.styles !== undefined && { styles: update.styles });
+      Object.assign(stored, update.name !== undefined && { name: update.name }, update.styles !== undefined && { styles: update.styles }, update.order !== undefined && { order: update.order });
       changed.push(stored);
     }
     server.deleted.push(...server.classes.filter((item) => (body.deleted ?? []).includes(item.id)));
@@ -184,6 +184,19 @@ describe('class autosave', () => {
     expect(store().classes.order).toEqual(['41']);
     expect(store().document.nodes.n_title1.classes).toEqual(['41']);
     expect(server.classes.map((item) => item.id)).toEqual([41]);
+    expect(store().isDirty).toBe(false);
+  });
+
+  it('saves a reorder as order updates (drafts until published)', async () => {
+    const id = store().createClass('button')!;
+    await settle();
+    fetchMock.mockClear();
+
+    store().moveClass('50', '41');
+    await settle();
+
+    expect(id).toMatch(/^tmp_/);
+    expect(batches()[0].body).toEqual({ created: [], updated: [{ id: 50, order: 0 }, { id: 41, order: 1 }] });
     expect(store().isDirty).toBe(false);
   });
 });

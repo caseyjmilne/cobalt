@@ -159,6 +159,26 @@ function checkStyles(styles: Styles): void {
   }
 }
 
+/**
+ * Moves a class in the site-wide order (later wins in the CSS): just before `beforeId`, or last
+ * when null. Positions are renumbered 0..n-1; classes whose position does not change are kept.
+ */
+export function moveClass(state: ClassState, id: string, beforeId: string | null): ClassState {
+  existing(state, id);
+  if (beforeId !== null) existing(state, beforeId);
+  if (beforeId === id) return state;
+
+  const order = state.order.filter((classId) => classId !== id);
+  order.splice(beforeId === null ? order.length : order.indexOf(beforeId), 0, id);
+  if (order.every((classId, index) => state.order[index] === classId) && order.every((classId, index) => state.classes[classId].order === index)) return state;
+
+  const classes = { ...state.classes };
+  order.forEach((classId, index) => {
+    if (classes[classId].order !== index) classes[classId] = { ...classes[classId], order: index };
+  });
+  return { classes, order };
+}
+
 /** Ids replaced after a save (temporary → saved). Unchanged classes are kept as they are. */
 export function replaceClassIdsInState(state: ClassState, idMap: Record<string, number>): ClassState {
   if (!state.order.some((id) => id in idMap)) return state;
@@ -173,7 +193,7 @@ export function replaceClassIdsInState(state: ClassState, idMap: Record<string, 
 /** What a class save must send to make the server's classes (`saved`) match the editor's (`local`). */
 export interface ClassChanges {
   created: Array<{ tempId: string; name: string; styles: Styles }>;
-  updated: Array<{ id: number; name?: string; styles?: Styles }>;
+  updated: Array<{ id: number; name?: string; styles?: Styles; order?: number }>;
   deleted: number[];
 }
 
@@ -194,7 +214,8 @@ export function classChanges(local: ClassState, saved: ClassState): ClassChanges
       const update: ClassChanges['updated'][number] = { id: Number(id) };
       if (item.name !== before.name) update.name = item.name;
       if (!sameStyles(item.styles, before.styles)) update.styles = item.styles;
-      if (update.name !== undefined || update.styles !== undefined) changes.updated.push(update);
+      if (item.order !== before.order) update.order = item.order;
+      if (update.name !== undefined || update.styles !== undefined || update.order !== undefined) changes.updated.push(update);
     }
   }
   for (const id of saved.order) {

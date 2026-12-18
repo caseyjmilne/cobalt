@@ -52,10 +52,11 @@ class Publisher {
 		if ( null === $document ) {
 			return false;
 		}
+		$classes = $this->classes->stylesFor( $document, false );
 		$repository->saveCompiled(
 			array(
-				'html'        => $this->renderer->render( $document ),
-				'css'         => $this->css->compile( $document, $this->classes->stylesFor( $document, false ) ),
+				'html'        => $this->renderer->render( $document, $classes ),
+				'css'         => $this->css->compile( $document, $classes ),
 				'publishedAt' => (int) $repository->status()['publishedAt'],
 			)
 		);

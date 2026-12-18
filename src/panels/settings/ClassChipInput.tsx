@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { classByName, classNameError, cleanClassName, type EditorClass } from '../../document/classes';
 import { useDocumentStore } from '../../document/store';
+import { classesInGlobalOrder } from '../../document/styles';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
 import ChipMenu, { EllipsisVerticalIcon } from './ChipMenu';
@@ -15,9 +16,10 @@ type Suggestion = { kind: 'class'; item: EditorClass } | { kind: 'create'; name:
 /**
  * The top of the Style tab: what style edits apply to.
  *
- * - "Local" (the element's own styles) first, then the element's classes in order (later wins).
- *   Click a chip to edit it; double-click (or F2) a class to rename it everywhere; Delete takes it
- *   off this element; drag (or Alt+←/→) to reorder.
+ * - "Local" (the element's own styles) first, then the element's classes in the site-wide class
+ *   order (later wins, on every page). Click a chip to edit it; double-click (or F2) a class to
+ *   rename it everywhere; Delete takes it off this element; drag (or Alt+←/→) moves the class in
+ *   the site-wide order.
  * - Each chip's ⋮ menu (also right-click, Shift+F10 or the Menu key): "Class" (Rename, Duplicate,
  *   Remove; classes only), then "States" (Normal, Hover, Focus, Active). Picking a state makes the
  *   chip the active target in that state; the active chip shows the state next to its name.
@@ -40,7 +42,7 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
   const [highlight, setHighlight] = useState(-1);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
-  /** Where a dragged class would land: an index into classIds (before that class), or classIds.length. */
+  /** Where a dragged class would land: an index into the ordered chips (before that class), or their count. */
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   /** Roving tabindex: the chip that Tab lands on. */
   const [focusKey, setFocusKey] = useState(LOCAL);
@@ -53,7 +55,9 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
   const listId = useId();
   const errorId = useId();
 
-  const chips = [LOCAL, ...classIds];
+  // The element's classes as they apply: in the site-wide order.
+  const ordered = classesInGlobalOrder(classIds, classes);
+  const chips = [LOCAL, ...ordered];
   const name = (id: string) => classes.classes[id]?.name ?? id;
   const store = () => useDocumentStore.getState();
   const editor = () => useEditorStore.getState();
@@ -84,19 +88,30 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
 
   const remove = (id: string) => {
     if (locked) return;
-    const index = classIds.indexOf(id);
+    const index = ordered.indexOf(id);
     store().removeClass(nodeId, id);
     setArmed(null);
     return chips[index]; // The chip before it (Local, or the previous class).
   };
 
+  /**
+   * Moves a class to position `to` among this element's chips (before the chip there, or last):
+   * a move in the site-wide order, so it applies on every page.
+   */
   const reorder = (id: string, to: number) => {
-    const from = classIds.indexOf(id);
+    const from = ordered.indexOf(id);
     if (locked || from < 0) return;
-    const next = classIds.filter((classId) => classId !== id);
-    const at = Math.max(0, Math.min(to > from ? to - 1 : to, next.length));
-    next.splice(at, 0, id);
-    store().reorderClasses(nodeId, next);
+    const without = ordered.filter((classId) => classId !== id);
+    const at = Math.max(0, Math.min(to > from ? to - 1 : to, without.length));
+    if (at === from) return;
+
+    let before: string | null = without[at] ?? null;
+    if (before === null && without.length > 0) {
+      // Last: right after the element's last class in the site-wide order.
+      const global = classes.order.filter((classId) => classId !== id);
+      before = global[global.indexOf(without[without.length - 1]) + 1] ?? null;
+    }
+    store().moveClass(id, before);
   };
 
   // Suggestions: classes this element does not have whose name contains the query (prefix matches
@@ -179,7 +194,7 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
       return;
     }
     if (event.key === 'Backspace' && query === '') {
-      const last = classIds[classIds.length - 1];
+      const last = ordered[ordered.length - 1];
       if (!last || locked) return;
       event.preventDefault();
       if (armed === last) {
@@ -205,7 +220,7 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
     if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && event.altKey) {
       event.preventDefault();
       if (!isClass) return;
-      const classIndex = classIds.indexOf(key);
+      const classIndex = ordered.indexOf(key);
       reorder(key, event.key === 'ArrowLeft' ? classIndex - 1 : classIndex + 2);
       focusChip(key);
       return;
@@ -264,7 +279,7 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
     const rect = event.currentTarget.getBoundingClientRect();
     const after = event.clientX >= rect.left + rect.width / 2;
-    setDropIndex(classIds.indexOf(id) + (after ? 1 : 0));
+    setDropIndex(ordered.indexOf(id) + (after ? 1 : 0));
   };
 
   const endDrag = () => {
@@ -329,7 +344,7 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
                 armed === key && 'cobalt-chip--armed',
                 dragging === key && 'cobalt-chip--dragging',
                 dragging && dropIndex === classIndex && 'cobalt-chip--drop-before',
-                dragging && dropIndex === classIndex + 1 && classIndex === classIds.length - 1 && 'cobalt-chip--drop-after',
+                dragging && dropIndex === classIndex + 1 && classIndex === ordered.length - 1 && 'cobalt-chip--drop-after',
               ]
                 .filter(Boolean)
                 .join(' ');
@@ -346,7 +361,7 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
                   aria-selected={activeTarget === key}
                   aria-disabled={locked || undefined}
                   tabIndex={tabbable === key ? 0 : -1}
-                  title={isClass ? `.${name(key)}: double-click to rename (everywhere), drag to reorder` : 'This element’s own styles'}
+                  title={isClass ? `.${name(key)}: double-click to rename (everywhere), drag to change its place in the site-wide class order` : 'This element’s own styles'}
                   draggable={isClass && !locked}
                   onFocus={() => setFocusKey(key)}
                   onClick={() => activate(key)}

@@ -197,38 +197,53 @@ describe('reorder', () => {
     });
   }
 
-  it('drag and drop reorders the element\'s classes', () => {
+  /** The site-wide class order. */
+  const globalOrder = () => store().classes.order;
+
+  it('drag and drop moves the class in the site-wide order', () => {
     act(() => setUp(['41', '42', '44']));
+    expect(chips()).toEqual(['Local*', 'card', 'big', 'card-grid']);
+
     drag('card-grid', 'card', 'left');
-    expect(nodeClasses()).toEqual(['44', '41', '42']);
+    expect(globalOrder()).toEqual(['44', '41', '42', '43']);
+    expect(chips()).toEqual(['Local*', 'card-grid', 'card', 'big']);
+    expect(useHistoryStore.getState().entries.at(-1)?.label).toBe('Reorder class .card-grid');
 
     drag('card-grid', 'big', 'right');
-    expect(nodeClasses()).toEqual(['41', '42', '44']);
+    expect(globalOrder()).toEqual(['41', '42', '44', '43']);
 
     drag('card', 'big', 'right');
-    expect(nodeClasses()).toEqual(['42', '41', '44']);
-    expect(useHistoryStore.getState().entries.at(-1)?.label).toBe('Reorder the classes of Title');
+    expect(globalOrder()).toEqual(['42', '41', '44', '43']);
+    expect(chips()).toEqual(['Local*', 'big', 'card', 'card-grid']);
+    // The element's own list is untouched: the order is site-wide.
+    expect(nodeClasses()).toEqual(['41', '42', '44']);
   });
 
   it('dropping in place changes nothing', () => {
     const points = useHistoryStore.getState().entries.length;
     drag('card', 'card', 'right');
     drag('card', 'big', 'left');
-    expect(nodeClasses()).toEqual(['41', '42']);
+    expect(globalOrder()).toEqual(['41', '42', '43', '44']);
     expect(useHistoryStore.getState().entries.length).toBe(points);
   });
 
-  it('Alt+arrows move the focused class', () => {
+  it('Alt+arrows move the focused class in the site-wide order', () => {
     key(chip('big'), 'ArrowLeft', { altKey: true });
-    expect(nodeClasses()).toEqual(['42', '41']);
+    expect(globalOrder()).toEqual(['42', '41', '43', '44']);
+    expect(chips()).toEqual(['Local*', 'big', 'card']);
     expect(document.activeElement).toBe(chip('big'));
 
     // Never before Local.
     key(chip('big'), 'ArrowLeft', { altKey: true });
-    expect(nodeClasses()).toEqual(['42', '41']);
+    expect(globalOrder()).toEqual(['42', '41', '43', '44']);
 
     key(chip('big'), 'ArrowRight', { altKey: true });
-    expect(nodeClasses()).toEqual(['41', '42']);
+    expect(globalOrder()).toEqual(['41', '42', '43', '44']);
+  });
+
+  it('shows the classes in the site-wide order, whatever the element lists', () => {
+    act(() => setUp(['42', '41']));
+    expect(chips()).toEqual(['Local*', 'card', 'big']);
   });
 });
 

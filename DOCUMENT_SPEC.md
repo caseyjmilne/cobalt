@@ -149,7 +149,8 @@ Default set: desktop (1440, null), tablet (834, 1024), mobile (390, 767).
 - Allowed properties come from one shared allowlist (a PHP constant plus a JS export generated from the same JSON file). Anything off the allowlist is dropped on save.
 - Values are sanitized: no `url(` except `url(` with an attachment-resolved URL, no `expression(`, no `;`, `{`, `}` or `<`.
 - Design tokens are referenced as `var(--co-…)` and resolved by the CSS compiler.
-- The compiler emits one class per node: `.co-<id>`. Selectors are never stored in the document.
+- The compiler emits one class per node, `.co-<id>`, plus one rule per global class under the class's own name (`.card`); the node's markup carries both (`class="co-<id> card"`). Selectors are never stored in the document.
+- Priority, highest first: the node's own state styles (`.co-<id>:hover`), its own styles (`.co-<id>.co-<id>`), its classes' state styles (`.card:hover`), its classes' styles (`.card`). Between classes, the site-wide class order decides (later wins), not the order in `classes`.
 
 ## 8. Versioning and migrations
 

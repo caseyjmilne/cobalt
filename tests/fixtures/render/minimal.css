@@ -1,18 +1,18 @@
-.co-n_hero01 {
+.co-n_hero01.co-n_hero01 {
   min-height: 640px;
   background-color: var(--co-color-surface);
 }
 
-.co-n_title1 {
+.co-n_title1.co-n_title1 {
   line-height: 1.1;
 }
 
 @media (min-width: 768px) {
-  .co-n_hero01 {
+  .co-n_hero01.co-n_hero01 {
     position: relative;
   }
 
-  .co-n_title1 {
+  .co-n_title1.co-n_title1 {
     margin: 0;
     font-size: 64px;
     position: absolute;
@@ -25,13 +25,13 @@
 }
 
 @media (max-width: 767px) {
-  .co-n_hero01 {
+  .co-n_hero01.co-n_hero01 {
     display: flex;
     flex-direction: column;
     gap: 16px;
   }
 
-  .co-n_title1 {
+  .co-n_title1.co-n_title1 {
     font-size: 36px;
   }
 }

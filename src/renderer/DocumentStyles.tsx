@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { useDocumentStore } from '../document/store';
-import type { Styles } from '../document/types';
 import { useDragStore } from '../editor/dragStore';
 import { useEditorStore } from '../editor/editorStore';
+import { cssClassesFor } from './classCss';
 import { generateCss } from './generateCss';
 
 const BASE_CSS = [
@@ -14,7 +14,7 @@ const BASE_CSS = [
 ].join('\n');
 
 /**
- * The canvas CSS: the document with its classes' draft styles, as preview mode shows it. The
+ * The canvas CSS: the document with its classes' drafts (names and styles), as preview mode shows it. The
  * canvas overlay keeps the pointer off the page, so the selected element is shown in the state
  * being edited (hover, focus, active) instead.
  */
@@ -25,11 +25,7 @@ export default function DocumentStyles() {
   const activeState = useEditorStore((state) => state.activeState);
   const preview = useDragStore((state) => state.session?.preview ?? null);
 
-  const classStyles = useMemo(() => {
-    const styles: Record<string, Styles> = {};
-    for (const [id, item] of Object.entries(classes.classes)) styles[id] = item.styles;
-    return styles;
-  }, [classes]);
+  const classStyles = useMemo(() => cssClassesFor(document, classes), [document, classes]);
 
   const css = useMemo(
     () =>

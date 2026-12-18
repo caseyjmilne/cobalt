@@ -37,11 +37,35 @@ class DocumentRenderer {
 		);
 	}
 
-	public function render( array $document ): string {
+	/** @var array<string, string> Class names by class id, for the render in progress. */
+	private $classNames = array();
+
+	/**
+	 * @param array<int, array{id: string|int, name: string}> $classes The global classes the
+	 *        document uses (as CssCompiler gets them): their names go in the nodes' class
+	 *        attributes. Classes not given are left out.
+	 */
+	public function render( array $document, array $classes = array() ): string {
 		$nodes  = isset( $document['nodes'] ) && is_array( $document['nodes'] ) ? $document['nodes'] : array();
 		$rootId = $document['rootId'] ?? null;
 
+		$this->classNames = array();
+		foreach ( $classes as $class ) {
+			$this->classNames[ (string) $class['id'] ] = (string) $class['name'];
+		}
+
 		return is_string( $rootId ) ? $this->renderNode( $rootId, $nodes, array() ) : '';
+	}
+
+	/** A node's class attribute: `co-<id>`, then its global classes' names. Mirrors classAttribute() in classCss.ts. */
+	private function classAttribute( string $id, array $node ): string {
+		$classes = array( 'co-' . $id );
+		foreach ( is_array( $node['classes'] ?? null ) ? $node['classes'] : array() as $classId ) {
+			if ( isset( $this->classNames[ (string) $classId ] ) ) {
+				$classes[] = $this->classNames[ (string) $classId ];
+			}
+		}
+		return implode( ' ', $classes );
 	}
 
 	/**
@@ -67,6 +91,6 @@ class DocumentRenderer {
 
 		$props = array_merge( $renderer->defaultProps(), is_array( $node['props'] ?? null ) ? $node['props'] : array() );
 
-		return $renderer->render( $node, $props, 'co-' . $id, $children );
+		return $renderer->render( $node, $props, $this->classAttribute( $id, $node ), $children );
 	}
 }

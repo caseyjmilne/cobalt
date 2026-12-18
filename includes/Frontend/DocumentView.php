@@ -143,9 +143,10 @@ abstract class DocumentView {
 
 	/** @return array{html: string, css: string} */
 	private function compile( array $document, bool $preview ): array {
+		$classes = $this->classes ? $this->classes->stylesFor( $document, $preview ) : array();
 		return array(
-			'html' => $this->renderer->render( $document ),
-			'css'  => $this->css->compile( $document, $this->classes ? $this->classes->stylesFor( $document, $preview ) : array() ),
+			'html' => $this->renderer->render( $document, $classes ),
+			'css'  => $this->css->compile( $document, $classes ),
 		);
 	}
 }

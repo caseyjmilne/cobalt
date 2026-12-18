@@ -87,8 +87,8 @@
         "parent": "n_hero01",
         "children": [],
         "classes": [
-          "12",
-          "15"
+          "15",
+          "12"
         ],
         "props": {
           "tag": "h1",
@@ -135,48 +135,51 @@
       }
     }
   },
-  "classes": {
-    "12": {
-      "base": {
-        "color": "red",
-        "padding": "20px"
-      },
-      "tablet": {
-        "color": "maroon"
-      },
-      "states": {
-        "hover": {
-          "base": {
-            "color": "blue"
-          },
-          "mobile": {
-            "color": "navy"
-          }
-        }
-      }
-    },
-    "15": {
-      "base": {
-        "color": "green",
-        "fontSize": "10px"
-      },
-      "states": {
-        "focus": {
-          "base": {
-            "opacity": "0.5"
-          }
+  "classes": [
+    {
+      "id": "12",
+      "name": "card",
+      "styles": {
+        "base": {
+          "color": "red",
+          "padding": "20px"
         },
-        "hover": {
-          "base": {
-            "fontSize": "80px"
+        "tablet": {
+          "color": "maroon"
+        },
+        "states": {
+          "hover": {
+            "base": {
+              "color": "blue"
+            },
+            "mobile": {
+              "color": "navy"
+            }
           }
         }
       }
     },
-    "99": {
-      "base": {
-        "color": "pink"
+    {
+      "id": "15",
+      "name": "1col",
+      "styles": {
+        "base": {
+          "color": "green",
+          "fontSize": "10px"
+        },
+        "states": {
+          "focus": {
+            "base": {
+              "opacity": "0.5"
+            }
+          },
+          "hover": {
+            "base": {
+              "fontSize": "80px"
+            }
+          }
+        }
       }
     }
-  }
+  ]
 }

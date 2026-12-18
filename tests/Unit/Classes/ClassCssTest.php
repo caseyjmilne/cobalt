@@ -81,9 +81,9 @@ class ClassCssTest extends TestCase {
 		$this->page( self::PAGE_A )->savePreview( self::documentWith( array( $card ) ) );
 		$this->publisher->publish( $this->page( self::PAGE_A ) );
 
-		$css = $this->liveCss( self::PAGE_A );
-		$this->assertMatchesRegularExpression( '/\.co-n_title1 \{\n(  [^\n]+\n)*  color: red;\n/', $css );
-		$this->assertStringContainsString( ".co-n_title1:hover {\n  color: blue;\n}", $css );
+		$compiled = $this->page( self::PAGE_A )->loadCompiled();
+		$this->assertStringStartsWith( ".card {\n  color: red;\n}\n\n.card:hover {\n  color: blue;\n}", $compiled['css'] );
+		$this->assertStringContainsString( '<h1 class="co-n_title1 card">', $compiled['html'] );
 	}
 
 	public function testClassDraftsStayOutOfTheLivePageAndShowInPreviewMode(): void {
@@ -129,6 +129,36 @@ class ClassCssTest extends TestCase {
 		$this->classes->delete( $card );
 
 		$this->assertTrue( $this->classes->isDeleted( $card ) );
-		$this->assertSame( array( (string) $card => array( 'base' => array( 'color' => 'red' ), 'states' => array( 'hover' => array( 'base' => array( 'color' => 'blue' ) ) ) ) ), $this->classes->stylesFor( $this->page( self::PAGE_A )->loadPublished(), false ) );
+		$this->assertSame(
+			array( array( 'id' => (string) $card, 'name' => 'card', 'styles' => array( 'base' => array( 'color' => 'red' ), 'states' => array( 'hover' => array( 'base' => array( 'color' => 'blue' ) ) ) ) ) ),
+			$this->classes->stylesFor( $this->page( self::PAGE_A )->loadPublished(), false )
+		);
+	}
+
+	public function testTheLivePageUsesPublishedNamesAndOrderAndThePreviewTheDrafts(): void {
+		$a = $this->cardClass( 'red', 'blue' );
+		$b = $this->classes->create( 'big' );
+		$this->classes->updateStyles( $b, array( 'base' => array( 'color' => 'green' ) ) );
+		$this->page( self::PAGE_A )->savePreview( self::documentWith( array( $b, $a ) ) );
+		$this->publisher->publish( $this->page( self::PAGE_A ) );
+
+		// Live: global order card, big (big later: green wins), whatever the node's order.
+		$live = $this->liveCss( self::PAGE_A );
+		$this->assertLessThan( strpos( $live, '.big {' ), strpos( $live, '.card {' ) );
+
+		// Drafts: big moved before card, card renamed.
+		$this->classes->setOrder( $b, 0 );
+		$this->classes->setOrder( $a, 1 );
+		$this->classes->rename( $a, 'card-lg' );
+		$this->assertTrue( $this->classes->hasUnpublishedChanges( $b ) );
+
+		$this->assertSame( array( 'card', 'big' ), array_column( $this->classes->stylesFor( $this->page( self::PAGE_A )->loadPublished(), false ), 'name' ) );
+		$this->assertSame( array( 'big', 'card-lg' ), array_column( $this->classes->stylesFor( $this->page( self::PAGE_A )->loadPreview(), true ), 'name' ) );
+		$this->assertSame( $live, $this->liveCss( self::PAGE_A ), 'The live page is unchanged until published' );
+
+		$this->publisher->publish( $this->page( self::PAGE_A ) );
+		$live = $this->liveCss( self::PAGE_A );
+		$this->assertLessThan( strpos( $live, '.card-lg {' ), strpos( $live, '.big {' ) );
+		$this->assertStringContainsString( 'class="co-n_title1 big card-lg"', $this->page( self::PAGE_A )->loadCompiled()['html'] );
 	}
 }

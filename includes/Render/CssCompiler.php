@@ -44,37 +44,111 @@ class CssCompiler {
 	const STATES = array( 'hover', 'focus', 'active' );
 
 	/**
-	 * @param array<string, array> $classes Global class styles by class id: drafts in preview
-	 *                                      mode, published ones for the live site.
+	 * @param array<int, array{id: string|int, name: string, styles: array}> $classes The global
+	 *        classes the document uses, in the site-wide class order (later wins): drafts in
+	 *        preview mode, published ones for the live site.
 	 */
 	public function compile( array $document, array $classes = array() ): string {
 		$nodes       = isset( $document['nodes'] ) && is_array( $document['nodes'] ) ? $document['nodes'] : array();
 		$breakpoints = self::usableBreakpoints( $document );
-		$base        = array();
-		$ranged      = array();
-
+		$sections    = array();
+		$visible     = array();
 		foreach ( $nodes as $id => $node ) {
-			if ( ! is_array( $node ) || ! empty( $node['flags']['hidden'] ) || ! self::isSafeId( (string) $id ) ) {
-				continue;
-			}
-			$targets = self::targetsOf( $node, $classes );
-
-			$normal        = array();
-			$perBreakpoint = array();
-			foreach ( array_keys( $breakpoints ) as $index ) {
-				$normal[ $index ] = self::mergedStyles( $targets, $breakpoints, $index );
-				$perBreakpoint[]  = $this->nodeDeclarations( $node, $nodes, $breakpoints, $index, $normal[ $index ], $classes );
-			}
-			self::emit( '.co-' . $id, $perBreakpoint, $base, $ranged );
-
-			foreach ( self::STATES as $state ) {
-				$perBreakpoint = array();
-				foreach ( array_keys( $breakpoints ) as $index ) {
-					$perBreakpoint[] = self::declarationMap( $this->styleDeclarations( self::stateStyles( $targets, $breakpoints, $index, $state, $normal[ $index ] ) ) );
-				}
-				self::emit( '.co-' . $id . ':' . $state, $perBreakpoint, $base, $ranged );
+			if ( is_array( $node ) && empty( $node['flags']['hidden'] ) && self::isSafeId( (string) $id ) ) {
+				$visible[ (string) $id ] = $node;
 			}
 		}
+
+		// 1. Each class's styles, in the site-wide order.
+		foreach ( $classes as $class ) {
+			$selector   = '.' . self::cssIdent( (string) $class['name'] );
+			$sections[] = $this->section(
+				$breakpoints,
+				function ( callable $emit ) use ( $class, $breakpoints, $selector ) {
+					$emit( $selector, $this->perBreakpoint( $class['styles'] ?? null, $breakpoints ) );
+				}
+			);
+		}
+
+		// 2. Each state of each class.
+		foreach ( self::STATES as $state ) {
+			foreach ( $classes as $class ) {
+				$selector   = '.' . self::cssIdent( (string) $class['name'] ) . ':' . $state;
+				$sections[] = $this->section(
+					$breakpoints,
+					function ( callable $emit ) use ( $class, $breakpoints, $selector, $state ) {
+						$emit( $selector, $this->perBreakpoint( $class['styles']['states'][ $state ] ?? null, $breakpoints ) );
+					}
+				);
+			}
+		}
+
+		// 3. The nodes' own rules: layout, styles, frame, visibility.
+		$sections[] = $this->section(
+			$breakpoints,
+			function ( callable $emit ) use ( $visible, $nodes, $breakpoints, $classes ) {
+				foreach ( $visible as $id => $node ) {
+					$perBreakpoint = array();
+					foreach ( array_keys( $breakpoints ) as $index ) {
+						$perBreakpoint[] = $this->nodeDeclarations( $node, $nodes, $breakpoints, $index, $classes );
+					}
+					$emit( '.co-' . $id . '.co-' . $id, $perBreakpoint );
+				}
+			}
+		);
+
+		// 4. The nodes' own state styles.
+		foreach ( self::STATES as $state ) {
+			$sections[] = $this->section(
+				$breakpoints,
+				function ( callable $emit ) use ( $visible, $breakpoints, $state ) {
+					foreach ( $visible as $id => $node ) {
+						$emit( '.co-' . $id . ':' . $state, $this->perBreakpoint( $node['styles']['states'][ $state ] ?? null, $breakpoints ) );
+					}
+				}
+			);
+		}
+
+		return implode( "\n\n", array_filter( $sections, 'strlen' ) );
+	}
+
+	/**
+	 * A class name as a CSS selector part. Names are [a-z0-9_-]; one that starts with a digit (or a
+	 * hyphen and a digit), or is just "-", needs escaping, as CSS.escape() does.
+	 */
+	public static function cssIdent( string $name ): string {
+		if ( '-' === $name ) {
+			return '\\-';
+		}
+		return (string) preg_replace( '/^(-?)([0-9])/', '$1\\\\3$2 ', $name );
+	}
+
+	/**
+	 * A styles record's declarations at each breakpoint.
+	 *
+	 * @param mixed $record
+	 * @return array<int, array<string, string>>
+	 */
+	private function perBreakpoint( $record, array $breakpoints ): array {
+		$perBreakpoint = array();
+		foreach ( array_keys( $breakpoints ) as $index ) {
+			$perBreakpoint[] = self::declarationMap( $this->styleDeclarations( self::resolve( $record, $breakpoints, $index ) ) );
+		}
+		return $perBreakpoint;
+	}
+
+	/**
+	 * A part of the stylesheet: plain rules, then media ranges (widest first). `$fill` adds each
+	 * selector's declarations per breakpoint through the emit callback.
+	 */
+	private function section( array $breakpoints, callable $fill ): string {
+		$base   = array();
+		$ranged = array();
+		$fill(
+			function ( string $selector, array $perBreakpoint ) use ( &$base, &$ranged ): void {
+				self::emit( $selector, $perBreakpoint, $base, $ranged );
+			}
+		);
 
 		// Wider ranges first, so the stylesheet reads from desktop down.
 		$ranged = array_values( $ranged );
@@ -164,20 +238,19 @@ class CssCompiler {
 		return $map;
 	}
 
-	/** The node's style sources, highest priority first: its own styles, then its classes from last to first. */
-	private static function targetsOf( array $node, array $classes ): array {
-		$targets = array( is_array( $node['styles'] ?? null ) ? $node['styles'] : array() );
-		$ids     = is_array( $node['classes'] ?? null ) ? $node['classes'] : array();
-		foreach ( array_reverse( $ids ) as $classId ) {
-			if ( isset( $classes[ (string) $classId ] ) && is_array( $classes[ (string) $classId ] ) ) {
-				$targets[] = $classes[ (string) $classId ];
+	/**
+	 * The normal values that apply to a node at a breakpoint, its classes included (the node's
+	 * own styles first, then its classes from the last in the site-wide order): for the parent
+	 * padding a framed child is offset by.
+	 */
+	private static function appliedStyles( array $node, array $classes, array $breakpoints, int $index ): array {
+		$own     = array_map( 'strval', is_array( $node['classes'] ?? null ) ? $node['classes'] : array() );
+		$targets = array( $node['styles'] ?? null );
+		foreach ( array_reverse( $classes ) as $class ) {
+			if ( in_array( (string) $class['id'], $own, true ) ) {
+				$targets[] = $class['styles'] ?? null;
 			}
 		}
-		return $targets;
-	}
-
-	/** The normal values at a breakpoint: for each property, the first target (by priority) that sets it. */
-	private static function mergedStyles( array $targets, array $breakpoints, int $index ): array {
 		$merged = array();
 		foreach ( $targets as $styles ) {
 			foreach ( self::resolve( $styles, $breakpoints, $index ) as $property => $value ) {
@@ -187,40 +260,6 @@ class CssCompiler {
 			}
 		}
 		return $merged;
-	}
-
-	/**
-	 * A state's values at a breakpoint that differ from the normal ones. For each property some
-	 * target sets in that state: the first target (by priority) that sets it at all decides, with
-	 * its state value over its normal one.
-	 */
-	private static function stateStyles( array $targets, array $breakpoints, int $index, string $state, array $normal ): array {
-		$resolved = array();
-		foreach ( $targets as $styles ) {
-			$resolved[] = array(
-				'state'  => self::resolve( $styles['states'][ $state ] ?? null, $breakpoints, $index ),
-				'normal' => self::resolve( $styles, $breakpoints, $index ),
-			);
-		}
-
-		$values = array();
-		foreach ( $resolved as $target ) {
-			foreach ( array_keys( $target['state'] ) as $property ) {
-				if ( array_key_exists( $property, $values ) ) {
-					continue;
-				}
-				foreach ( $resolved as $decider ) {
-					if ( array_key_exists( $property, $decider['state'] ) || array_key_exists( $property, $decider['normal'] ) ) {
-						$value = $decider['state'][ $property ] ?? $decider['normal'][ $property ];
-						break;
-					}
-				}
-				if ( ! array_key_exists( $property, $normal ) || $value !== $normal[ $property ] ) {
-					$values[ $property ] = $value;
-				}
-			}
-		}
-		return $values;
 	}
 
 	private static function rule( string $selector, array $declarations, string $indent ): string {
@@ -293,7 +332,7 @@ class CssCompiler {
 	 *
 	 * @return array<string, string>
 	 */
-	private function nodeDeclarations( array $node, array $nodes, array $breakpoints, int $index, array $styles, array $classes ): array {
+	private function nodeDeclarations( array $node, array $nodes, array $breakpoints, int $index, array $classes ): array {
 		$declarations = array();
 		$add          = function ( string $declaration ) use ( &$declarations ) {
 			$at                                         = strpos( $declaration, ': ' );
@@ -311,7 +350,7 @@ class CssCompiler {
 			$add( 'margin: 0' );
 		}
 		array_map( $add, $this->layoutDeclarations( self::resolve( $node['layout'] ?? null, $breakpoints, $index ) ) );
-		array_map( $add, $this->styleDeclarations( $styles ) );
+		array_map( $add, $this->styleDeclarations( self::resolve( $node['styles'] ?? null, $breakpoints, $index ) ) );
 		array_map( $add, $frame );
 		// Hidden at this breakpoint (Advanced > Visibility): replaces any layout display.
 		if ( true === ( self::resolve( $node['visibility'] ?? null, $breakpoints, $index )['hidden'] ?? null ) ) {
@@ -401,7 +440,7 @@ class CssCompiler {
 		// x/y are relative to the parent's content box (spec §6), but an absolutely positioned box is
 		// placed from the parent's padding edge, so add the parent's padding.
 		// The parent's padding as it applies: its classes' and its own.
-		$padding      = self::paddingOf( self::mergedStyles( self::targetsOf( $parent, $classes ), $breakpoints, $index ) );
+		$padding      = self::paddingOf( self::appliedStyles( $parent, $classes, $breakpoints, $index ) );
 		$declarations = array(
 			'position: absolute',
 			'left: ' . self::offset( $padding['left'], $frame['x'] ?? null ),

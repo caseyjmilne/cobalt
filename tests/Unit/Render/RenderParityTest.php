@@ -41,6 +41,7 @@ class RenderParityTest extends TestCase {
 		$fixture  = json_decode( file_get_contents( $fixtures . '/classes-states.json' ), true );
 
 		$this->assertSame( file_get_contents( $fixtures . '/classes-states.css' ), ( new CssCompiler() )->compile( $fixture['document'], $fixture['classes'] ) . "\n" );
+		$this->assertSame( file_get_contents( $fixtures . '/classes-states.html' ), DocumentRenderer::withDefaultElements()->render( $fixture['document'], $fixture['classes'] ) . "\n" );
 	}
 
 	public function testWithoutClassStylesOnlyTheNodesOwnStylesApply(): void {
@@ -49,6 +50,7 @@ class RenderParityTest extends TestCase {
 
 		$this->assertDoesNotMatchRegularExpression( '/^\s*color:/m', $css );
 		$this->assertStringContainsString( ".co-n_title1:hover {\n  letter-spacing: 1px;\n}", $css );
+		$this->assertStringStartsWith( '.co-n_hero01.co-n_hero01 {', $css );
 	}
 
 	public function testSkipsUnknownTypesAndSurvivesCycles(): void {
@@ -65,7 +67,7 @@ class RenderParityTest extends TestCase {
 
 		$css = ( new CssCompiler() )->compile( $document );
 
-		$this->assertStringContainsString( "@media (max-width: 1024px) {\n  .co-n_title1 {\n    line-height: 1.10;", $css );
+		$this->assertStringContainsString( "@media (max-width: 1024px) {\n  .co-n_title1.co-n_title1 {\n    line-height: 1.10;", $css );
 	}
 }
 

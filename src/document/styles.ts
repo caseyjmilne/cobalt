@@ -98,12 +98,39 @@ function targetStyles(document: Document, id: NodeId, target: StyleTargetId, cla
 }
 
 /**
+ * The node's classes in the site-wide class order (the order of `classes.order`; later wins).
+ * Classes not loaded keep their place after the known ones.
+ */
+export function classesInGlobalOrder(classIds: string[], classes: ClassState | undefined): string[] {
+  const position = (id: string) => {
+    const index = classes?.order.indexOf(id) ?? -1;
+    return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+  };
+  return [...classIds].sort((a, b) => position(a) - position(b));
+}
+
+/**
+ * Where a value can come from, highest priority first, as the generated CSS applies them:
+ * the node's own styles in the state, its own normal styles, then its classes' state styles and
+ * their normal styles, each from the last class in the site-wide order to the first.
+ */
+function priorityOrder(classIds: string[], classes: ClassState | undefined, state: EditState): Array<[StyleTargetId, EditState]> {
+  const ordered = classesInGlobalOrder(classIds, classes).reverse();
+  const order: Array<[StyleTargetId, EditState]> = [];
+  if (state !== 'normal') order.push(['local', state]);
+  order.push(['local', 'normal']);
+  if (state !== 'normal') order.push(...ordered.map((id): [StyleTargetId, EditState] => [id, state]));
+  order.push(...ordered.map((id): [StyleTargetId, EditState] => [id, 'normal']));
+  return order;
+}
+
+/**
  * The value that applies to a node at `breakpointId` (and `state`), and where it comes from.
  *
- * Targets, later wins: the node's classes in order, then its own styles. So the node's own styles
- * are looked at first, then its classes from last to first; the first target with a value wins.
- * Within a target: the state (when editing one) over the normal state, each desktop-first (the
- * breakpoint's own value, else the nearest wider breakpoint's, else base).
+ * As the generated CSS applies them, highest priority first: the node's own styles (the state,
+ * then normal), then its classes' state styles, then their normal styles; among classes, the
+ * later in the site-wide class order wins. Within each, desktop-first: the breakpoint's own
+ * value, else the nearest wider breakpoint's, else base.
  */
 export function resolveStyle(document: Document, id: NodeId, breakpointId: BreakpointId, property: string, options: ResolveOptions = {}): ResolvedStyle {
   const node = document.nodes[id];
@@ -111,15 +138,13 @@ export function resolveStyle(document: Document, id: NodeId, breakpointId: Break
   if (!node || index < 0) return UNSET;
 
   const state = options.state ?? 'normal';
-  const targets: StyleTargetId[] = ['local', ...[...(node.classes ?? [])].reverse()];
-  const states: EditState[] = state === 'normal' ? ['normal'] : [state, 'normal'];
   const { skip } = options;
 
-  for (const target of targets) {
+  for (const [target, candidateState] of priorityOrder(node.classes ?? [], options.classes, state)) {
     const styles = targetStyles(document, id, target, options.classes);
     if (!styles) continue;
 
-    for (const candidateState of states) {
+    {
       for (let i = index; i >= 0; i--) {
         const breakpoint = document.breakpoints[i];
         if (skip && skip.target === target && skip.breakpointId === breakpoint.id && skip.state === candidateState) continue;

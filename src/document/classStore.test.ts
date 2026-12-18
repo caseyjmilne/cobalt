@@ -172,8 +172,8 @@ describe('resolveStyle', () => {
     store().setStyle('n_title1', 'desktop', 'color', 'green', { target: 'local', state: 'normal' });
     expect(resolve()).toMatchObject({ value: 'green', source: 'local' });
 
-    // Class order decides between classes.
-    store().reorderClasses('n_title1', ['42', '41']);
+    // The site-wide class order decides between classes, not the node's order.
+    store().moveClass('41', null);
     store().setStyle('n_title1', 'desktop', 'color', null, { target: 'local', state: 'normal' });
     expect(resolve()).toMatchObject({ value: 'red', source: 'class:41' });
   });

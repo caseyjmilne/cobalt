@@ -20,8 +20,9 @@ use WP_Post;
  * - _cobalt_class_deleted: deleted in the editor. Hidden from the editor (all(), find() in preview)
  *   but kept, with its published styles, while a published page may use it; purgeDeleted()
  *   removes it once none does. A class never published is deleted outright.
- * - menu_order: the class's position (0-based); lists are sorted by it, then by id. New
- *   classes go last.
+ * - menu_order: the class's published position in the site-wide class order (later wins in
+ *   the CSS); _cobalt_class_order_preview: its draft position, after a reorder in the editor.
+ *   Lists are sorted by position, then by id. New classes go last.
  * - _cobalt_class_data_preview: the editor's draft styles; every editor write goes here.
  * - _cobalt_class_data: the published styles, the only ones the front end reads. Written by
  *   publish() only.
@@ -35,6 +36,7 @@ class ClassRepository {
 	const PREVIEW_META_KEY      = '_cobalt_class_data_preview';
 	const NAME_PREVIEW_META_KEY = '_cobalt_class_name_preview';
 	const DELETED_META_KEY      = '_cobalt_class_deleted';
+	const ORDER_PREVIEW_META_KEY = '_cobalt_class_order_preview';
 	const NAME_PATTERN     = '/^[a-z0-9_-]+$/';
 	const NAME_MAX_LENGTH  = 64;
 
@@ -59,9 +61,15 @@ class ClassRepository {
 			$items[] = array(
 				'id'    => (int) $post->ID,
 				'name'  => $this->previewName( $post ),
-				'order' => (int) $post->menu_order,
+				'order' => $this->previewOrder( $post ),
 			);
 		}
+		usort(
+			$items,
+			static function ( array $a, array $b ): int {
+				return $a['order'] <=> $b['order'] ?: $a['id'] <=> $b['id'];
+			}
+		);
 		return $items;
 	}
 
@@ -82,18 +90,30 @@ class ClassRepository {
 	}
 
 	/**
-	 * The styles of the classes a document uses, by id, for the CSS compiler: the drafts (preview
-	 * mode, the editor) or the published styles (the live site; classes deleted in the editor but
-	 * kept for live pages included).
+	 * The classes a document uses, for the CSS compiler and the markup, in the site-wide class
+	 * order: drafts (names, styles and order: preview mode) or the published ones (the live site;
+	 * classes deleted in the editor but kept for live pages included).
 	 *
-	 * @return array<string, array>
+	 * @return array<int, array{id: string, name: string, styles: array}>
 	 */
 	public function stylesFor( array $document, bool $preview ): array {
-		$styles = array();
-		foreach ( $this->findMany( ClassUsageIndex::classIdsIn( $document ), $preview ) as $class ) {
-			$styles[ (string) $class['id'] ] = $class['styles'];
-		}
-		return $styles;
+		$classes = $this->findMany( ClassUsageIndex::classIdsIn( $document ), $preview );
+		usort(
+			$classes,
+			static function ( array $a, array $b ): int {
+				return $a['order'] <=> $b['order'] ?: $a['id'] <=> $b['id'];
+			}
+		);
+		return array_map(
+			static function ( array $class ): array {
+				return array(
+					'id'     => (string) $class['id'],
+					'name'   => $class['name'],
+					'styles' => $class['styles'],
+				);
+			},
+			$classes
+		);
 	}
 
 	/**
@@ -204,14 +224,15 @@ class ClassRepository {
 		}
 	}
 
-	/** Moves the class to this position (menu_order). */
+	/** Moves the class to this position in the draft order; Publish makes it live (menu_order). */
 	public function setOrder( int $id, int $order ): void {
-		wp_update_post(
-			array(
-				'ID'         => $id,
-				'menu_order' => max( 0, $order ),
-			)
-		);
+		$post  = $this->post( $id );
+		$order = max( 0, $order );
+		if ( $post && $order === (int) $post->menu_order ) {
+			delete_post_meta( $id, self::ORDER_PREVIEW_META_KEY );
+		} else {
+			update_post_meta( $id, self::ORDER_PREVIEW_META_KEY, (string) $order );
+		}
 	}
 
 	/**
@@ -255,16 +276,19 @@ class ClassRepository {
 			} elseif ( ! $this->isPublished( $id ) ) {
 				update_post_meta( $id, self::DATA_META_KEY, '{}' );
 			}
-			$name = $this->previewName( $post );
-			if ( $name !== $post->post_title ) {
+			$name  = $this->previewName( $post );
+			$order = $this->previewOrder( $post );
+			if ( $name !== $post->post_title || $order !== (int) $post->menu_order ) {
 				wp_update_post(
 					array(
 						'ID'         => $id,
 						'post_title' => $name,
+						'menu_order' => $order,
 					)
 				);
 			}
 			delete_post_meta( $id, self::NAME_PREVIEW_META_KEY );
+			delete_post_meta( $id, self::ORDER_PREVIEW_META_KEY );
 			$published[] = $id;
 		}
 		return $published;
@@ -300,6 +324,7 @@ class ClassRepository {
 		// Without a draft, the editor sees the published styles (see item()).
 		delete_post_meta( $id, self::PREVIEW_META_KEY );
 		delete_post_meta( $id, self::NAME_PREVIEW_META_KEY );
+		delete_post_meta( $id, self::ORDER_PREVIEW_META_KEY );
 		return true;
 	}
 
@@ -360,7 +385,7 @@ class ClassRepository {
 		if ( ! $post || $this->isDeleted( $id ) ) {
 			return false;
 		}
-		if ( ! $this->isPublished( $id ) || $this->previewName( $post ) !== $post->post_title ) {
+		if ( ! $this->isPublished( $id ) || $this->previewName( $post ) !== $post->post_title || $this->previewOrder( $post ) !== (int) $post->menu_order ) {
 			return true;
 		}
 		$preview = get_post_meta( $id, self::PREVIEW_META_KEY, true );
@@ -437,8 +462,8 @@ class ClassRepository {
 
 	private function nextOrder(): int {
 		$orders = array_map(
-			static function ( WP_Post $post ): int {
-				return (int) $post->menu_order;
+			function ( WP_Post $post ): int {
+				return max( (int) $post->menu_order, $this->previewOrder( $post ) );
 			},
 			$this->query()
 		);
@@ -473,6 +498,12 @@ class ClassRepository {
 		return is_string( $name ) && '' !== $name ? $name : (string) $post->post_title;
 	}
 
+	/** The draft position: after a reorder in the editor, else the published one. */
+	private function previewOrder( WP_Post $post ): int {
+		$order = get_post_meta( (int) $post->ID, self::ORDER_PREVIEW_META_KEY, true );
+		return is_string( $order ) && ctype_digit( $order ) ? (int) $order : (int) $post->menu_order;
+	}
+
 	/** A class the editor can change: it exists and was not deleted. */
 	private function requireLive( int $id ): WP_Post {
 		$post = $this->requirePost( $id );
@@ -500,7 +531,7 @@ class ClassRepository {
 		return array(
 			'id'     => (int) $post->ID,
 			'name'   => $preview ? $this->previewName( $post ) : (string) $post->post_title,
-			'order'  => (int) $post->menu_order,
+			'order'  => $preview ? $this->previewOrder( $post ) : (int) $post->menu_order,
 			'styles' => $styles,
 		);
 	}

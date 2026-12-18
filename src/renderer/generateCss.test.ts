@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import minimal from '../../tests/fixtures/documents/minimal.json';
 import type { Document } from '../document/types';
-import { generateCss } from './generateCss';
+import { cssIdent, generateCss } from './generateCss';
 
 const fixture = () => structuredClone(minimal) as Document;
 
@@ -17,7 +17,7 @@ describe('generateCss', () => {
   it('emits base styles and the frame of a freeform child', () => {
     const css = generateCss(desktopOnly());
 
-    expect(css).toContain('.co-n_hero01 {\n  position: relative;\n  min-height: 640px;');
+    expect(css).toContain('.co-n_hero01.co-n_hero01 {\n  position: relative;\n  min-height: 640px;');
     expect(css).toContain('left: 120px;\n  top: 160px;\n  width: 640px;\n  height: auto;\n  z-index: 1;');
   });
 
@@ -105,7 +105,7 @@ describe('generateCss breakpoints', () => {
     document.nodes.n_title1.styles.tablet = { fontSize: '48px' };
 
     expect(generateCss(document)).toContain(
-      `${DESKTOP} {\n  .co-n_title1 {\n    font-size: 64px;\n  }\n}\n\n@media (max-width: 1024px) {\n  .co-n_title1 {\n    font-size: 48px;\n  }\n}`,
+      `${DESKTOP} {\n  .co-n_title1.co-n_title1 {\n    font-size: 64px;\n  }\n}\n\n@media (max-width: 1024px) {\n  .co-n_title1.co-n_title1 {\n    font-size: 48px;\n  }\n}`,
     );
   });
 
@@ -116,13 +116,13 @@ describe('generateCss breakpoints', () => {
     const css = generateCss(document);
 
     // color: set on tablet, inherited by mobile.
-    expect(css).toContain('@media (max-width: 1024px) {\n  .co-n_title1 {\n    color: red;\n  }\n}');
+    expect(css).toContain('@media (max-width: 1024px) {\n  .co-n_title1.co-n_title1 {\n    color: red;\n  }\n}');
     // font-size: one value per breakpoint.
-    expect(css).toContain(`${DESKTOP} {\n  .co-n_title1 {\n    font-size: 64px;\n  }\n}`);
-    expect(css).toContain(`${TABLET} {\n  .co-n_title1 {\n    font-size: 48px;\n  }\n}`);
-    expect(css).toContain(`${MOBILE} {\n  .co-n_title1 {\n    font-size: 32px;\n  }\n}`);
+    expect(css).toContain(`${DESKTOP} {\n  .co-n_title1.co-n_title1 {\n    font-size: 64px;\n  }\n}`);
+    expect(css).toContain(`${TABLET} {\n  .co-n_title1.co-n_title1 {\n    font-size: 48px;\n  }\n}`);
+    expect(css).toContain(`${MOBILE} {\n  .co-n_title1.co-n_title1 {\n    font-size: 32px;\n  }\n}`);
     // Still one plain rule for what never changes.
-    expect(css).toContain('.co-n_title1 {\n  margin: 0;\n  line-height: 1.1;');
+    expect(css).toContain('.co-n_title1.co-n_title1 {\n  margin: 0;\n  line-height: 1.1;');
   });
 
   it('moves a framed child per breakpoint, inheriting the rest of its frame', () => {
@@ -130,25 +130,25 @@ describe('generateCss breakpoints', () => {
     document.nodes.n_title1.frame!.tablet = { x: 40, w: 'fill' };
     const css = generateCss(document);
 
-    expect(css).toContain(`${DESKTOP} {\n  .co-n_title1 {\n    left: 120px;\n    width: 640px;\n  }\n}`);
-    expect(css).toContain('@media (max-width: 1024px) {\n  .co-n_title1 {\n    left: 40px;\n    width: 100%;\n  }\n}');
+    expect(css).toContain(`${DESKTOP} {\n  .co-n_title1.co-n_title1 {\n    left: 120px;\n    width: 640px;\n  }\n}`);
+    expect(css).toContain('@media (max-width: 1024px) {\n  .co-n_title1.co-n_title1 {\n    left: 40px;\n    width: 100%;\n  }\n}');
     expect(css).toMatch(/\.co-n_title1 \{\n  margin: 0;[^}]*top: 160px;/);
   });
 
   it('drops the frame where the parent stops being freeform, with nothing to undo', () => {
     const css = generateCss(fixture()); // minimal.json: the hero is flex on mobile.
 
-    expect(css).toContain('@media (min-width: 768px) {\n  .co-n_hero01 {\n    position: relative;\n  }');
-    expect(css).toContain('  .co-n_title1 {\n    margin: 0;\n    font-size: 64px;\n    position: absolute;\n    left: 120px;');
-    expect(css).toContain(`${MOBILE} {\n  .co-n_hero01 {\n    display: flex;\n    flex-direction: column;\n    gap: 16px;\n  }\n\n  .co-n_title1 {\n    font-size: 36px;\n  }\n}`);
+    expect(css).toContain('@media (min-width: 768px) {\n  .co-n_hero01.co-n_hero01 {\n    position: relative;\n  }');
+    expect(css).toContain('  .co-n_title1.co-n_title1 {\n    margin: 0;\n    font-size: 64px;\n    position: absolute;\n    left: 120px;');
+    expect(css).toContain(`${MOBILE} {\n  .co-n_hero01.co-n_hero01 {\n    display: flex;\n    flex-direction: column;\n    gap: 16px;\n  }\n\n  .co-n_title1.co-n_title1 {\n    font-size: 36px;\n  }\n}`);
     expect(css).not.toContain('static');
   });
 
   it('shows a drag preview at the dragged breakpoint only', () => {
     const css = generateCss(desktopOnly(), { n_title1: { breakpointId: 'mobile', values: { x: 5, y: 6 } } });
 
-    expect(css).toContain(`${MOBILE} {\n  .co-n_title1 {\n    left: 5px;\n    top: 6px;\n  }\n}`);
-    expect(css).toContain('@media (min-width: 768px) {\n  .co-n_title1 {\n    left: 120px;\n    top: 160px;\n  }\n}');
+    expect(css).toContain(`${MOBILE} {\n  .co-n_title1.co-n_title1 {\n    left: 5px;\n    top: 6px;\n  }\n}`);
+    expect(css).toContain('@media (min-width: 768px) {\n  .co-n_title1.co-n_title1 {\n    left: 120px;\n    top: 160px;\n  }\n}');
   });
 });
 
@@ -167,14 +167,31 @@ describe('states and classes', () => {
   it('forces the edited state on the selected node in the editor, with the specificity of the pseudo-class', () => {
     const css = generateCss(doc(), {}, { forcedStates: { n_title1: 'hover' } });
     expect(css).toContain('.co-n_title1:hover, .co-n_title1.co-n_title1 {\n  color: blue;\n}');
-    expect(generateCss(doc(), {}, { forcedStates: { n_title1: 'focus' } })).not.toContain('.co-n_title1.co-n_title1');
+    expect(generateCss(doc(), {}, { forcedStates: { n_title1: 'focus' } })).not.toContain(':hover, .co-n_title1.co-n_title1');
   });
 
-  it('merges class styles into the node rule, the node own styles winning', () => {
+  it('outputs class rules under the class name, before the node own rules', () => {
     const document = doc();
     document.nodes.n_title1.classes = ['7'];
-    const css = generateCss(document, {}, { classes: { 7: { base: { color: 'red', fontSize: '10px' } } } });
-    expect(css).toMatch(/\.co-n_title1 \{\n {2}line-height: 1\.1;\n {2}color: red;\n\}/);
-    expect(css).not.toContain('font-size: 10px');
+    const css = generateCss(document, {}, { classes: [{ id: '7', name: 'card', styles: { base: { color: 'red' }, states: { hover: { base: { color: 'green' } } } } }] });
+    expect(css.indexOf('.card {\n  color: red;\n}')).toBeGreaterThanOrEqual(0);
+    expect(css.indexOf('.card:hover {\n  color: green;\n}')).toBeGreaterThan(css.indexOf('.card {'));
+    expect(css.indexOf('.co-n_title1.co-n_title1 {')).toBeGreaterThan(css.indexOf('.card:hover {'));
+    expect(css.indexOf('.co-n_title1:hover {')).toBeGreaterThan(css.indexOf('.co-n_title1.co-n_title1 {'));
   });
+
+  it('forces a class state on the selected node only', () => {
+    const document = doc();
+    document.nodes.n_title1.classes = ['7'];
+    const css = generateCss(document, {}, { classes: [{ id: '7', name: 'card', styles: { states: { hover: { base: { color: 'green' } } } } }], forcedStates: { n_title1: 'hover' } });
+    expect(css).toContain('.card:hover, .co-n_title1.card {\n  color: green;\n}');
+  });
+
+  it('escapes class names that start with a digit', () => {
+    expect(cssIdent('1col')).toBe('\\31 col');
+    expect(cssIdent('-2x')).toBe('-\\32 x');
+    expect(cssIdent('-')).toBe('\\-');
+    expect(cssIdent('card_2')).toBe('card_2');
+  });
+
 });

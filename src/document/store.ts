@@ -10,6 +10,7 @@ import {
   deleteClass,
   duplicateClass,
   EMPTY_CLASS_STATE,
+  moveClass,
   hasClassChanges,
   renameClass,
   replaceClassIdsInState,
@@ -75,10 +76,15 @@ interface DocumentState {
   /** Creates a class and assigns it to a node (at the end), as one step. Returns its id, or null when not allowed. */
   createClassOn: (id: NodeId, name: string) => string | null;
   /**
-   * Copies a class (same styles, name "<name>-copy") and puts the copy on the node right after the
-   * original, as one step. Returns the copy's id, or null when not allowed.
+   * Copies a class (same styles, name "<name>-copy"), puts it right after the original in the
+   * site-wide order and on the node, as one step. Returns the copy's id, or null when not allowed.
    */
   duplicateClassOn: (id: NodeId, classId: string) => string | null;
+  /**
+   * Moves a class in the site-wide class order (later wins), just before `beforeId` or last when
+   * null. Returns false when not allowed.
+   */
+  moveClass: (id: string, beforeId: string | null) => boolean;
   /** Renames a class everywhere. Returns false for an invalid or taken name. */
   renameClass: (id: string, name: string) => boolean;
   /** Deletes a class and takes it off every node of this document. */
@@ -288,10 +294,19 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
           const node = document.nodes[id];
           if (!node?.classes.includes(classId)) throw new MutationError(`The node does not have class "${classId}".`);
           const copy = duplicateClass(classes, classId);
-          return { document: addClass(document, id, copy.id, node.classes.indexOf(classId) + 1), classes: copy.state, result: copy.id };
+          // Right after the original in the site-wide order, so it applies just above it.
+          const next = copy.state.order[copy.state.order.indexOf(classId) + 1] ?? null;
+          const placed = moveClass(copy.state, copy.id, next === copy.id ? null : next);
+          return { document: addClass(document, id, copy.id, node.classes.indexOf(classId) + 1), classes: placed, result: copy.id };
         },
         (before, beforeClasses) => ({ label: `Duplicate class ${className(beforeClasses, classId)} on ${nodeLabel(before, id)}` }),
         null,
+      ),
+    moveClass: (id, beforeId) =>
+      apply(
+        (_document, classes) => ({ classes: moveClass(classes, id, beforeId), result: true }),
+        (_before, beforeClasses) => ({ label: `Reorder class ${className(beforeClasses, id)}` }),
+        false,
       ),
     renameClass: (id, name) =>
       apply(

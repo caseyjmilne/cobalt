@@ -57,9 +57,9 @@ describe('visibility cascade', () => {
     const css = generateCss(document);
 
     // The hero is flex on mobile in minimal.json: hiding it there replaces that display.
-    expect(css).toContain('@media (max-width: 767px) {\n  .co-n_hero01 {\n    display: none;');
+    expect(css).toContain('@media (max-width: 767px) {\n  .co-n_hero01.co-n_hero01 {\n    display: none;');
     expect(css).not.toContain('display: flex');
-    expect(css).toContain('@media (min-width: 1025px) {\n  .co-n_title1 {\n    display: none;');
+    expect(css).toContain('@media (min-width: 1025px) {\n  .co-n_title1.co-n_title1 {\n    display: none;');
   });
 });
 
