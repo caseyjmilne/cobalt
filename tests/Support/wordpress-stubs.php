@@ -122,8 +122,8 @@ function cobalt_test_reset_posts(): void {
 	$GLOBALS['cobalt_test_posts'] = array();
 }
 
-function cobalt_test_add_post( int $id, string $type = 'page', string $status = 'publish' ): WP_Post {
-	return $GLOBALS['cobalt_test_posts'][ $id ] = new WP_Post( array( 'ID' => $id, 'post_type' => $type, 'post_status' => $status ) );
+function cobalt_test_add_post( int $id, string $type = 'page', string $status = 'publish', string $title = '' ): WP_Post {
+	return $GLOBALS['cobalt_test_posts'][ $id ] = new WP_Post( array( 'ID' => $id, 'post_type' => $type, 'post_status' => $status, 'post_title' => $title ) );
 }
 
 function get_post( $post = null ) {
@@ -166,15 +166,20 @@ function wp_delete_post( $post_id = 0, $force_delete = false ) {
 	return $post;
 }
 
-/** Supports post_type, post_status and ordering by menu_order then ID. */
+$GLOBALS['cobalt_test_queries'] = array();
+
+/** Supports post_type, post_status, post__in and ordering by menu_order then ID. Logs each query. */
 function get_posts( $args = array() ) {
 	$types    = (array) ( $args['post_type'] ?? 'post' );
 	$statuses = (array) ( $args['post_status'] ?? 'publish' );
+	$in       = isset( $args['post__in'] ) ? array_map( 'intval', $args['post__in'] ) : null;
+	$GLOBALS['cobalt_test_queries'][] = $args;
 	$posts    = array_values(
 		array_filter(
 			$GLOBALS['cobalt_test_posts'],
-			static function ( $post ) use ( $types, $statuses ) {
-				return in_array( $post->post_type, $types, true ) && in_array( $post->post_status, $statuses, true );
+			static function ( $post ) use ( $types, $statuses, $in ) {
+				return in_array( $post->post_type, $types, true ) && in_array( $post->post_status, $statuses, true )
+					&& ( null === $in || in_array( (int) $post->ID, $in, true ) );
 			}
 		)
 	);

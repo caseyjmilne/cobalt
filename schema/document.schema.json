@@ -59,8 +59,10 @@
     },
     "node": {
       "type": "object",
-      "required": ["id", "type", "parent", "children", "props", "styles", "bindings", "flags"],
+      "required": ["id", "type", "parent", "children", "classes", "props", "styles", "bindings", "flags"],
       "additionalProperties": false,
+      "if": { "properties": { "type": { "const": "root" } }, "required": ["type"] },
+      "then": { "properties": { "classes": { "maxItems": 0 } } },
       "properties": {
         "id": { "$ref": "#/$defs/nodeId" },
         "type": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
@@ -70,6 +72,12 @@
           "type": "array",
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/nodeId" }
+        },
+        "classes": {
+          "description": "Global classes (cobalt_class post ids, as strings), in CSS application order: later wins. Always [] on the root.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[0-9]+$" }
         },
         "props": {
           "type": "object",

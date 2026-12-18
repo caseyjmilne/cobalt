@@ -36,11 +36,11 @@ class ClassUsageIndexTest extends TestCase {
 		$this->button  = $this->classes->create( 'button' );
 	}
 
-	/** The minimal fixture with these classes on its hero and title nodes. */
+	/** The minimal fixture with these classes on its hero and title nodes (stored as strings). */
 	private static function documentWith( array $heroClasses, array $titleClasses = array() ): array {
 		$document = TestElements::fixture( 'minimal' );
-		$document['nodes']['n_hero01']['classes'] = $heroClasses;
-		$document['nodes']['n_title1']['classes'] = $titleClasses;
+		$document['nodes']['n_hero01']['classes'] = array_map( 'strval', $heroClasses );
+		$document['nodes']['n_title1']['classes'] = array_map( 'strval', $titleClasses );
 		return $document;
 	}
 
@@ -51,6 +51,7 @@ class ClassUsageIndexTest extends TestCase {
 
 	public function testClassIdsInCollectsEveryNodesClassesOnce(): void {
 		$this->assertSame( array( 3, 1, 2 ), ClassUsageIndex::classIdsIn( self::documentWith( array( 3, 1 ), array( 1, 2 ) ) ) );
+		$this->assertSame( array( 3, 1 ), ClassUsageIndex::classIdsIn( array( 'nodes' => array( 'n_aaaaaa' => array( 'classes' => array( 3, '1' ) ) ) ) ), 'Ints and numeric strings' );
 		$this->assertSame( array(), ClassUsageIndex::classIdsIn( TestElements::fixture( 'minimal' ) ) );
 	}
 
@@ -78,9 +79,10 @@ class ClassUsageIndexTest extends TestCase {
 		self::repository( new PostMetaDocumentStorage( 6 ) )->save( self::documentWith( array( $this->card ) ) );
 		$repository = self::repository( new PostMetaDocumentStorage( self::PAGE_ID ) );
 		$repository->save( self::documentWith( array( $this->card ) ) );
-		$repository->save( self::documentWith( array( $this->card ), array( $this->card ) ) );
+		$repository->save( self::documentWith( array( $this->card ), array( $this->card, $this->button ) ) );
 
 		$this->assertSame( array( 6, self::PAGE_ID ), $this->classes->usage( $this->card ) );
+		$this->assertSame( array( self::PAGE_ID ), $this->classes->usage( $this->button ) );
 
 		$repository->save( self::documentWith( array() ) );
 		$this->assertSame( array( 6 ), $this->classes->usage( $this->card ) );

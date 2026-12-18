@@ -80,11 +80,32 @@ class ClassRepository {
 	 * @return array<int, array{id: int, name: string, order: int, styles: array}>
 	 */
 	public function findMany( array $ids, bool $preview = true ): array {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		if ( ! $ids ) {
+			return array();
+		}
+
+		// One query for all of them (WordPress primes their meta cache with it).
+		$posts = array();
+		foreach (
+			get_posts(
+				array(
+					'post_type'        => ClassPostType::POST_TYPE,
+					'post_status'      => 'publish',
+					'post__in'         => $ids,
+					'posts_per_page'   => count( $ids ),
+					'no_found_rows'    => true,
+					'suppress_filters' => true,
+				)
+			) as $post
+		) {
+			$posts[ (int) $post->ID ] = $post;
+		}
+
 		$items = array();
-		foreach ( array_unique( array_map( 'intval', $ids ) ) as $id ) {
-			$item = $this->find( $id, $preview );
-			if ( $item ) {
-				$items[] = $item;
+		foreach ( $ids as $id ) {
+			if ( isset( $posts[ $id ] ) ) {
+				$items[] = $this->item( $posts[ $id ], $preview );
 			}
 		}
 		return $items;

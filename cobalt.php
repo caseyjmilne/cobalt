@@ -74,7 +74,7 @@ function repository_for( DocumentStorage $storage ): DocumentRepository {
 
 	return new DocumentRepository(
 		$storage,
-		new DocumentValidator( $registry ),
+		new DocumentValidator( $registry, class_repository() ),
 		new DocumentMigrator(),
 		new DocumentNormalizer( $registry ),
 		new ClassUsageIndex()

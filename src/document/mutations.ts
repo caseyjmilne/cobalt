@@ -79,6 +79,7 @@ export function insertNode(document: Document, input: InsertNodeInput): { docume
     type: input.type,
     parent: input.parentId,
     children: [],
+    classes: [],
     props: { ...element.defaultProps, ...input.props },
     styles: structuredClone(element.defaultStyles ?? {}),
     bindings: {},
@@ -293,4 +294,53 @@ export function setVisibility(document: Document, id: NodeId, breakpointId: Brea
   if (Object.keys(visibility).length === 0) delete next.visibility;
 
   return { ...document, nodes: { ...document.nodes, [id]: next } };
+}
+
+/** A global class id as stored on nodes: a cobalt_class post id, as a string. */
+export const CLASS_ID_PATTERN = /^[0-9]+$/;
+
+function classesNode(document: Document, id: NodeId): Node {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The root node cannot have classes.');
+  return node;
+}
+
+function withClasses(document: Document, node: Node, classes: string[]): Document {
+  return { ...document, nodes: { ...document.nodes, [node.id]: { ...node, classes } } };
+}
+
+/**
+ * Assigns a class to a node, at `index` in its class list (clamped; default: last, so it wins).
+ * A class the node already has is ignored: the document is returned unchanged.
+ */
+export function addClass(document: Document, id: NodeId, classId: string, index?: number): Document {
+  const node = classesNode(document, id);
+  if (!CLASS_ID_PATTERN.test(classId)) throw new MutationError(`Invalid class id "${classId}".`);
+
+  const classes = node.classes ?? [];
+  if (classes.includes(classId)) return document;
+
+  const at = index === undefined ? classes.length : Math.max(0, Math.min(Math.trunc(index), classes.length));
+  return withClasses(document, node, [...classes.slice(0, at), classId, ...classes.slice(at)]);
+}
+
+/** Takes a class off a node (the class itself is not deleted). Unchanged when the node does not have it. */
+export function removeClass(document: Document, id: NodeId, classId: string): Document {
+  const node = classesNode(document, id);
+  const classes = node.classes ?? [];
+  if (!classes.includes(classId)) return document;
+  return withClasses(document, node, classes.filter((existing) => existing !== classId));
+}
+
+/** Sets the order of a node's classes. `classIds` must hold exactly the node's classes. */
+export function reorderClasses(document: Document, id: NodeId, classIds: string[]): Document {
+  const node = classesNode(document, id);
+  const classes = node.classes ?? [];
+
+  const sameSet = classIds.length === classes.length && new Set(classIds).size === classIds.length && classIds.every((classId) => classes.includes(classId));
+  if (!sameSet) throw new MutationError('A reorder must list exactly the node\'s classes.');
+  if (classIds.every((classId, index) => classes[index] === classId)) return document;
+
+  return withClasses(document, node, [...classIds]);
 }

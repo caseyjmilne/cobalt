@@ -32,6 +32,7 @@
         "n_grid001",
         "n_hidden1"
       ],
+      "classes": [],
       "props": {},
       "layout": {
         "base": {
@@ -54,6 +55,7 @@
         "n_title1",
         "n_badge01"
       ],
+      "classes": [],
       "props": {
         "tag": "section"
       },
@@ -90,6 +92,7 @@
       "name": "Title",
       "parent": "n_hero01",
       "children": [],
+      "classes": [],
       "props": {
         "tag": "h1",
         "content": "Welcome to <strong>Cobalt</strong> — café ☕<script>alert(1)</script><div>Second line</div>"
@@ -133,6 +136,7 @@
       "type": "text",
       "parent": "n_hero01",
       "children": [],
+      "classes": [],
       "props": {
         "tag": "span",
         "content": "<b>New</b> <i>and</i> <a href=\"https://example.test/\" onclick=\"x()\">link</a> <a href=\"javascript:alert(1)\">bad</a>"
@@ -172,6 +176,7 @@
         "n_cell001",
         "n_cell002"
       ],
+      "classes": [],
       "props": {
         "tag": "nav"
       },
@@ -214,6 +219,7 @@
       "type": "text",
       "parent": "n_row0001",
       "children": [],
+      "classes": [],
       "props": {
         "tag": "p",
         "content": "One"
@@ -241,6 +247,7 @@
       "type": "text",
       "parent": "n_row0001",
       "children": [],
+      "classes": [],
       "props": {
         "content": "Two, with the default tag"
       },
@@ -266,6 +273,7 @@
       "children": [
         "n_hidden2"
       ],
+      "classes": [],
       "props": {
         "tag": "marquee"
       },
@@ -295,6 +303,7 @@
       "type": "text",
       "parent": "n_grid001",
       "children": [],
+      "classes": [],
       "props": {
         "content": "Hidden inside the grid"
       },
@@ -314,6 +323,7 @@
       "type": "box",
       "parent": "root",
       "children": [],
+      "classes": [],
       "props": {},
       "layout": {
         "base": {

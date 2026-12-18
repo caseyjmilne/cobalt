@@ -56,6 +56,24 @@ class DocumentMigrator {
 			$document['schemaVersion'] = $version;
 		}
 
+		return self::addDefaults( $document );
+	}
+
+	/**
+	 * Additive changes that need no version bump: keys added to the format later get their
+	 * default on load. Pure; only fills keys that are missing.
+	 *
+	 * - classes (global class ids): []
+	 */
+	public static function addDefaults( array $document ): array {
+		if ( ! isset( $document['nodes'] ) || ! is_array( $document['nodes'] ) ) {
+			return $document;
+		}
+		foreach ( $document['nodes'] as $id => $node ) {
+			if ( is_array( $node ) && ! array_key_exists( 'classes', $node ) ) {
+				$document['nodes'][ $id ]['classes'] = array();
+			}
+		}
 		return $document;
 	}
 

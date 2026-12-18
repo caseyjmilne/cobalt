@@ -2,6 +2,7 @@
 
 namespace Cobalt\Document;
 
+use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\Document;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Elements\ElementRegistry;
@@ -18,14 +19,22 @@ class DocumentValidator {
 	/** @var ElementRegistry */
 	private $registry;
 
+	/** @var ClassRepository|null */
+	private $classes;
+
 	/** @var array<int, array{path: string, message: string}> */
 	private $errors = array();
 
 	/** @var array<string, true> Node ids with a structural error. */
 	private $flagged = array();
 
-	public function __construct( ElementRegistry $registry ) {
+	/**
+	 * @param ClassRepository|null $classes Checks that class ids exist. Without it, only their
+	 *                                      format is checked.
+	 */
+	public function __construct( ElementRegistry $registry, ?ClassRepository $classes = null ) {
 		$this->registry = $registry;
+		$this->classes  = $classes;
 	}
 
 	/**
@@ -50,6 +59,7 @@ class DocumentValidator {
 		$this->validateTypes( $nodes );
 		$this->validateBreakpointRefs( $nodes, $breakpointIds );
 		$this->validateBindings( $nodes );
+		$this->validateClasses( $nodes, $rootId );
 
 		return $this->errors;
 	}
@@ -147,6 +157,9 @@ class DocumentValidator {
 				if ( ! isset( $node[ $required ] ) || ! is_array( $node[ $required ] ) ) {
 					$this->error( "$path.$required", 'must be an object' );
 				}
+			}
+			if ( ! isset( $node['classes'] ) || ! is_array( $node['classes'] ) || ! array_is_list( $node['classes'] ) ) {
+				$this->error( "$path.classes", 'must be an array of class ids' );
 			}
 
 			if ( $valid ) {
@@ -350,6 +363,46 @@ class DocumentValidator {
 				} elseif ( ! is_array( $binding ) || ! isset( $binding['source'], $binding['key'], $binding['context'] ) ) {
 					$this->error( $path, 'must have source, key and context' );
 				}
+			}
+		}
+	}
+
+	/**
+	 * Class ids: unique numeric strings, none on the root, and (with a ClassRepository) each an
+	 * existing class. All ids are looked up in one findMany() call.
+	 */
+	private function validateClasses( array $nodes, ?string $rootId ): void {
+		$toCheck = array();
+
+		foreach ( $nodes as $id => $node ) {
+			if ( ! isset( $node['classes'] ) || ! is_array( $node['classes'] ) || ! array_is_list( $node['classes'] ) ) {
+				continue; // Reported with the node's shape.
+			}
+
+			$seen = array();
+			foreach ( $node['classes'] as $index => $classId ) {
+				$path = "nodes.$id.classes[$index]";
+				if ( $id === $rootId ) {
+					$this->error( $path, 'the root node cannot have classes' );
+				} elseif ( ! is_string( $classId ) || ! preg_match( '/^[0-9]+$/', $classId ) ) {
+					$this->error( $path, 'must be a class id (a numeric string)' );
+				} elseif ( isset( $seen[ $classId ] ) ) {
+					$this->error( $path, sprintf( 'class "%s" is listed twice', $classId ) );
+				} else {
+					$seen[ $classId ]  = true;
+					$toCheck[ $path ] = (int) $classId;
+				}
+			}
+		}
+
+		if ( ! $this->classes || ! $toCheck ) {
+			return;
+		}
+
+		$existing = array_flip( array_column( $this->classes->findMany( array_values( $toCheck ) ), 'id' ) );
+		foreach ( $toCheck as $path => $classId ) {
+			if ( ! isset( $existing[ $classId ] ) ) {
+				$this->error( $path, sprintf( 'unknown class "%d"', $classId ) );
 			}
 		}
 	}

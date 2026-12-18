@@ -24,6 +24,20 @@ export function validateDocument(document: Document): ValidationError[] {
   const listedIn = new Map<string, string[]>();
 
   for (const [key, node] of Object.entries(nodes)) {
+    // Class ids: unique numeric strings, none on the root. Whether they exist is checked on the server.
+    if (!Array.isArray(node.classes)) {
+      error(`nodes.${key}.classes`, 'must be an array of class ids');
+    } else {
+      const seen = new Set<string>();
+      node.classes.forEach((classId, index) => {
+        const path = `nodes.${key}.classes[${index}]`;
+        if (key === rootId) error(path, 'the root node cannot have classes');
+        else if (typeof classId !== 'string' || !/^[0-9]+$/.test(classId)) error(path, 'must be a class id (a numeric string)');
+        else if (seen.has(classId)) error(path, `class "${classId}" is listed twice`);
+        else seen.add(classId);
+      });
+    }
+
     if (node.id !== key) error(`nodes.${key}.id`, `must equal its key "${key}"`);
     else if (!ID_PATTERN.test(key)) error(`nodes.${key}.id`, 'must be n_ followed by 6-10 characters [a-z0-9]');
 

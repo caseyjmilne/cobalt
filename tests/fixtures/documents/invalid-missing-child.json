@@ -29,6 +29,7 @@
       "children": [
         "n_hero01"
       ],
+      "classes": [],
       "props": {},
       "layout": {
         "base": {
@@ -51,6 +52,7 @@
         "n_title1",
         "n_ghost01"
       ],
+      "classes": [],
       "props": {
         "tag": "section"
       },
@@ -82,6 +84,7 @@
       "name": "Title",
       "parent": "n_hero01",
       "children": [],
+      "classes": [],
       "props": {
         "tag": "h1",
         "content": "Welcome"

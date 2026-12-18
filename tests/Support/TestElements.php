@@ -36,4 +36,9 @@ final class TestElements {
 		$path = dirname( __DIR__ ) . '/fixtures/documents/' . $name . '.json';
 		return json_decode( file_get_contents( $path ), true, 512, JSON_THROW_ON_ERROR );
 	}
+
+	public static function renderFixture( string $name ): array {
+		$path = dirname( __DIR__ ) . '/fixtures/render/' . $name . '.json';
+		return json_decode( file_get_contents( $path ), true, 512, JSON_THROW_ON_ERROR );
+	}
 }

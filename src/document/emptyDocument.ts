@@ -16,6 +16,7 @@ export function emptyDocument(): Document {
         type: 'root',
         parent: null,
         children: [],
+        classes: [],
         props: {},
         layout: { base: { mode: 'flow' } },
         styles: {},

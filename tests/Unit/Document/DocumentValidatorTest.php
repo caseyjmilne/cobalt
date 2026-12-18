@@ -2,7 +2,11 @@
 
 namespace Cobalt\Tests\Unit\Document;
 
+use Cobalt\Classes\ClassPostType;
+use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\Document;
+use Cobalt\Document\DocumentMigrator;
+use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Tests\Support\TestElements;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -12,8 +16,76 @@ class DocumentValidatorTest extends TestCase {
 
 	private DocumentValidator $validator;
 
+	/** The class the fixtures use: invalid-class-* fixtures reference it, and 999, which does not exist. */
+	private const CLASS_ID = 41;
+
 	protected function setUp(): void {
-		$this->validator = new DocumentValidator( TestElements::registry() );
+		cobalt_test_reset_posts();
+		cobalt_test_reset_post_meta();
+		cobalt_test_add_post( self::CLASS_ID, ClassPostType::POST_TYPE, 'publish', 'card' );
+
+		$this->validator = new DocumentValidator( TestElements::registry(), new ClassRepository( new DocumentNormalizer( TestElements::registry() ) ) );
+	}
+
+	public function testValidRenderFixturesHaveNoErrors(): void {
+		$this->assertSame( array(), $this->validator->validate( TestElements::renderFixture( 'kitchen-sink' ) ) );
+	}
+
+	public function testExistingClassesAreValid(): void {
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['classes'] = array( '41' );
+		$document['nodes']['n_title1']['classes'] = array( '41' );
+
+		$this->assertSame( array(), $this->validator->validate( $document ) );
+	}
+
+	public function testClassesAreLookedUpInOneQuery(): void {
+		cobalt_test_add_post( 42, ClassPostType::POST_TYPE, 'publish', 'button' );
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['classes'] = array( '41', '42' );
+		$document['nodes']['n_title1']['classes'] = array( '42', '999' );
+		$GLOBALS['cobalt_test_queries'] = array();
+
+		$this->assertSame( array( 'nodes.n_title1.classes[1]' ), array_column( $this->validator->validate( $document ), 'path' ) );
+		$this->assertCount( 1, $GLOBALS['cobalt_test_queries'] );
+		$this->assertSame( array( 41, 42, 999 ), $GLOBALS['cobalt_test_queries'][0]['post__in'] );
+	}
+
+	public function testAClassIdMustBeAClassPost(): void {
+		cobalt_test_add_post( 5 );
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_title1']['classes'] = array( '5' );
+
+		$this->assertSame( array( 'nodes.n_title1.classes[0]' ), array_column( $this->validator->validate( $document ), 'path' ) );
+	}
+
+	public function testEveryNodeNeedsAClassesArray(): void {
+		$document = TestElements::fixture( 'minimal' );
+		unset( $document['nodes']['n_title1']['classes'] );
+		$document['nodes']['n_hero01']['classes'] = array( 'a' => '41' );
+
+		$this->assertSame( array( 'nodes.n_hero01.classes', 'nodes.n_title1.classes' ), array_column( $this->validator->validate( $document ), 'path' ) );
+	}
+
+	public function testWithoutAClassRepositoryOnlyTheFormatIsChecked(): void {
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_title1']['classes'] = array( '999', 'card' );
+
+		$this->assertSame( array( 'nodes.n_title1.classes[1]' ), array_column( ( new DocumentValidator( TestElements::registry() ) )->validate( $document ), 'path' ) );
+	}
+
+	public function testANodeWithoutClassesLoadsWithAnEmptyList(): void {
+		$document = TestElements::fixture( 'minimal' );
+		unset( $document['nodes']['root']['classes'], $document['nodes']['n_title1']['classes'] );
+		$document['nodes']['n_hero01']['classes'] = array( '41' );
+
+		$loaded = ( new DocumentMigrator() )->migrate( $document );
+
+		$this->assertSame( array(), $loaded['nodes']['root']['classes'] );
+		$this->assertSame( array(), $loaded['nodes']['n_title1']['classes'] );
+		$this->assertSame( array( '41' ), $loaded['nodes']['n_hero01']['classes'], 'Existing classes are kept' );
+		$this->assertSame( DocumentMigrator::CURRENT_VERSION, $loaded['schemaVersion'], 'No version bump' );
+		$this->assertSame( array(), $this->validator->validate( $loaded ) );
 	}
 
 	public function testMinimalExampleHasNoErrors(): void {
@@ -74,6 +146,10 @@ class DocumentValidatorTest extends TestCase {
 			'invalid-breakpoint-ref'    => array( 'invalid-breakpoint-ref', array( 'nodes.n_title1.styles.wide' ) ),
 			'invalid-binding-key'       => array( 'invalid-binding-key', array( 'nodes.n_title1.bindings.subtitle' ) ),
 			'invalid-visibility-breakpoint' => array( 'invalid-visibility-breakpoint', array( 'nodes.n_title1.visibility.wide' ) ),
+			'invalid-class-duplicate'   => array( 'invalid-class-duplicate', array( 'nodes.n_title1.classes[1]' ) ),
+			'invalid-class-non-numeric' => array( 'invalid-class-non-numeric', array( 'nodes.n_title1.classes[1]' ) ),
+			'invalid-class-unknown'     => array( 'invalid-class-unknown', array( 'nodes.n_title1.classes[1]' ) ),
+			'invalid-class-on-root'     => array( 'invalid-class-on-root', array( 'nodes.root.classes[0]' ) ),
 		);
 	}
 }

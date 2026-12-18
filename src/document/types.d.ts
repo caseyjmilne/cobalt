@@ -99,6 +99,11 @@ export interface Node {
   name?: string;
   parent: NodeId | null;
   children: NodeId[];
+  /**
+   * Global classes: cobalt_class post ids as strings ("12"), in CSS application order (later
+   * wins). Always [] on the root.
+   */
+  classes: string[];
   props: Props;
   /** Containers only. */
   layout?: Layout;

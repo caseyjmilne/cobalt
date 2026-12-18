@@ -32,6 +32,7 @@ final class Document {
 					'type'     => 'root',
 					'parent'   => null,
 					'children' => array(),
+					'classes'  => array(),
 					'props'    => array(),
 					'layout'   => array( 'base' => array( 'mode' => 'flow' ) ),
 					'styles'   => array(),
