@@ -6,6 +6,7 @@ use Cobalt\Document\DocumentHistory;
 use Cobalt\Document\DocumentJson;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\HistoryStorage;
+use Cobalt\Document\Publisher;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -33,9 +34,21 @@ class TestDocumentController {
 	/** @var HistoryStorage|null */
 	private $history;
 
-	public function __construct( DocumentRepository $repository, ?HistoryStorage $history = null ) {
+	/** @var Publisher|null */
+	private $publisher;
+
+	/**
+	 * @param Publisher|null $publisher Adds the publish status to the responses.
+	 */
+	public function __construct( DocumentRepository $repository, ?HistoryStorage $history = null, ?Publisher $publisher = null ) {
 		$this->repository = $repository;
 		$this->history    = $history;
+		$this->publisher  = $publisher;
+	}
+
+	/** Adds the publish status ({ previewModified, publishedAt, hasUnpublished, unpublishedClasses }). */
+	private function withStatus( array $body ): array {
+		return $this->publisher ? $body + array( 'status' => $this->publisher->status( $this->repository ) ) : $body;
 	}
 
 	public function register_routes(): void {
@@ -73,9 +86,11 @@ class TestDocumentController {
 
 		// Shaped so empty objects reach the editor as {} rather than [].
 		return new WP_REST_Response(
-			array(
-				'document' => DocumentJson::toJsonShape( $this->repository->loadPreview() ),
-				'history'  => $history ? DocumentHistory::toJsonShape( $history ) : null,
+			$this->withStatus(
+				array(
+					'document' => DocumentJson::toJsonShape( $this->repository->loadPreview() ),
+					'history'  => $history ? DocumentHistory::toJsonShape( $history ) : null,
+				)
 			),
 			200
 		);
@@ -110,7 +125,7 @@ class TestDocumentController {
 			}
 		}
 
-		return new WP_REST_Response( array( 'saved' => true ), 200 );
+		return new WP_REST_Response( $this->withStatus( array( 'saved' => true ) ), 200 );
 	}
 
 	private static function errors( array $errors ): WP_REST_Response {

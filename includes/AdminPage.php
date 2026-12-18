@@ -5,8 +5,10 @@ namespace Cobalt;
 use Cobalt\Admin\EditLinks;
 use Cobalt\Document\BuilderMode;
 use Cobalt\Frontend\CanvasStyles;
+use Cobalt\Frontend\PreviewMode;
 use Cobalt\Frontend\TestPage;
 use Cobalt\Rest\DocumentController;
+use Cobalt\Rest\PublishController;
 use Cobalt\Rest\TestDocumentController;
 use WP_Post;
 
@@ -181,7 +183,9 @@ class AdminPage {
 
 		if ( $post ) {
 			$published = 'publish' === $post->post_status;
-			return $shared + array(
+			// A draft is only shown through its preview link.
+			$frontUrl = $published ? get_permalink( $post ) : get_preview_post_link( $post );
+			return $shared + self::publishConfig( (string) $post->ID, (string) $frontUrl ) + array(
 				'documentUrl'     => DocumentController::url( $post->ID ),
 				// A bare front-end page whose <head> holds the theme's styles, loaded into the canvas.
 				'canvasStylesUrl' => CanvasStyles::url( $post->ID ),
@@ -197,7 +201,7 @@ class AdminPage {
 		}
 
 		$test = get_page_by_path( TestPage::slug() );
-		return $shared + array(
+		return $shared + self::publishConfig( PublishController::TEST_ID, $test ? (string) get_permalink( $test ) : '' ) + array(
 			'documentUrl'     => rest_url( TestDocumentController::NAMESPACE . TestDocumentController::ROUTE ),
 			'canvasStylesUrl' => CanvasStyles::url(),
 			'page'            => array(
@@ -207,6 +211,20 @@ class AdminPage {
 				'viewLabel' => __( 'View test page', 'cobalt' ),
 				'backUrl'   => admin_url( 'admin.php?page=' . self::PAGES_SLUG ),
 			),
+		);
+	}
+
+	/**
+	 * Publishing: the publish routes of a document ("12" or "test") and its page in preview mode.
+	 *
+	 * @return array{publishUrl: string, publishImpactUrl: string, revertUrl: string, previewUrl: string|null}
+	 */
+	private static function publishConfig( string $id, string $frontUrl ): array {
+		return array(
+			'publishUrl'       => PublishController::url( $id, 'publish' ),
+			'publishImpactUrl' => PublishController::url( $id, 'publish-impact' ),
+			'revertUrl'        => PublishController::url( $id, 'revert' ),
+			'previewUrl'       => '' !== $frontUrl ? PreviewMode::url( $frontUrl ) : null,
 		);
 	}
 

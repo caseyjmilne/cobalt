@@ -300,4 +300,35 @@ class PublishControllerTest extends TestCase {
 		$this->assertSame( array( 'Revert to published' ), array_column( $history['entries'], 'label' ) );
 		$this->assertSame( 0, $history['index'] );
 	}
+
+	// Status.
+
+	public function testStatusCountsTheDocumentsClasses(): void {
+		$publisher  = new Publisher( $this->classes, DocumentRenderer::withDefaultElements(), new CssCompiler() );
+		$repository = $this->repository( (string) self::PAGE_ID );
+		$this->assertFalse( $publisher->status( $repository )['hasUnpublished'], 'Nothing saved: nothing to publish' );
+
+		$card = $this->makeClass( 'card', 'red' );
+		$repository->savePreview( self::documentWith( array( $card ) ) );
+		$this->assertSame( true, $publisher->status( $repository )['hasUnpublished'] );
+
+		$published = RestDispatcher::dispatch( 'POST', self::route( self::PAGE_ID, 'publish' ) )['body'];
+		$this->assertSame( array( 'previewModified', 'publishedAt', 'hasUnpublished', 'unpublishedClasses' ), array_keys( $published['status'] ) );
+		$this->assertFalse( $published['status']['hasUnpublished'] );
+
+		// Only the class changed: there is something to publish.
+		$this->classes->updateStyles( $card, array( 'base' => array( 'color' => 'green' ) ) );
+		$status = $publisher->status( $repository );
+		$this->assertTrue( $status['hasUnpublished'] );
+		$this->assertSame( array( $card ), $status['unpublishedClasses'] );
+		$this->assertFalse( $repository->status()['hasUnpublished'], 'The document itself is unchanged' );
+	}
+
+	public function testRevertReturnsTheStatus(): void {
+		$this->repository( (string) self::PAGE_ID )->savePreview( self::documentWith( array(), 'Live' ) );
+		RestDispatcher::dispatch( 'POST', self::route( self::PAGE_ID, 'publish' ) );
+		$this->repository( (string) self::PAGE_ID )->savePreview( self::documentWith( array(), 'Draft' ) );
+
+		$this->assertFalse( RestDispatcher::dispatch( 'POST', self::route( self::PAGE_ID, 'revert' ) )['body']['status']['hasUnpublished'] );
+	}
 }

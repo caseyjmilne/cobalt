@@ -1,6 +1,15 @@
 import { create } from 'zustand';
 import * as classesApi from '../api/classesApi';
-import { DocumentValidationError, fetchDocument, saveDocument } from '../api/documentApi';
+import {
+  DocumentValidationError,
+  fetchDocument,
+  fetchPublishImpact,
+  publishDocument,
+  revertDocument,
+  saveDocument,
+  type PublishImpact,
+  type PublishStatus,
+} from '../api/documentApi';
 import { classChanges, classStateFrom, fromServer, type ClassState } from '../document/classes';
 import { emptyDocument } from '../document/emptyDocument';
 import { useHistoryStore } from '../document/history';
@@ -11,6 +20,10 @@ import { useLayersStore } from './layersStore';
 
 /** Autosave waits this long after the last change, so a burst of edits is one save. */
 export const AUTOSAVE_DELAY = 800;
+/** How long "Published ✓" shows. */
+export const PUBLISHED_NOTICE = 2000;
+
+export type PublishState = 'idle' | 'publishing' | 'published' | 'error';
 
 interface SyncState {
   loadStatus: 'idle' | 'loading' | 'ready' | 'failed';
@@ -31,9 +44,29 @@ interface SyncState {
   save: () => Promise<void>;
   /** Dev only: replaces the page with a blank one, as an undoable step (autosaved like any change). */
   resetToBlank: () => void;
+
+  /** Whether there is anything to publish, and when it was last published. Refreshed by every save and publish. */
+  status: PublishStatus | null;
+  publishState: PublishState;
+  /** Validator errors (or a single request error) from the last failed publish or revert. */
+  publishErrors: ValidationError[];
+  /** When the document was published (ms since epoch): the last publish before loading, and each one since. */
+  publishEvents: number[];
+  /** Saves now if anything is unsaved, waiting for a save in progress. Rejects when it could not save. */
+  flush: () => Promise<void>;
+  /**
+   * Flushes, checks what publishing would change on other pages and, if any shared class changed,
+   * asks `confirm`; then publishes. Resolves false when cancelled or failed.
+   */
+  publish: (confirm: (impact: PublishImpact[]) => Promise<boolean>) => Promise<boolean>;
+  /** Flushes, then replaces the preview with the published document (a new, undoable history point). */
+  revert: () => Promise<boolean>;
 }
 
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+let publishedTimer: ReturnType<typeof setTimeout> | undefined;
+/** The save in progress, so flush() can wait for it. */
+let inflight: Promise<void> | null = null;
 let stopAutosave: (() => void) | undefined;
 /** Which points, and which current point, the server last got. */
 let savedHistoryKey = '';
@@ -117,16 +150,98 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
     if (get().loadStatus !== 'idle') return;
     set({ loadStatus: 'loading', loadError: null });
     try {
-      const [{ document, history }, classes] = await Promise.all([fetchDocument(), fetchClasses()]);
+      const [{ document, history, status }, classes] = await Promise.all([fetchDocument(), fetchClasses()]);
       startEditing(document, history, classes);
-      set({ loadStatus: 'ready' });
+      set({ loadStatus: 'ready', status, publishEvents: status?.publishedAt ? [status.publishedAt * 1000] : [] });
       startAutosave();
     } catch (error) {
       set({ loadStatus: 'failed', loadError: error instanceof Error ? error.message : String(error) });
     }
   },
 
-  save: async () => {
+  save: () => saveNow(),
+
+  resetToBlank: () => {
+    useDocumentStore.getState().replaceDocument(emptyDocument(), 'Clear page');
+    useEditorStore.setState({ selectedId: null, hoveredId: null, activeTarget: 'local' });
+  },
+
+  status: null,
+  publishState: 'idle',
+  publishErrors: [],
+  publishEvents: [],
+
+  flush: async () => {
+    clearTimeout(autosaveTimer);
+    while (inflight) await inflight;
+    if (hasUnsavedChanges() || get().saveStatus === 'error') await get().save();
+    while (inflight) await inflight;
+    if (get().saveStatus === 'error') throw new Error('The latest changes could not be saved.');
+  },
+
+  publish: async (confirm) => {
+    clearTimeout(publishedTimer);
+    set({ publishState: 'publishing', publishErrors: [] });
+    try {
+      await get().flush();
+      const impact = await fetchPublishImpact();
+      if (impact.length > 0 && !(await confirm(impact))) {
+        set({ publishState: 'idle' });
+        return false;
+      }
+      const result = await publishDocument();
+      set((state) => ({
+        publishState: 'published',
+        status: result.status ?? state.status,
+        publishEvents: [...state.publishEvents, result.publishedAt * 1000],
+      }));
+      publishedTimer = setTimeout(() => set({ publishState: 'idle' }), PUBLISHED_NOTICE);
+      return true;
+    } catch (error) {
+      set({ publishState: 'error', publishErrors: errorsOf(error) });
+      return false;
+    }
+  },
+
+  revert: async () => {
+    set({ publishErrors: [] });
+    try {
+      await get().flush();
+      const { document, history, status } = await revertDocument();
+      // As loaded: the reverted document is the saved one, with its history (undo returns to the draft).
+      const { classes } = useDocumentStore.getState();
+      useDocumentStore.getState().setDocument(document, classes);
+      useHistoryStore.getState().hydrate(history, document, classes);
+      useLayersStore.getState().reinitialize(document);
+      savedHistoryKey = historyKey();
+      set({ status: status ?? get().status, publishState: 'idle' });
+      return true;
+    } catch (error) {
+      set({ publishState: 'error', publishErrors: errorsOf(error) });
+      return false;
+    }
+  },
+}));
+
+function errorsOf(error: unknown): ValidationError[] {
+  return error instanceof DocumentValidationError || error instanceof classesApi.ClassValidationError
+    ? error.errors
+    : [{ path: '', message: error instanceof Error ? error.message : String(error) }];
+}
+
+/** One save; flush() waits on it through `inflight`. */
+function saveNow(): Promise<void> {
+  if (inflight) return inflight;
+  inflight = saveOnce().finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
+async function saveOnce(): Promise<void> {
+  const set = useSyncStore.setState;
+  const get = useSyncStore.getState;
+  {
     if (get().loadStatus !== 'ready') return;
     clearTimeout(autosaveTimer);
     // One save at a time; a change made meanwhile is saved when this one finishes.
@@ -149,8 +264,9 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
       // 2. The document. The history is saved with it, so restore points survive a reload.
       const history = useHistoryStore.getState().toStored();
       const sentHistoryKey = historyKey();
-      await saveDocument(document, history);
+      const status = await saveDocument(document, history);
       useDocumentStore.getState().markSaved(document);
+      if (status) set({ status });
       savedHistoryKey = sentHistoryKey;
 
       // 3. Deleted classes, once the stored document no longer uses them.
@@ -163,19 +279,10 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
       if (hasUnsavedChanges()) scheduleAutosave();
     } catch (error) {
       // Not retried on a timer: the next change (or Ctrl/Cmd+S) tries again.
-      const saveErrors =
-        error instanceof DocumentValidationError || error instanceof classesApi.ClassValidationError
-          ? error.errors
-          : [{ path: '', message: error instanceof Error ? error.message : String(error) }];
-      set({ saveStatus: 'error', saveErrors });
+      set({ saveStatus: 'error', saveErrors: errorsOf(error) });
     }
-  },
-
-  resetToBlank: () => {
-    useDocumentStore.getState().replaceDocument(emptyDocument(), 'Clear page');
-    useEditorStore.setState({ selectedId: null, hoveredId: null, activeTarget: 'local' });
-  },
-}));
+  }
+}
 
 export type SaveLabel = 'Saved' | 'Unsaved' | 'Saving…' | 'Error';
 

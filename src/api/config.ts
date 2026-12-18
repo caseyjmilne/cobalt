@@ -12,6 +12,14 @@ export interface CobaltConfig {
   page?: PageConfig;
   /** A bare front-end page whose <head> holds the theme's styles (CanvasStyles.php). */
   canvasStylesUrl?: string;
+  /** POST: publishes the preview. */
+  publishUrl?: string;
+  /** GET: the classes publishing would change on other pages. */
+  publishImpactUrl?: string;
+  /** POST: copies the published document back to the preview. */
+  revertUrl?: string;
+  /** The page in preview mode (?cobalt_preview=1), or null when there is no page to show it on. */
+  previewUrl?: string | null;
 }
 
 export interface PageConfig {
@@ -60,6 +68,10 @@ export function restUrl(path: string, query?: Record<string, string>): string {
   }
   for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
   return url.toString();
+}
+
+export function previewUrl(): string | null {
+  return window.cobaltConfig?.previewUrl ?? null;
 }
 
 export function isDev(): boolean {

@@ -124,4 +124,21 @@ class DocumentControllerTest extends TestCase {
 		$this->assertSame( 403, RestDispatcher::dispatch( 'POST', self::ROUTE, array( 'document' => TestElements::withSpecialCharacters() ) )['status'] );
 		$this->assertFalse( BuilderMode::isEnabled( self::PAGE_ID ) );
 	}
+
+	public function testWithAPublisherTheResponsesCarryThePublishStatus(): void {
+		$GLOBALS['cobalt_test_routes'] = array();
+		$registry  = DefaultElements::registry();
+		$publisher = new \Cobalt\Document\Publisher( new \Cobalt\Classes\ClassRepository( new DocumentNormalizer( $registry ) ), \Cobalt\Render\DocumentRenderer::withDefaultElements(), new \Cobalt\Render\CssCompiler() );
+		$repositoryFor = static function ( int $id ) use ( $registry ): DocumentRepository {
+			return new DocumentRepository( new PostMetaDocumentStorage( $id ), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry, TestElements::UPLOADS_URL ) );
+		};
+		( new DocumentController( $repositoryFor, static fn( int $id ) => new PostMetaHistoryStorage( $id ), $publisher ) )->register_routes();
+
+		$this->assertSame( array( 'previewModified' => null, 'publishedAt' => null, 'hasUnpublished' => false, 'unpublishedClasses' => array() ), RestDispatcher::dispatch( 'GET', self::ROUTE )['body']['status'] );
+
+		$saved = RestDispatcher::dispatch( 'POST', self::ROUTE, array( 'document' => TestElements::withSpecialCharacters() ) )['body'];
+		$this->assertTrue( $saved['saved'] );
+		$this->assertTrue( $saved['status']['hasUnpublished'] );
+		$this->assertIsInt( $saved['status']['previewModified'] );
+	}
 }

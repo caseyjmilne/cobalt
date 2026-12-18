@@ -17,10 +17,10 @@ use WP_REST_Server;
 /**
  * Publishing a document. {id} is a post id, or "test" for the test document.
  *
- * POST /cobalt/v1/documents/{id}/publish        → { publishedAt, publishedClasses }, 422 { errors },
+ * POST /cobalt/v1/documents/{id}/publish        → { publishedAt, publishedClasses, status }, 422 { errors },
  *                                                 or 409 when nothing was ever saved
  * GET  /cobalt/v1/documents/{id}/publish-impact → { classes: [{ id, name, otherDocuments }] }
- * POST /cobalt/v1/documents/{id}/revert         → { document, history } or 409 (never published)
+ * POST /cobalt/v1/documents/{id}/revert         → { document, history, status } or 409 (never published)
  *
  * Needs edit_post on the post (manage_options for the test document). Without a user (no
  * X-WP-Nonce) it is 401.
@@ -138,6 +138,7 @@ class PublishController {
 			array(
 				'document' => DocumentJson::toJsonShape( $result['document'] ),
 				'history'  => DocumentHistory::toJsonShape( $result['history'] ),
+				'status'   => $result['status'],
 			),
 			200
 		);

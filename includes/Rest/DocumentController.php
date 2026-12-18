@@ -7,6 +7,7 @@ use Cobalt\Document\DocumentHistory;
 use Cobalt\Document\DocumentJson;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\HistoryStorage;
+use Cobalt\Document\Publisher;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -36,9 +37,21 @@ class DocumentController {
 	 * @param callable $repositoryFor Gives the DocumentRepository of a post id.
 	 * @param callable $historyFor    Gives the HistoryStorage of a post id.
 	 */
-	public function __construct( callable $repositoryFor, callable $historyFor ) {
+	/** @var Publisher|null */
+	private $publisher;
+
+	/**
+	 * @param Publisher|null $publisher Adds the publish status to the responses.
+	 */
+	public function __construct( callable $repositoryFor, callable $historyFor, ?Publisher $publisher = null ) {
 		$this->repositoryFor = $repositoryFor;
 		$this->historyFor    = $historyFor;
+		$this->publisher     = $publisher;
+	}
+
+	/** Adds the publish status ({ previewModified, publishedAt, hasUnpublished, unpublishedClasses }). */
+	private function withStatus( array $body, DocumentRepository $repository ): array {
+		return $this->publisher ? $body + array( 'status' => $this->publisher->status( $repository ) ) : $body;
 	}
 
 	public static function url( int $postId ): string {
@@ -86,9 +99,12 @@ class DocumentController {
 
 		// Shaped so empty objects reach the editor as {} rather than [].
 		return new WP_REST_Response(
-			array(
-				'document' => DocumentJson::toJsonShape( $repository->loadPreview() ),
-				'history'  => $history ? DocumentHistory::toJsonShape( $history ) : null,
+			$this->withStatus(
+				array(
+					'document' => DocumentJson::toJsonShape( $repository->loadPreview() ),
+					'history'  => $history ? DocumentHistory::toJsonShape( $history ) : null,
+				),
+				$repository
 			),
 			200
 		);
@@ -137,7 +153,7 @@ class DocumentController {
 			);
 		}
 
-		return new WP_REST_Response( array( 'saved' => true ), 200 );
+		return new WP_REST_Response( $this->withStatus( array( 'saved' => true ), $repository ), 200 );
 	}
 
 	private function repository( int $id ): DocumentRepository {

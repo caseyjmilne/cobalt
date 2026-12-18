@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { isDev, pageConfig } from '../api/config';
+import { isDev } from '../api/config';
 import { selectCanRedo, selectCanUndo, useHistoryStore } from '../document/history';
 import { useDocumentStore } from '../document/store';
 import { saveLabel, useSyncStore } from '../editor/syncStore';
 import { redo, undo } from '../editor/useEditorShortcuts';
 import Icon from '../panels/icons';
+import PublishControls from './PublishControls';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = isMac ? '⌘' : 'Ctrl+';
@@ -18,8 +19,6 @@ export default function SaveBar() {
   const [errorsOpen, setErrorsOpen] = useState(true);
   const label = saveLabel(saveStatus, isDirty);
   const state = label === 'Saving…' ? 'saving' : label.toLowerCase();
-  const page = pageConfig();
-  const previewUrl = page?.viewUrl ?? null;
 
   return (
     <div className="cobalt-savebar">
@@ -38,18 +37,6 @@ export default function SaveBar() {
           <Icon name="redo" />
         </button>
       </div>
-
-      {previewUrl && (
-        <a
-          className="cobalt-savebar__button cobalt-savebar__button--ghost cobalt-savebar__link"
-          href={previewUrl}
-          target="_blank"
-          rel="noreferrer"
-          title={isDirty ? 'Shows the last saved version: changes save automatically in a moment' : 'Open in a new tab'}
-        >
-          {page?.viewLabel ?? 'View page'} ↗
-        </a>
-      )}
 
       {isDev() && (
         <button
@@ -91,6 +78,7 @@ export default function SaveBar() {
           </div>
         )}
       </div>
+      <PublishControls />
     </div>
   );
 }

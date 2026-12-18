@@ -64,7 +64,24 @@ class Publisher {
 		return array(
 			'publishedAt'      => $publishedAt,
 			'publishedClasses' => $publishedClasses,
+			'status'           => $this->status( $repository ),
 		);
+	}
+
+	/**
+	 * The document's publish status, counting its classes too: a page whose only change is to a
+	 * class it uses has something to publish (Publish publishes its classes).
+	 *
+	 * @return array{previewModified: int|null, publishedAt: int|null, hasUnpublished: bool, unpublishedClasses: int[]}
+	 */
+	public function status( DocumentRepository $repository ): array {
+		$status  = $repository->status();
+		$classes = array_values( array_filter( ClassUsageIndex::classesUsedBy( $repository->documentId() ), array( $this->classes, 'hasUnpublishedChanges' ) ) );
+
+		// Nothing saved yet: nothing can be published.
+		$status['hasUnpublished']     = null !== $status['previewModified'] && ( $status['hasUnpublished'] || (bool) $classes );
+		$status['unpublishedClasses'] = $classes;
+		return $status;
 	}
 
 	/**
@@ -106,7 +123,7 @@ class Publisher {
 	 * Returns the preview and the history, as the document GET does.
 	 *
 	 * @param int $at Milliseconds since the epoch, for the history point.
-	 * @return array{document: array, history: array}
+	 * @return array{document: array, history: array, status: array}
 	 * @throws \RuntimeException When the document was never published.
 	 */
 	public function revert( DocumentRepository $repository, HistoryStorage $historyStorage, int $at ): array {
@@ -122,6 +139,7 @@ class Publisher {
 		return array(
 			'document' => $document,
 			'history'  => $history,
+			'status'   => $this->status( $repository ),
 		);
 	}
 }

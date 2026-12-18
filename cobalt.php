@@ -117,8 +117,8 @@ function page_history( int $postId ): HistoryStorage {
 add_action(
 	'rest_api_init',
 	function () {
-		( new DocumentController( __NAMESPACE__ . '\\page_repository', __NAMESPACE__ . '\\page_history' ) )->register_routes();
-		( new TestDocumentController( document_repository(), history_storage() ) )->register_routes();
+		( new DocumentController( __NAMESPACE__ . '\\page_repository', __NAMESPACE__ . '\\page_history', publisher() ) )->register_routes();
+		( new TestDocumentController( document_repository(), history_storage(), publisher() ) )->register_routes();
 		( new ClassesController( class_repository(), new ClassUsageIndex() ) )->register_routes();
 		( new PublishController( __NAMESPACE__ . '\\repository_by_id', __NAMESPACE__ . '\\history_by_id', publisher() ) )->register_routes();
 	}
