@@ -107,7 +107,40 @@ export function generateCss(document: Document, frameOverrides: Record<NodeId, F
     );
   }
 
+  // 5. The nodes' parts: `.co-<id> .co-<id>__<part>`.
+  sections.push(
+    section(breakpoints, (emit) => {
+      for (const node of nodes) {
+        for (const [part, styles] of partsOf(node)) emit(`.co-${node.id} .co-${node.id}__${part}`, perBreakpoint(document, breakpoints, styles));
+      }
+    }),
+  );
+
+  // 6. The parts in the element's states. In the editor, the selected node's parts show the state being edited.
+  for (const state of CSS_STATES) {
+    sections.push(
+      section(breakpoints, (emit) => {
+        for (const node of nodes) {
+          for (const [part, styles] of partsOf(node)) {
+            const selector = `.co-${node.id}:${state} .co-${node.id}__${part}`;
+            const forcedHere = options.forcedStates?.[node.id] === state ? `, .co-${node.id}.co-${node.id} .co-${node.id}__${part}` : '';
+            emit(selector + forcedHere, perBreakpoint(document, breakpoints, styles.states?.[state] as Styles | undefined));
+          }
+        }
+      }),
+    );
+  }
+
   return sections.filter((css) => css !== '').join('\n\n');
+}
+
+/** A node's part styles, by part name (names that are safe in a selector only). */
+function partsOf(node: Node): Array<[string, Styles]> {
+  return Object.entries(node.styles.parts ?? {}).filter(([part, styles]) => styles && typeof styles === 'object' && /^[a-z][a-z0-9-]*$/.test(part));
+}
+
+function perBreakpoint(document: Document, breakpoints: Breakpoint[], styles: Styles | undefined): Array<Map<string, string>> {
+  return breakpoints.map((_, index) => declarationMap(styleDeclarations(valuesAt<StyleValues>(document, styles as never, index))));
 }
 
 type Emit = (selector: string, perBreakpoint: Array<Map<string, string>>) => void;

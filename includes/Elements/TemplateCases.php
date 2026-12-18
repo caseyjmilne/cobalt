@@ -23,7 +23,8 @@ class TemplateCases {
 	public static function check( array $manifest, array $cases ): array {
 		$template = $manifest['template'] ?? null;
 		$props    = $manifest['props'] ?? array();
-		$errors   = ElementTemplate::errors( $template, $props );
+		$parts    = array_map( 'strval', array_keys( (array) ( $manifest['parts'] ?? array() ) ) );
+		$errors   = ElementTemplate::errors( $template, $props, $parts );
 		if ( $errors ) {
 			return array( 'template' => implode( '; ', $errors ) );
 		}
@@ -38,7 +39,7 @@ class TemplateCases {
 		$failures = array();
 		foreach ( $cases as $index => $case ) {
 			$name = $case['name'] ?? "case {$index}";
-			$html = ElementTemplate::render( $template, array_merge( $defaults, $case['props'] ?? array() ), $props, $case['class'] ?? 'co-n_case0001', empty( $case['children'] ) ? '' : self::CHILDREN );
+			$html = ElementTemplate::render( $template, array_merge( $defaults, $case['props'] ?? array() ), $props, $case['class'] ?? 'co-n_case0001', empty( $case['children'] ) ? '' : self::CHILDREN, 'co-n_case0001' );
 			if ( ( $case['html'] ?? null ) !== $html ) {
 				$failures[ $name ] = 'expected ' . ( $case['html'] ?? '(no html)' ) . ', got ' . $html;
 			}

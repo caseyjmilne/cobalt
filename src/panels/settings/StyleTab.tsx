@@ -4,7 +4,8 @@ import type { ClassState } from '../../document/classes';
 import { resolveStyle, type ResolvedStyle, type StyleTargetId } from '../../document/styles';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
-import { isResponsiveControl, type ControlDef, type ControlGroup } from '../../elements/types';
+import { isResponsiveControl, type ControlDef, type ControlGroup, type ElementPart } from '../../elements/types';
+import Select from './Select';
 import { splitCssValue } from '../../renderer/generateCss';
 import Section from '../Section';
 import BreakpointBanner from './BreakpointBanner';
@@ -14,15 +15,21 @@ import { useBaseBreakpoint } from './useBaseBreakpoint';
 import { Control, Presets } from './controls';
 import { NumberUnitInput } from './inputs';
 
-export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: ControlGroup[] }) {
+export default function StyleTab({ nodeId, groups, parts = [] }: { nodeId: NodeId; groups: ControlGroup[]; parts?: ElementPart[] }) {
+  const activePart = useEditorStore((state) => state.activePart);
+  const part = parts.find((candidate) => candidate.name === activePart);
+  const shown = part ? part.style : groups;
 
-  if (groups.length === 0) return <p className="cobalt-settings__empty">No style settings for this element.</p>;
+  if (groups.length === 0 && parts.length === 0) return <p className="cobalt-settings__empty">No style settings for this element.</p>;
 
   return (
     <>
+      {parts.length > 0 && <PartPicker parts={parts} value={part?.name ?? null} />}
       <ClassChipInput nodeId={nodeId} />
+      {part && <p className="cobalt-settings__hint">Classes style the whole element; {part.title} is styled here only.</p>}
       <BreakpointBanner />
-      {groups.map((group) => (
+      {shown.length === 0 && <p className="cobalt-settings__empty">No style settings for this {part ? 'part' : 'element'}.</p>}
+      {shown.map((group) => (
         <Section key={group.id} id={`style:${group.id}`} title={group.label}>
           {group.controls.map((def) => (
             <SharedOnly key={def.key} def={def}>
@@ -32,6 +39,28 @@ export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: C
         </Section>
       ))}
     </>
+  );
+}
+
+const ELEMENT = '__element';
+
+/** Which part of the element style edits go to: the element itself, or one of its parts. */
+function PartPicker({ parts, value }: { parts: ElementPart[]; value: string | null }) {
+  const id = useId();
+  return (
+    <div className="cobalt-part-picker">
+      <label className="cobalt-part-picker__label" htmlFor={id}>
+        Styling
+      </label>
+      <Select
+        id={id}
+        label="Styling"
+        value={value ?? ELEMENT}
+        clearable={false}
+        options={[{ value: ELEMENT, label: 'Whole element' }, ...parts.map((part) => ({ value: part.name, label: part.title }))]}
+        onChange={(next) => useEditorStore.getState().setActivePart(next === ELEMENT ? null : next)}
+      />
+    </div>
   );
 }
 
@@ -73,9 +102,10 @@ function useResolved(nodeId: NodeId, property: string) {
   const breakpointId = useEditorStore((state) => state.activeBreakpointId);
   const target = useEditorStore((state) => state.activeTarget);
   const editState = useEditorStore((state) => state.activeState);
+  const part = useEditorStore((state) => state.activePart ?? undefined);
   const edited = { target, breakpointId, state: editState };
   const resolveHere = (state: { document: Parameters<typeof resolveStyle>[0]; classes: ClassState }, skipEdited = false) =>
-    resolveStyle(state.document, nodeId, breakpointId, property, { classes: state.classes, state: editState, ...(skipEdited && { skip: edited }) });
+    resolveStyle(state.document, nodeId, breakpointId, property, { classes: state.classes, state: editState, part, ...(skipEdited && { skip: edited }) });
 
   const value = useDocumentStore((state) => resolveHere(state).value);
   const from = useDocumentStore((state) => {

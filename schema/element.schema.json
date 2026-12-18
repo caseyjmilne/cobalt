@@ -291,6 +291,30 @@
       "description": "Styles a newly inserted node starts with (same shape as a node's styles); only properties its style features allow.",
       "type": "object"
     },
+    "parts": {
+      "description": "Inner pieces of the element styled on their own, e.g. a button's icon. A template tag names one with \"part\"; it gets the class co-<id>__<part>, and the Style tab offers it.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "title",
+          "styles"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "styles": {
+            "$ref": "#/properties/styles"
+          }
+        }
+      }
+    },
     "template": {
       "description": "The element's markup, rendered identically on the canvas and the front end (no renderer code needed). The root is a tag node; it gets the node's class.",
       "$ref": "#/$defs/templateTag"
@@ -415,6 +439,10 @@
         },
         "if": {
           "$ref": "#/$defs/templateCondition"
+        },
+        "part": {
+          "description": "One of the element's parts (not on the root): the tag gets the class co-<id>__<part>.",
+          "type": "string"
         }
       }
     },

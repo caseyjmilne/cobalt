@@ -32,9 +32,9 @@ export function renderTemplateHtml(template: TemplateTag, props: Record<string, 
  * cases checked in PHP by TemplateCases::check() prove the canvas and the front end
  * agree. Needs a DOM (jsdom). Returns failures by case name; empty when all pass.
  */
-export function checkTemplateCases(manifest: { template?: unknown; props?: Record<string, PropDef> }, cases: TemplateCase[]): Record<string, string> {
+export function checkTemplateCases(manifest: { template?: unknown; props?: Record<string, PropDef>; parts?: Record<string, unknown> }, cases: TemplateCase[]): Record<string, string> {
   const props = manifest.props ?? {};
-  const errors = templateErrors(manifest.template, props);
+  const errors = templateErrors(manifest.template, props, Object.keys(manifest.parts ?? {}));
   if (errors.length) return { template: errors.join('; ') };
   const defaults = Object.fromEntries(Object.entries(props).filter(([, def]) => 'default' in def).map(([name, def]) => [name, def.default]));
   const failures: Record<string, string> = {};

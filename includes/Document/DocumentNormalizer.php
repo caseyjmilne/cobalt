@@ -56,10 +56,18 @@ class DocumentNormalizer {
 			}
 
 			if ( isset( $node['styles'] ) && is_array( $node['styles'] ) ) {
+				$parts = $node['styles']['parts'] ?? null;
+				unset( $node['styles']['parts'] );
 				$node['styles'] = $this->normalizeStyles( "node $id", $node['styles'] );
 				$supported      = isset( $node['type'] ) && is_string( $node['type'] ) ? $this->registry->styleProperties( $node['type'] ) : null;
 				if ( null !== $supported ) {
 					$node['styles'] = $this->keepSupported( (string) $id, (string) $node['type'], $node['styles'], $supported );
+				}
+				if ( is_array( $parts ) && isset( $node['type'] ) && is_string( $node['type'] ) ) {
+					$parts = $this->normalizeParts( (string) $id, $node['type'], $parts );
+					if ( $parts ) {
+						$node['styles']['parts'] = $parts;
+					}
 				}
 			}
 
@@ -124,6 +132,11 @@ class DocumentNormalizer {
 	 */
 	public function normalizeStyles( string $owner, array $styles ): array {
 		$id = $owner;
+		if ( isset( $styles['parts'] ) ) {
+			// Parts are an element's own; nodes' part styles are normalized on their own.
+			unset( $styles['parts'] );
+			$this->warnings[] = sprintf( 'Dropped part styles of %s: only elements have parts.', $owner );
+		}
 		foreach ( $styles as $bucket => $values ) {
 			if ( 'states' === $bucket ) {
 				if ( ! is_array( $values ) ) {
@@ -148,6 +161,24 @@ class DocumentNormalizer {
 		}
 
 		return $styles;
+	}
+
+	/**
+	 * A node's part styles: parts its type does not declare are dropped, and each part's styles
+	 * are filtered as a node's are, to what the part supports.
+	 */
+	private function normalizeParts( string $id, string $type, array $parts ): array {
+		$declared = $this->registry->parts( $type );
+		foreach ( $parts as $part => $styles ) {
+			if ( ! isset( $declared[ $part ] ) || ! is_array( $styles ) ) {
+				unset( $parts[ $part ] );
+				$this->warnings[] = sprintf( 'Dropped styles of part "%s" on node %s: %s has no such part.', $part, $id, $type );
+				continue;
+			}
+			unset( $styles['parts'] );
+			$parts[ $part ] = $this->keepSupported( "$id ($part)", $type, $this->normalizeStyles( "node $id ($part)", $styles ), $declared[ $part ] );
+		}
+		return $parts;
 	}
 
 	/**

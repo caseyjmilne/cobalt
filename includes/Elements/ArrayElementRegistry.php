@@ -44,6 +44,11 @@ class ArrayElementRegistry implements ElementRegistry {
 		return $this->definitions[ $type ]['max'] ?? null;
 	}
 
+	/** A definition's 'parts' (part => style properties), or none. */
+	public function parts( string $type ): array {
+		return $this->definitions[ $type ]['parts'] ?? array();
+	}
+
 	public function propNames( string $type ): array {
 		return $this->definitions[ $type ]['props'] ?? array();
 	}

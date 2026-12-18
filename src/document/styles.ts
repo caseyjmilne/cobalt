@@ -34,6 +34,8 @@ export interface ResolveOptions {
   classes?: ClassState;
   /** The state being edited. Default: normal. */
   state?: EditState;
+  /** A part of the node (element.json parts): only the node's own part styles apply to it. */
+  part?: string;
   /** Leave out one cell, e.g. to find what resetting it would fall back to. */
   skip?: { target: StyleTargetId; breakpointId: BreakpointId; state: EditState };
 }
@@ -140,8 +142,10 @@ export function resolveStyle(document: Document, id: NodeId, breakpointId: Break
   const state = options.state ?? 'normal';
   const { skip } = options;
 
-  for (const [target, candidateState] of priorityOrder(node.classes ?? [], options.classes, state)) {
-    const styles = targetStyles(document, id, target, options.classes);
+  // A part: its own state styles, then its normal ones (classes do not style parts).
+  const candidates = options.part ? priorityOrder([], undefined, state) : priorityOrder(node.classes ?? [], options.classes, state);
+  for (const [target, candidateState] of candidates) {
+    const styles = options.part ? node.styles.parts?.[options.part] : targetStyles(document, id, target, options.classes);
     if (!styles) continue;
 
     {

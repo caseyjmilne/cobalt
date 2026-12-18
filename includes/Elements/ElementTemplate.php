@@ -32,23 +32,27 @@ final class ElementTemplate {
 	 * Problems with a template, as "template…: message" lines.
 	 *
 	 * @param mixed $template
-	 * @param array $props The element's prop definitions (element.json props).
+	 * @param array    $props The element's prop definitions (element.json props).
+	 * @param string[] $parts The element's part names (element.json parts).
 	 * @return string[]
 	 */
-	public static function errors( $template, array $props ): array {
+	public static function errors( $template, array $props, array $parts = array() ): array {
 		if ( ! is_array( $template ) || ! isset( $template['tag'] ) ) {
 			return array( 'template: the root must be a tag node ({ "tag": … })' );
 		}
 		if ( isset( $template['if'] ) ) {
 			return array( 'template.if: the root is always rendered' );
 		}
+		if ( isset( $template['part'] ) ) {
+			return array( 'template.part: the root is the element itself, not a part' );
+		}
 		$errors = array();
-		self::check( $template, 'template', $props, $errors );
+		self::check( $template, 'template', $props, $errors, $parts );
 		return $errors;
 	}
 
 	/** @param mixed $node */
-	private static function check( $node, string $path, array $props, array &$errors ): void {
+	private static function check( $node, string $path, array $props, array &$errors, array $parts ): void {
 		if ( is_string( $node ) ) {
 			self::checkPlaceholders( $node, $path, $props, $errors );
 			return;
@@ -79,8 +83,11 @@ final class ElementTemplate {
 			return;
 		}
 
-		foreach ( array_diff( array_keys( $node ), array( 'tag', 'attrs', 'children', 'if' ) ) as $key ) {
+		foreach ( array_diff( array_keys( $node ), array( 'tag', 'attrs', 'children', 'if', 'part' ) ) as $key ) {
 			$errors[] = "$path.$key: unknown key";
+		}
+		if ( isset( $node['part'] ) && ! in_array( $node['part'], $parts, true ) ) {
+			$errors[] = "$path.part: must name a part of this element (see parts)";
 		}
 		self::checkCondition( $node, $path, $props, $errors );
 
@@ -125,7 +132,7 @@ final class ElementTemplate {
 			if ( is_array( $child ) && isset( $child['html'] ) && count( $children ) > 1 ) {
 				$errors[] = "$path.children[$index]: an html node must be its tag's only child";
 			}
-			self::check( $child, "$path.children[$index]", $props, $errors );
+			self::check( $child, "$path.children[$index]", $props, $errors, $parts );
 		}
 	}
 
@@ -164,13 +171,14 @@ final class ElementTemplate {
 	 * @param array  $defs     The element's prop definitions (for tag fallbacks).
 	 * @param string $class    The node's class attribute, for the root.
 	 * @param string $children The rendered children (safe HTML), for the slot.
+	 * @param string $node     The node's class (co-<id>): a part's tag gets co-<id>__<part>.
 	 */
-	public static function render( array $template, array $props, array $defs, string $class, string $children ): string {
-		return self::renderNode( $template, $props, $defs, $children, $class );
+	public static function render( array $template, array $props, array $defs, string $class, string $children, string $node = 'co-node' ): string {
+		return self::renderNode( $template, $props, $defs, $children, $class, $node );
 	}
 
 	/** @param mixed $node */
-	private static function renderNode( $node, array $props, array $defs, string $children, ?string $rootClass ): string {
+	private static function renderNode( $node, array $props, array $defs, string $children, ?string $rootClass, string $nodeClass ): string {
 		if ( is_string( $node ) ) {
 			return self::escapeText( self::interpolate( $node, $props ) );
 		}
@@ -185,9 +193,15 @@ final class ElementTemplate {
 			return InlineHtml::sanitize( is_string( $value ) ? $value : '' );
 		}
 
-		$tag   = self::tag( $node['tag'], $props, $defs );
+		$tag  = self::tag( $node['tag'], $props, $defs );
+		$list = $node['attrs'] ?? array();
+		if ( isset( $node['part'] ) ) {
+			// A part's class first, then the template's own.
+			$own       = isset( $list['class'] ) ? trim( self::interpolate( $list['class'], $props ) ) : '';
+			$rootClass = $nodeClass . '__' . $node['part'] . ( '' === $own ? '' : ' ' . $own );
+			unset( $list['class'] );
+		}
 		$attrs = null === $rootClass ? '' : ' class="' . self::escapeAttribute( $rootClass ) . '"';
-		$list  = $node['attrs'] ?? array();
 		if ( 'img' === $tag ) {
 			// As React sets them: srcset and src last, so the image loads with its other attributes set.
 			$list = array_diff_key( $list, array_flip( array( 'srcset', 'src' ) ) ) + array_intersect_key( $list, array( 'srcset' => 1 ) ) + array_intersect_key( $list, array( 'src' => 1 ) );
@@ -205,7 +219,7 @@ final class ElementTemplate {
 		}
 		$inner = '';
 		foreach ( $node['children'] ?? array() as $child ) {
-			$inner .= self::renderNode( $child, $props, $defs, $children, null );
+			$inner .= self::renderNode( $child, $props, $defs, $children, null, $nodeClass );
 		}
 		return "<$tag$attrs>$inner</$tag>";
 	}

@@ -8,7 +8,7 @@ import type { NodeAttributes } from './types';
  * An element's markup from element.json `template`, rendered on the canvas. Mirrors
  * includes/Elements/ElementTemplate.php, which renders it on the front end, identically.
  *
- * Nodes: a tag { tag, attrs?, children?, if? }; text with {{prop}} (escaped); { html: prop }
+ * Nodes: a tag { tag, attrs?, children?, if?, part? } (a part's tag gets the class co-<id>__<part>); text with {{prop}} (escaped); { html: prop }
  * (sanitized inline HTML, its tag's only child); { slot: 'children' }.
  */
 export type TemplateNode = string | TemplateTag | { html: string; if?: TemplateCondition } | { slot: 'children' };
@@ -18,6 +18,8 @@ export interface TemplateTag {
   attrs?: Record<string, string>;
   children?: TemplateNode[];
   if?: TemplateCondition;
+  /** One of the element's parts (element.json parts): styled on its own. */
+  part?: string;
 }
 
 export type TemplateCondition = string | { prop: string; is: string | number | boolean | Array<string | number | boolean> };
@@ -39,9 +41,10 @@ function isAllowedAttribute(name: string): boolean {
 }
 
 /** Problems with a template, as "template…: message" lines (as the PHP side words them). */
-export function templateErrors(template: unknown, props: Record<string, PropDef>): string[] {
+export function templateErrors(template: unknown, props: Record<string, PropDef>, parts: string[] = []): string[] {
   if (!isObject(template) || !('tag' in template)) return ['template: the root must be a tag node ({ "tag": … })'];
   if ('if' in template) return ['template.if: the root is always rendered'];
+  if ('part' in template) return ['template.part: the root is the element itself, not a part'];
   const errors: string[] = [];
 
   const placeholders = (text: string, path: string) => {
@@ -66,7 +69,8 @@ export function templateErrors(template: unknown, props: Record<string, PropDef>
       return condition(node, path);
     }
     if (typeof node.tag !== 'string') return void errors.push(`${path}: must be text, a tag, an html or a slot node`);
-    for (const key of Object.keys(node)) if (!['tag', 'attrs', 'children', 'if'].includes(key)) errors.push(`${path}.${key}: unknown key`);
+    for (const key of Object.keys(node)) if (!['tag', 'attrs', 'children', 'if', 'part'].includes(key)) errors.push(`${path}.${key}: unknown key`);
+    if ('part' in node && !parts.includes(node.part as string)) errors.push(`${path}.part: must name a part of this element (see parts)`);
     condition(node, path);
 
     const whole = node.tag.match(WHOLE_PLACEHOLDER);
@@ -137,7 +141,10 @@ function resolveTag(tag: string, props: Props, defs: Record<string, PropDef>): s
   return typeof def?.default === 'string' && values.includes(def.default) ? def.default : values[0];
 }
 
-/** Renders a template as React elements: the root gets the node's attributes (class, data-co-*). */
+/**
+ * Renders a template as React elements: the root gets the node's attributes (class, data-co-*), a
+ * part's tag the class co-<id>__<part>.
+ */
 export function renderTemplate(
   template: TemplateTag,
   props: Props,
@@ -153,7 +160,13 @@ export function renderTemplate(
     if ('html' in node) return null; // Rendered by its tag (its only child).
 
     const element: Record<string, unknown> = root ? { ...attributes } : { key };
+    if (node.part) {
+      // A part's class first, then the template's own.
+      const own = node.attrs?.class ? interpolate(node.attrs.class, props).trim() : '';
+      element.className = `co-${attributes['data-co-id'] ?? 'node'}__${node.part}${own ? ` ${own}` : ''}`;
+    }
     for (const [name, value] of Object.entries(node.attrs ?? {})) {
+      if (node.part && name === 'class') continue;
       const interpolated = interpolate(value, props);
       if (URL_ATTRIBUTES.includes(name) && !isSafeUrl(interpolated)) continue;
       element[REACT_NAMES[name] ?? name] = interpolated;

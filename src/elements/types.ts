@@ -94,6 +94,14 @@ export interface ElementControls {
  * An element type as the editor uses it, built from its manifest (element.json, see manifest.ts)
  * and its behaviour (render).
  */
+/** A part of an element: its style properties and Style tab groups. */
+export interface ElementPart {
+  name: string;
+  title: string;
+  styleProperties: string[];
+  style: ControlGroup[];
+}
+
 export interface ElementDefinition<P extends Props = Props> {
   type: string;
   label: string;
@@ -116,4 +124,6 @@ export interface ElementDefinition<P extends Props = Props> {
   render: ComponentType<ElementRenderProps<P>>;
   /** Settings panel controls. */
   controls: ElementControls;
+  /** Inner pieces styled on their own (element.json parts), in manifest order. */
+  parts: ElementPart[];
 }

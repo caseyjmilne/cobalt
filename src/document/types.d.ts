@@ -68,8 +68,8 @@ export type StyleValues = Record<string, string>;
 
 export type StyleState = 'hover' | 'focus' | 'active';
 
-export type Styles = { base?: StyleValues; states?: Partial<Record<StyleState, Responsive<StyleValues>>> } & {
-  [breakpoint: BreakpointId]: StyleValues | Partial<Record<StyleState, Responsive<StyleValues>>> | undefined;
+export type Styles = { base?: StyleValues; states?: Partial<Record<StyleState, Responsive<StyleValues>>>; /** An element's parts (element.json parts), by name. */ parts?: Record<string, Styles> } & {
+  [breakpoint: BreakpointId]: StyleValues | Partial<Record<StyleState, Responsive<StyleValues>>> | Record<string, Styles> | undefined;
 };
 
 export type BindingSource = 'post' | 'meta' | 'acf' | 'term' | 'user' | 'option' | 'woo' | (string & {});

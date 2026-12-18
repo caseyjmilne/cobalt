@@ -64,7 +64,8 @@
         },
         "children": [
           "{{icon}}"
-        ]
+        ],
+        "part": "icon"
       },
       {
         "tag": "strong",
@@ -167,7 +168,7 @@
         "external": true,
         "image": "https://example.test/i.png"
       },
-      "html": "<button class=\"co-n_case0001\" href=\"https://example.test/\" title=\"Go (2.5)\" data-variant=\"ghost\" aria-label=\"Go\"><span class=\"btn-icon\">→</span><strong></strong>Go<small>ghost</small><em>external true</em><img alt=\"\" src=\"https://example.test/i.png\"></button>"
+      "html": "<button class=\"co-n_case0001\" href=\"https://example.test/\" title=\"Go (2.5)\" data-variant=\"ghost\" aria-label=\"Go\"><span class=\"co-n_case0001__icon btn-icon\">→</span><strong></strong>Go<small>ghost</small><em>external true</em><img alt=\"\" src=\"https://example.test/i.png\"></button>"
     },
     {
       "name": "tag fallback and rich text",
@@ -201,5 +202,11 @@
       "children": true,
       "html": "<span class=\"co-n_case0001\" href=\"#\" title=\"Hi (0)\" data-variant=\"solid\" aria-label=\"Hi\"><strong></strong>Hi<i>child</i></span>"
     }
-  ]
+  ],
+  "parts": {
+    "icon": {
+      "title": "Icon",
+      "styles": "text"
+    }
+  }
 }

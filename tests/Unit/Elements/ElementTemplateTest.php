@@ -30,7 +30,7 @@ class ElementTemplateTest extends TestCase {
 
 	public function testTheConformanceTemplateIsValid(): void {
 		$fixture = self::fixture();
-		$this->assertSame( array(), ElementTemplate::errors( $fixture['template'], $fixture['props'] ) );
+		$this->assertSame( array(), ElementTemplate::errors( $fixture['template'], $fixture['props'], array_keys( $fixture['parts'] ) ) );
 	}
 
 	#[DataProvider( 'cases' )]

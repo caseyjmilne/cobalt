@@ -27,6 +27,8 @@ export interface ElementManifest {
   /** The element's markup (template.ts): rendered on the canvas and the front end alike, no renderer code needed. */
   template?: TemplateTag;
   defaultStyles?: Styles;
+  /** Inner pieces of the element styled on their own (a template tag names one with `part`). */
+  parts?: Record<string, { title: string; styles: StylesDeclaration }>;
 }
 
 export type PropType = 'string' | 'rich-text' | 'enum' | 'url' | 'number' | 'boolean';
@@ -114,7 +116,27 @@ export function manifestErrors(manifest: ElementManifest): string[] {
   if (!manifest?.props || typeof manifest.props !== 'object' || Array.isArray(manifest.props)) errors.push('props: must be an object');
   if (manifest?.children !== undefined) errors.push(...childrenErrors(manifest.children));
   if (manifest?.styles !== undefined) errors.push(...styleErrors(manifest.styles));
-  if (manifest?.template !== undefined && manifest.props && typeof manifest.props === 'object') errors.push(...templateErrors(manifest.template, manifest.props));
+  if (manifest?.parts !== undefined) errors.push(...partsErrors(manifest.parts));
+  if (manifest?.template !== undefined && manifest.props && typeof manifest.props === 'object') errors.push(...templateErrors(manifest.template, manifest.props, Object.keys(manifest.parts ?? {})));
+  return errors;
+}
+
+function partsErrors(parts: unknown): string[] {
+  if (!parts || typeof parts !== 'object' || Array.isArray(parts)) return ['parts: must be an object'];
+  const errors: string[] = [];
+  for (const [name, part] of Object.entries(parts as Record<string, unknown>)) {
+    const path = `parts.${name}`;
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) errors.push(`${path}: a part name is lowercase letters, digits and hyphens, starting with a letter`);
+    if (!part || typeof part !== 'object' || Array.isArray(part)) {
+      errors.push(`${path}: must be { title, styles }`);
+      continue;
+    }
+    const { title, styles, ...rest } = part as Record<string, unknown>;
+    errors.push(...Object.keys(rest).map((key) => `${path}.${key}: unknown key`));
+    if (typeof title !== 'string' || title.trim() === '') errors.push(`${path}.title: must be a non-empty string`);
+    if (styles === undefined) errors.push(`${path}.styles: required (a preset or style features, as the element's styles)`);
+    else errors.push(...styleErrors(styles as ElementManifest['styles']).map((error) => `${path}.${error}`));
+  }
   return errors;
 }
 
@@ -158,6 +180,10 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     render: behaviour.render,
     styleProperties: [...new Set(Object.values(features).flat())],
     controls: { content, style: styleGroups(features) },
+    parts: Object.entries(manifest.parts ?? {}).map(([name, part]) => {
+      const partFeatures = resolveStyleFeatures(part.styles);
+      return { name, title: part.title, styleProperties: [...new Set(Object.values(partFeatures).flat())], style: styleGroups(partFeatures) };
+    }),
   };
 }
 

@@ -189,6 +189,12 @@
           "type": "object",
           "propertyNames": { "enum": ["hover", "focus", "active"] },
           "additionalProperties": { "$ref": "#/$defs/responsiveStyles" }
+        },
+        "parts": {
+          "description": "Node styles only: the element's parts (element.json parts) by name, each styled as a node is, without parts of its own. A part's states apply while the element is in that state.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+          "additionalProperties": { "$ref": "#/$defs/styles" }
         }
       },
       "propertyNames": { "$ref": "#/$defs/breakpointId" },

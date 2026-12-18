@@ -105,6 +105,11 @@ class ElementTypesTest extends TestCase {
 			'default of wrong type' => array( array( 'props' => array( 'text' => array( 'default' => 3 ) ) ), 'props.text.default:' ),
 			'unknown control'      => array( array( 'props' => array( 'text' => array( 'control' => 'slider' ) ) ), 'props.text.control:' ),
 			'children not a list'  => array( array( 'children' => array( 'allowed' => 'text' ) ), 'children.allowed:' ),
+			'bad part name'        => array( array( 'parts' => array( 'Icon' => array( 'title' => 'Icon', 'styles' => 'text' ) ) ), 'parts.Icon: a part name' ),
+			'part without styles'  => array( array( 'parts' => array( 'icon' => array( 'title' => 'Icon' ) ) ), 'parts.icon.styles: required' ),
+			'part bad styles'      => array( array( 'parts' => array( 'icon' => array( 'title' => 'Icon', 'styles' => array( 'shadow' => true ) ) ) ), 'parts.icon.styles.shadow: unknown style feature' ),
+			'template part unknown' => array( array( 'template' => array( 'tag' => 'a', 'children' => array( array( 'tag' => 'span', 'part' => 'icon' ) ) ) ), 'template.children[0].part: must name a part' ),
+			'template root part'   => array( array( 'parts' => array( 'icon' => array( 'title' => 'Icon', 'styles' => 'text' ) ), 'template' => array( 'tag' => 'a', 'part' => 'icon' ) ), 'template.part: the root is the element itself' ),
 			'unknown children key' => array( array( 'children' => array( 'min' => 1 ) ), 'children.min: unknown key' ),
 			'empty parent list'    => array( array( 'children' => array( 'parent' => array() ) ), 'children.parent:' ),
 			'max below one'        => array( array( 'children' => array( 'allowed' => null, 'max' => 0 ) ), 'children.max: must be' ),
@@ -200,6 +205,59 @@ class ElementTypesTest extends TestCase {
 		$this->assertSame( '"acme/button" can only be placed inside "acme/bar"', $errors['nodes.n_hero01.children.1'] ?? null );
 		$this->assertSame( '"acme/bar" takes at most 1 children', $errors['nodes.n_bar0001.children'] ?? null );
 		$this->assertArrayNotHasKey( 'nodes.n_bar0001.children.0', $errors, 'A button inside a bar is fine' );
+	}
+
+	public function testPartStylesAreValidatedAndNormalizedAgainstTheManifest(): void {
+		$types = ElementTypes::builtIn();
+		$types->register(
+			ElementManifest::fromArray(
+				self::button(
+					array(
+						'parts'    => array( 'icon' => array( 'title' => 'Icon', 'styles' => array( 'typography' => array( 'color' ) ) ) ),
+						'template' => array( 'tag' => 'a', 'children' => array( array( 'tag' => 'span', 'part' => 'icon', 'children' => array( '→' ) ), '{{text}}' ) ),
+					)
+				)
+			)
+		);
+		$this->assertSame( array( 'icon' => array( 'color' ) ), $types->parts( 'acme/button' ) );
+
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['children'][] = 'n_button1';
+		$document['nodes']['n_button1']              = array(
+			'id'       => 'n_button1',
+			'type'     => 'acme/button',
+			'parent'   => 'n_hero01',
+			'children' => array(),
+			'classes'  => array(),
+			'props'    => array(),
+			'styles'   => array(
+				'parts' => array(
+					'icon'  => array(
+						'base'   => array( 'color' => 'red', 'width' => '10px' ),
+						'states' => array( 'hover' => array( 'base' => array( 'color' => 'blue' ) ) ),
+					),
+					'badge' => array( 'base' => array( 'color' => 'red' ) ),
+				),
+			),
+			'bindings' => array(),
+			'flags'    => array( 'hidden' => false, 'locked' => false ),
+		);
+
+		$errors = array_column( ( new DocumentValidator( $types ) )->validate( $document ), 'message', 'path' );
+		$this->assertSame( array( 'nodes.n_button1.styles.parts.badge' => 'not a part of "acme/button"' ), $errors );
+
+		$normalized = ( new DocumentNormalizer( $types ) )->normalize( $document );
+		$this->assertSame(
+			array(
+				'icon' => array(
+					'base'   => array( 'color' => 'red' ),
+					'states' => array( 'hover' => array( 'base' => array( 'color' => 'blue' ) ) ),
+				),
+			),
+			$normalized['nodes']['n_button1']['styles']['parts'],
+			'Undeclared parts and styles the part does not support are dropped'
+		);
+		$this->assertStringContainsString( '<a class="co-n_button1"><span class="co-n_button1__icon">→</span>Click me</a>', DocumentRenderer::forTypes( $types )->render( $normalized ) );
 	}
 
 	public function testPluginElementsMustBeNamespaced(): void {

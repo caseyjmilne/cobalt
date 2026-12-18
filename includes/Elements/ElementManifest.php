@@ -14,11 +14,12 @@ use InvalidArgumentException;
 final class ElementManifest {
 
 	const NAME_PATTERN  = '/^[a-z][a-z0-9_-]*(\/[a-z][a-z0-9_-]*)?$/';
+	const PART_PATTERN  = '/^[a-z][a-z0-9-]*$/';
 	const PROP_PATTERN  = '/^[a-zA-Z][a-zA-Z0-9_]*$/';
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
 	/** Cobalt's controls a prop can use (plugins' are namespaced: vendor/name), and "none" to hide it. */
 	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'none' );
-	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles', 'template' );
+	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'template' );
 
 	/** @var array The manifest with defaults filled in. */
 	private $data;
@@ -64,6 +65,7 @@ final class ElementManifest {
 			'children'      => array(),
 			'styles'        => array(),
 			'defaultStyles' => array(),
+			'parts'         => array(),
 		);
 		$data['children'] += array(
 			'allowed' => array(),
@@ -104,7 +106,8 @@ final class ElementManifest {
 
 		$propsValid = isset( $data['props'] ) && is_array( $data['props'] ) && ! ( $data['props'] && array_is_list( $data['props'] ) );
 		if ( isset( $data['template'] ) && $propsValid ) {
-			array_push( $errors, ...ElementTemplate::errors( $data['template'], $data['props'] ) );
+			$parts = isset( $data['parts'] ) && is_array( $data['parts'] ) ? array_map( 'strval', array_keys( $data['parts'] ) ) : array();
+			array_push( $errors, ...ElementTemplate::errors( $data['template'], $data['props'], $parts ) );
 		}
 		if ( ! $propsValid ) {
 			$errors[] = 'props: must be an object';
@@ -122,6 +125,9 @@ final class ElementManifest {
 
 		if ( isset( $data['children'] ) ) {
 			array_push( $errors, ...self::childrenErrors( $data['children'] ) );
+		}
+		if ( isset( $data['parts'] ) ) {
+			array_push( $errors, ...self::partsErrors( $data['parts'] ) );
 		}
 
 		$styleErrors = isset( $data['styles'] ) ? StyleFeatures::errors( $data['styles'] ) : array();
@@ -168,6 +174,43 @@ final class ElementManifest {
 	 * @param mixed $definition
 	 * @return string[]
 	 */
+	/**
+	 * Problems with `parts`: { <name>: { title, styles } }, each part styled on its own.
+	 *
+	 * @param mixed $parts
+	 * @return string[]
+	 */
+	private static function partsErrors( $parts ): array {
+		if ( ! is_array( $parts ) || ( $parts && array_is_list( $parts ) ) ) {
+			return array( 'parts: must be an object' );
+		}
+		$errors = array();
+		foreach ( $parts as $name => $part ) {
+			$path = "parts.$name";
+			if ( ! preg_match( self::PART_PATTERN, (string) $name ) ) {
+				$errors[] = "$path: a part name is lowercase letters, digits and hyphens, starting with a letter";
+			}
+			if ( ! is_array( $part ) ) {
+				$errors[] = "$path: must be { title, styles }";
+				continue;
+			}
+			foreach ( array_diff( array_keys( $part ), array( 'title', 'styles' ) ) as $key ) {
+				$errors[] = "$path.$key: unknown key";
+			}
+			if ( ! isset( $part['title'] ) || ! is_string( $part['title'] ) || '' === trim( $part['title'] ) ) {
+				$errors[] = "$path.title: must be a non-empty string";
+			}
+			if ( ! isset( $part['styles'] ) ) {
+				$errors[] = "$path.styles: required (a preset or style features, as the element's styles)";
+				continue;
+			}
+			foreach ( StyleFeatures::errors( $part['styles'] ) as $error ) {
+				$errors[] = $path . '.' . $error;
+			}
+		}
+		return $errors;
+	}
+
 	/**
 	 * Problems with `children`: { allowed?, parent?, max? }.
 	 *
@@ -312,6 +355,19 @@ final class ElementManifest {
 	/** @return string[] The style properties a node of this type may set on itself. */
 	public function styleProperties(): array {
 		return StyleFeatures::properties( $this->styleFeatures() );
+	}
+
+	/**
+	 * The element's parts and the style properties each may set, by part name.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public function parts(): array {
+		$parts = array();
+		foreach ( $this->data['parts'] as $name => $part ) {
+			$parts[ (string) $name ] = StyleFeatures::properties( StyleFeatures::resolve( $part['styles'] ) );
+		}
+		return $parts;
 	}
 
 	/** Whether the element's markup comes from its template (no renderer code needed). */

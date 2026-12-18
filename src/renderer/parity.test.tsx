@@ -11,6 +11,8 @@ import kitchenSinkCss from '../../tests/fixtures/render/kitchen-sink.css?raw';
 import kitchenSinkHtml from '../../tests/fixtures/render/kitchen-sink.html?raw';
 import minimalCss from '../../tests/fixtures/render/minimal.css?raw';
 import minimalHtml from '../../tests/fixtures/render/minimal.html?raw';
+import parts from '../../tests/fixtures/render/parts.json';
+import partsCss from '../../tests/fixtures/render/parts.css?raw';
 import { useDocumentStore } from '../document/store';
 import type { Document } from '../document/types';
 import DocumentRenderer from './DocumentRenderer';
@@ -41,6 +43,16 @@ describe.each(cases)('front-end parity: $name', ({ document, css, html }) => {
     act(() => root.unmount());
 
     expect(markup + '\n').toBe(html);
+  });
+});
+
+describe('front-end parity: parts', () => {
+  it('generates the same part CSS as the PHP CssCompiler', () => {
+    expect(generateCss(parts as Document) + '\n').toBe(partsCss);
+  });
+
+  it('shows the edited state on the selected node\'s parts', () => {
+    expect(generateCss(parts as Document, {}, { forcedStates: { n_hero01: 'hover' } })).toContain('.co-n_hero01:hover .co-n_hero01__icon, .co-n_hero01.co-n_hero01 .co-n_hero01__icon {\n  color: #0000ff;');
   });
 });
 

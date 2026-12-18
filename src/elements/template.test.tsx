@@ -15,7 +15,7 @@ const props = conformance.props as unknown as Record<string, PropDef>;
 
 describe('template conformance', () => {
   it('the conformance template is valid', () => {
-    expect(templateErrors(template, props)).toEqual([]);
+    expect(templateErrors(template, props, Object.keys(conformance.parts))).toEqual([]);
   });
 
   it.each(conformance.cases.map((item) => [item.name, item] as const))('%s', (_name, item) => {
@@ -23,8 +23,8 @@ describe('template conformance', () => {
   });
 
   it('the parity kit passes the conformance cases and reports a mismatch', () => {
-    expect(checkTemplateCases({ template, props }, conformance.cases)).toEqual({});
-    const failures = checkTemplateCases({ template, props }, [{ name: 'wrong', props: {}, html: '<p></p>' }]);
+    expect(checkTemplateCases({ template, props, parts: conformance.parts }, conformance.cases)).toEqual({});
+    const failures = checkTemplateCases({ template, props, parts: conformance.parts }, [{ name: 'wrong', props: {}, html: '<p></p>' }]);
     expect(failures.wrong).toMatch(/^expected <p><\/p>, got /);
   });
 

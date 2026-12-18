@@ -328,23 +328,47 @@ class DocumentValidator {
 			}
 
 			$styles = $node['styles'];
-			if ( isset( $styles['states'] ) ) {
-				if ( ! is_array( $styles['states'] ) ) {
-					$this->error( "nodes.$id.styles.states", 'must be an object' );
+			if ( isset( $styles['parts'] ) ) {
+				$declared = isset( $node['type'] ) && is_string( $node['type'] ) ? $this->registry->parts( $node['type'] ) : array();
+				if ( ! is_array( $styles['parts'] ) || ( $styles['parts'] && array_is_list( $styles['parts'] ) ) ) {
+					$this->error( "nodes.$id.styles.parts", 'must be an object' );
 				} else {
-					foreach ( $styles['states'] as $state => $stateStyles ) {
-						if ( ! in_array( $state, Document::STATES, true ) ) {
-							$this->error( "nodes.$id.styles.states.$state", sprintf( 'unknown state, expected one of %s', implode( ', ', Document::STATES ) ) );
-						} elseif ( is_array( $stateStyles ) ) {
-							$this->checkBuckets( "nodes.$id.styles.states.$state", $stateStyles, $breakpointIds );
+					foreach ( $styles['parts'] as $part => $partStyles ) {
+						if ( ! isset( $declared[ $part ] ) ) {
+							$this->error( "nodes.$id.styles.parts.$part", sprintf( 'not a part of "%s"', $node['type'] ?? '' ) );
+						} elseif ( ! is_array( $partStyles ) ) {
+							$this->error( "nodes.$id.styles.parts.$part", 'must be an object' );
+						} else {
+							// A part has no parts of its own: "parts" in it is an unknown breakpoint.
+							$this->checkStyles( "nodes.$id.styles.parts.$part", $partStyles, $breakpointIds );
 						}
 					}
 				}
-				unset( $styles['states'] );
+				unset( $styles['parts'] );
 			}
 
-			$this->checkBuckets( "nodes.$id.styles", $styles, $breakpointIds );
+			$this->checkStyles( "nodes.$id.styles", $styles, $breakpointIds );
 		}
+	}
+
+	/** A styles object's buckets and states (base, breakpoints, states.<state>.<bucket>). */
+	private function checkStyles( string $path, array $styles, array $breakpointIds ): void {
+		if ( isset( $styles['states'] ) ) {
+			if ( ! is_array( $styles['states'] ) ) {
+				$this->error( "$path.states", 'must be an object' );
+			} else {
+				foreach ( $styles['states'] as $state => $stateStyles ) {
+					if ( ! in_array( $state, Document::STATES, true ) ) {
+						$this->error( "$path.states.$state", sprintf( 'unknown state, expected one of %s', implode( ', ', Document::STATES ) ) );
+					} elseif ( is_array( $stateStyles ) ) {
+						$this->checkBuckets( "$path.states.$state", $stateStyles, $breakpointIds );
+					}
+				}
+			}
+			unset( $styles['states'] );
+		}
+
+		$this->checkBuckets( $path, $styles, $breakpointIds );
 	}
 
 	private function checkBuckets( string $path, array $buckets, array $breakpointIds ): void {

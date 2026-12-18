@@ -97,9 +97,19 @@ export function validateDocument(document: Document): ValidationError[] {
 
     for (const key of ['layout', 'frame', 'styles', 'visibility'] as const) {
       for (const bucket of Object.keys(node[key] ?? {})) {
-        if (bucket !== 'base' && bucket !== 'states' && !breakpointIds.has(bucket)) {
+        if (bucket !== 'base' && bucket !== 'states' && !(key === 'styles' && bucket === 'parts') && !breakpointIds.has(bucket)) {
           error(`nodes.${id}.${key}.${bucket}`, `unknown breakpoint "${bucket}"`);
         }
+      }
+    }
+    // Parts the element declares, each with breakpoint buckets (and states) but no parts of its own.
+    for (const [part, partStyles] of Object.entries(node.styles.parts ?? {})) {
+      if (!element.parts.some((declared) => declared.name === part)) {
+        error(`nodes.${id}.styles.parts.${part}`, `not a part of "${node.type}"`);
+        continue;
+      }
+      for (const bucket of Object.keys(partStyles ?? {})) {
+        if (bucket !== 'base' && bucket !== 'states' && !breakpointIds.has(bucket)) error(`nodes.${id}.styles.parts.${part}.${bucket}`, `unknown breakpoint "${bucket}"`);
       }
     }
 

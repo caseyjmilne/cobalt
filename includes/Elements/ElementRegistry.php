@@ -33,6 +33,14 @@ interface ElementRegistry {
 	public function maxChildren( string $type ): ?int;
 
 	/**
+	 * The element's parts (inner pieces styled on their own) and the style properties each may
+	 * set, by part name.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public function parts( string $type ): array;
+
+	/**
 	 * Prop names declared in the element's props schema.
 	 *
 	 * @return string[]

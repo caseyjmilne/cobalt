@@ -307,12 +307,24 @@ export function setStyle(
   property: string,
   value: string | null,
   state: EditState = 'normal',
+  part?: string,
 ): Document {
   const node = document.nodes[id];
   if (!node) throw new MutationError(`Node "${id}" does not exist.`);
   const trimmed = checkStyleEdit(document, breakpointId, property, value);
+  const bucket = bucketFor(document, breakpointId);
+  if (!part) {
+    return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles: writeStyleValue(node.styles, bucket, state, property, trimmed) } } };
+  }
 
-  return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles: writeStyleValue(node.styles, bucketFor(document, breakpointId), state, property, trimmed) } } };
+  // A part's styles: an emptied part, and then an emptied `parts`, is removed.
+  const parts = { ...node.styles.parts };
+  const written = writeStyleValue(parts[part] ?? {}, bucket, state, property, trimmed);
+  if (Object.keys(written).length > 0) parts[part] = written;
+  else delete parts[part];
+  const styles: Styles = { ...node.styles, parts };
+  if (Object.keys(parts).length === 0) delete styles.parts;
+  return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
 }
 
 /**

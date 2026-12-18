@@ -47,6 +47,8 @@ import {
 export interface StyleTarget {
   target: StyleTargetId;
   state: EditState;
+  /** A part of the node (element.json parts); its styles are the node's own, so target is 'local'. */
+  part?: string;
 }
 
 interface DocumentState {
@@ -125,7 +127,7 @@ interface DocumentState {
    * The value that applies to the node at a breakpoint in the active state (or `state`), over its
    * classes and its own styles, and where it comes from.
    */
-  resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string, state?: EditState) => ResolvedStyle;
+  resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string, state?: EditState, part?: string) => ResolvedStyle;
   /** Hides or shows a node at a breakpoint; null goes back to inheriting. Returns false when not allowed. */
   setVisibility: (id: NodeId, breakpointId: BreakpointId, hidden: boolean | null) => boolean;
   /** Assigns a global class (at `index`, default last). A class the node already has is ignored. Returns false when not allowed. */
@@ -155,8 +157,8 @@ function className(classes: ClassState, id: string): string {
 
 /** The active target and state (editor UI state). */
 function activeStyleTarget(): StyleTarget {
-  const { activeTarget, activeState } = useEditorStore.getState();
-  return { target: activeTarget, state: activeState };
+  const { activeTarget, activeState, activePart } = useEditorStore.getState();
+  return activePart ? { target: 'local', state: activeState, part: activePart } : { target: activeTarget, state: activeState };
 }
 
 /** A node's name for history labels: its layer name, else its element's label. */
@@ -412,6 +414,14 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
     setStyle: (id, breakpointId, property, value, to = activeStyleTarget()) =>
       apply(
         (document, classes) => {
+          if (to.part) {
+            // A part's styles: only a part the element has, and what that part supports.
+            const element = getElement(document.nodes[id]?.type ?? '');
+            const part = element?.parts.find((candidate) => candidate.name === to.part);
+            if (!part) throw new MutationError(`${element?.label ?? 'The element'} has no part "${to.part}".`);
+            if (!part.styleProperties.includes(property)) throw new MutationError(`${element!.label} ${part.title} does not support "${property}".`);
+            return { document: setStyle(document, id, breakpointId, property, value, to.state, to.part), result: true };
+          }
           if (to.target === 'local') {
             // An element's own styles: only what its type supports (its manifest's style features).
             const element = getElement(document.nodes[id]?.type ?? '');
@@ -431,17 +441,18 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
           return { classes: withClassStyles(classes, to.target, styles), result: true };
         },
         (before, beforeClasses) => {
-          const where = to.target === 'local' ? nodeLabel(before, id) : className(beforeClasses, to.target);
+          const partTitle = to.part ? getElement(before.nodes[id]?.type ?? '')?.parts.find((part) => part.name === to.part)?.title ?? to.part : '';
+          const where = to.target === 'local' ? `${nodeLabel(before, id)}${partTitle ? ` ${partTitle}` : ''}` : className(beforeClasses, to.target);
           const state = to.state === 'normal' ? '' : ` (${to.state})`;
           return {
             label: `${value === null || value.trim() === '' ? 'Reset' : 'Set'} ${words(property)} on ${where}${state}${breakpointSuffix(before, breakpointId)}`,
-            mergeKey: `style:${to.target === 'local' ? id : `class:${to.target}`}:${breakpointId}:${to.state}:${property}`,
+            mergeKey: `style:${to.target === 'local' ? id : `class:${to.target}`}${to.part ? `:part:${to.part}` : ''}:${breakpointId}:${to.state}:${property}`,
           };
         },
         false,
       ),
-    resolveStyle: (id, breakpointId, property, state = useEditorStore.getState().activeState) =>
-      resolveStyle(get().document, id, breakpointId, property, { classes: get().classes, state }),
+    resolveStyle: (id, breakpointId, property, state = useEditorStore.getState().activeState, part = useEditorStore.getState().activePart ?? undefined) =>
+      resolveStyle(get().document, id, breakpointId, property, { classes: get().classes, state, part }),
     setVisibility: (id, breakpointId, hidden) =>
       apply(
         (document) => ({ document: setVisibility(document, id, breakpointId, hidden), result: true }),

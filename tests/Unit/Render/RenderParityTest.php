@@ -44,6 +44,13 @@ class RenderParityTest extends TestCase {
 		$this->assertSame( file_get_contents( $fixtures . '/classes-states.html' ), DocumentRenderer::withDefaultElements()->render( $fixture['document'], $fixture['classes'] ) . "\n" );
 	}
 
+	public function testPartStylesMatchTheEditor(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures/render';
+		$document = json_decode( file_get_contents( $fixtures . '/parts.json' ), true );
+
+		$this->assertSame( file_get_contents( $fixtures . '/parts.css' ), ( new CssCompiler() )->compile( $document ) . "\n" );
+	}
+
 	public function testWithoutClassStylesOnlyTheNodesOwnStylesApply(): void {
 		$fixture = json_decode( file_get_contents( dirname( __DIR__, 2 ) . '/fixtures/render/classes-states.json' ), true );
 		$css     = ( new CssCompiler() )->compile( $fixture['document'] );

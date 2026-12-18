@@ -109,7 +109,50 @@ class CssCompiler {
 			);
 		}
 
+		// 5. The nodes' parts: `.co-<id> .co-<id>__<part>`.
+		$sections[] = $this->section(
+			$breakpoints,
+			function ( callable $emit ) use ( $visible, $breakpoints ) {
+				foreach ( $visible as $id => $node ) {
+					foreach ( self::parts( $node ) as $part => $styles ) {
+						$emit( ".co-$id .co-{$id}__$part", $this->perBreakpoint( $styles, $breakpoints ) );
+					}
+				}
+			}
+		);
+
+		// 6. The parts in the element's states: `.co-<id>:hover .co-<id>__<part>`.
+		foreach ( self::STATES as $state ) {
+			$sections[] = $this->section(
+				$breakpoints,
+				function ( callable $emit ) use ( $visible, $breakpoints, $state ) {
+					foreach ( $visible as $id => $node ) {
+						foreach ( self::parts( $node ) as $part => $styles ) {
+							$emit( ".co-$id:$state .co-{$id}__$part", $this->perBreakpoint( $styles['states'][ $state ] ?? null, $breakpoints ) );
+						}
+					}
+				}
+			);
+		}
+
 		return implode( "\n\n", array_filter( $sections, 'strlen' ) );
+	}
+
+	/**
+	 * A node's part styles, by part name (names that are safe in a selector only).
+	 *
+	 * @return array<string, array>
+	 */
+	private static function parts( array $node ): array {
+		$parts = $node['styles']['parts'] ?? null;
+		if ( ! is_array( $parts ) ) {
+			return array();
+		}
+		return array_filter(
+			$parts,
+			static fn( $styles, $part ): bool => is_array( $styles ) && (bool) preg_match( '/^[a-z][a-z0-9-]*$/', (string) $part ),
+			ARRAY_FILTER_USE_BOTH
+		);
 	}
 
 	/**
