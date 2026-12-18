@@ -23,7 +23,8 @@ export interface ClassItem extends ClassLabel {
 export type TempClassId = `tmp_${string}`;
 
 export interface ClassBatchPayload {
-  created?: Array<{ tempId: TempClassId; name: string; styles?: Styles }>;
+  /** tempId: the editor's id for the class, usually a TempClassId (or the old id of a class brought back by undo). */
+  created?: Array<{ tempId: TempClassId | string; name: string; styles?: Styles }>;
   /** Partial updates: every field but id is optional. */
   updated?: Array<{ id: number; name?: string; styles?: Styles; order?: number }>;
   deleted?: number[];

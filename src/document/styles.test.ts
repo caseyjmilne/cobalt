@@ -60,15 +60,15 @@ describe('setStyle', () => {
 describe('resolveStyle', () => {
   it('on mobile inherits the tablet value', () => {
     const document = setStyle(fixture(), 'n_title1', 'tablet', 'color', 'red');
-    expect(resolveStyle(document, 'n_title1', 'mobile', 'color')).toEqual({ value: 'red', sourceBreakpointId: 'tablet' });
+    expect(resolveStyle(document, 'n_title1', 'mobile', 'color')).toMatchObject({ value: 'red', sourceBreakpointId: 'tablet', source: 'inherited' });
   });
 
   it('prefers the breakpoint own value, then wider ones, then base', () => {
     const document = fixture();
-    expect(resolveStyle(document, 'n_title1', 'mobile', 'fontSize')).toEqual({ value: '36px', sourceBreakpointId: 'mobile' });
-    expect(resolveStyle(document, 'n_title1', 'tablet', 'fontSize')).toEqual({ value: '64px', sourceBreakpointId: 'desktop' });
-    expect(resolveStyle(document, 'n_title1', 'desktop', 'fontSize')).toEqual({ value: '64px', sourceBreakpointId: 'desktop' });
-    expect(resolveStyle(document, 'n_title1', 'mobile', 'color')).toEqual({ value: undefined, sourceBreakpointId: undefined });
+    expect(resolveStyle(document, 'n_title1', 'mobile', 'fontSize')).toMatchObject({ value: '36px', sourceBreakpointId: 'mobile', source: 'local' });
+    expect(resolveStyle(document, 'n_title1', 'tablet', 'fontSize')).toMatchObject({ value: '64px', sourceBreakpointId: 'desktop', source: 'inherited' });
+    expect(resolveStyle(document, 'n_title1', 'desktop', 'fontSize')).toMatchObject({ value: '64px', sourceBreakpointId: 'desktop', source: 'local' });
+    expect(resolveStyle(document, 'n_title1', 'mobile', 'color')).toMatchObject({ value: undefined, sourceBreakpointId: undefined, source: null });
   });
 });
 

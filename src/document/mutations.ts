@@ -1,7 +1,7 @@
 import { getElement } from '../elements/registry';
 import { isAllowedStyleProperty, isSafeStyleValue } from './styleSafety';
-import { bucketFor, stylesAt } from './styles';
-import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props, Styles, StyleValues } from './types';
+import { bucketFor, writeStyleValue, type EditState } from './styles';
+import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props } from './types';
 
 /** Thrown when a mutation would break a spec §10 invariant. The document is left unchanged. */
 export class MutationError extends Error {}
@@ -250,9 +250,20 @@ export function setStyle(
   breakpointId: BreakpointId,
   property: string,
   value: string | null,
+  state: EditState = 'normal',
 ): Document {
   const node = document.nodes[id];
   if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  const trimmed = checkStyleEdit(document, breakpointId, property, value);
+
+  return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles: writeStyleValue(node.styles, bucketFor(document, breakpointId), state, property, trimmed) } } };
+}
+
+/**
+ * Checks a style edit (known breakpoint, allowlisted property, safe value) and returns the value
+ * to write: trimmed, or null to remove it.
+ */
+export function checkStyleEdit(document: Document, breakpointId: BreakpointId, property: string, value: string | null): string | null {
   if (!document.breakpoints.some((breakpoint) => breakpoint.id === breakpointId)) {
     throw new MutationError(`Unknown breakpoint "${breakpointId}".`);
   }
@@ -260,17 +271,7 @@ export function setStyle(
 
   const trimmed = value?.trim() ?? '';
   if (trimmed !== '' && !isSafeStyleValue(trimmed)) throw new MutationError(`Unsafe value for "${property}".`);
-
-  const bucket = bucketFor(document, breakpointId);
-  const values: StyleValues = { ...stylesAt(node.styles, bucket) };
-  if (trimmed === '') delete values[property];
-  else values[property] = trimmed;
-
-  const styles: Styles = { ...node.styles };
-  if (Object.keys(values).length > 0) styles[bucket] = values;
-  else delete styles[bucket];
-
-  return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
+  return trimmed === '' ? null : trimmed;
 }
 
 /**
@@ -296,8 +297,11 @@ export function setVisibility(document: Document, id: NodeId, breakpointId: Brea
   return { ...document, nodes: { ...document.nodes, [id]: next } };
 }
 
-/** A global class id as stored on nodes: a cobalt_class post id, as a string. */
-export const CLASS_ID_PATTERN = /^[0-9]+$/;
+/**
+ * A global class id on a node: a cobalt_class post id as a string, or in the editor a temporary
+ * id ("tmp_…") until autosave stores the class and replaces it.
+ */
+export const CLASS_ID_PATTERN = /^([0-9]+|tmp_[a-z0-9]+)$/;
 
 function classesNode(document: Document, id: NodeId): Node {
   const node = document.nodes[id];

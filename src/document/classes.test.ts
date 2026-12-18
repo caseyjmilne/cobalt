@@ -4,6 +4,7 @@ import duplicate from '../../tests/fixtures/documents/invalid-class-duplicate.js
 import nonNumeric from '../../tests/fixtures/documents/invalid-class-non-numeric.json';
 import onRoot from '../../tests/fixtures/documents/invalid-class-on-root.json';
 import unknown from '../../tests/fixtures/documents/invalid-class-unknown.json';
+import { classStateFrom } from './classes';
 import { emptyDocument } from './emptyDocument';
 import { useHistoryStore } from './history';
 import { addClass, insertNode, MutationError, removeClass, reorderClasses } from './mutations';
@@ -56,7 +57,8 @@ describe('class mutations', () => {
     expect(() => addClass(fixture(), 'root', '41')).toThrow(MutationError);
     expect(() => addClass(fixture(), 'n_missing1', '41')).toThrow(MutationError);
     expect(() => addClass(fixture(), 'n_title1', 'card')).toThrow(MutationError);
-    expect(() => addClass(fixture(), 'n_title1', 'tmp_a1')).toThrow(MutationError);
+    // Temporary ids are allowed in the editor, until autosave replaces them.
+    expect(addClass(fixture(), 'n_title1', 'tmp_a1').nodes.n_title1.classes).toEqual(['tmp_a1']);
   });
 
   it('clamps the index', () => {
@@ -87,8 +89,13 @@ describe('class mutations', () => {
   });
 });
 
+/** Saved classes 41 to 44 (.c41 …), as loaded from the server. */
+function loadedClasses() {
+  return classStateFrom([41, 42, 43, 44].map((id, order) => ({ id, name: `c${id}`, order, styles: {} })));
+}
+
 describe('store class actions', () => {
-  beforeEach(() => store().setDocument(fixture()));
+  beforeEach(() => store().setDocument(fixture(), loadedClasses()));
 
   const historyLabels = () => useHistoryStore.getState().entries.map((entry) => entry.label);
 
@@ -159,6 +166,7 @@ describe('store class actions', () => {
     const document = store().document;
 
     expect(store().addClass('root', '41')).toBe(false);
+    expect(store().addClass('n_title1', '99')).toBe(false); // not a loaded class
     expect(store().addClass('n_title1', 'card')).toBe(false);
     expect(store().removeClass('n_missing1', '41')).toBe(false);
     expect(store().reorderClasses('n_title1', ['41'])).toBe(false);

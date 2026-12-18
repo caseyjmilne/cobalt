@@ -1,40 +1,143 @@
-import type { BreakpointId, Document, NodeId, Styles, StyleValues } from './types';
+import type { ClassState } from './classes';
+import type { BreakpointId, Document, NodeId, StyleState, Styles, StyleValues } from './types';
 
 /** Where a style value comes from: `base` (the first, widest breakpoint) or a breakpoint id. */
 export type StyleBucket = 'base' | BreakpointId;
 
+/** The state style edits apply to: the normal state, or a pseudo-class (states.<state>). */
+export type EditState = 'normal' | StyleState;
+
+/** What styles are written to: the node's own styles, or one of its global classes (by id). */
+export type StyleTargetId = 'local' | string;
+
+/**
+ * Where a resolved value is set, as the style panel reports it:
+ * - 'local' / 'class:<id>': on that target, at exactly this breakpoint and state;
+ * - 'inherited': from a wider breakpoint, or from the normal state while editing a state;
+ * - null: not set anywhere.
+ */
+export type StyleSource = 'local' | `class:${string}` | 'inherited' | null;
+
 export interface ResolvedStyle {
   value: string | undefined;
-  /** The breakpoint the value is set on; undefined when it is not set anywhere in the cascade. */
+  source: StyleSource;
+  /** The target the value is set on. */
+  sourceTarget: StyleTargetId | undefined;
+  /** The breakpoint the value is set on; undefined when it is not set anywhere. */
   sourceBreakpointId: BreakpointId | undefined;
+  /** The state the value is set on. */
+  sourceState: EditState | undefined;
 }
+
+export interface ResolveOptions {
+  /** The classes the node's class ids refer to. Without them, only the node's own styles count. */
+  classes?: ClassState;
+  /** The state being edited. Default: normal. */
+  state?: EditState;
+  /** Leave out one cell, e.g. to find what resetting it would fall back to. */
+  skip?: { target: StyleTargetId; breakpointId: BreakpointId; state: EditState };
+}
+
+const UNSET: ResolvedStyle = { value: undefined, source: null, sourceTarget: undefined, sourceBreakpointId: undefined, sourceState: undefined };
 
 /** The styles key for a breakpoint: the base breakpoint (desktop) is stored under `base`. */
 export function bucketFor(document: Document, breakpointId: BreakpointId): StyleBucket {
   return document.breakpoints[0]?.id === breakpointId ? 'base' : breakpointId;
 }
 
-/**
- * The value that applies at `breakpointId`: desktop-first, so the breakpoint's own value, else the
- * nearest wider breakpoint's, else base.
- */
-export function resolveStyle(document: Document, id: NodeId, breakpointId: BreakpointId, property: string): ResolvedStyle {
-  const node = document.nodes[id];
-  const index = document.breakpoints.findIndex((breakpoint) => breakpoint.id === breakpointId);
-  if (!node || index < 0) return { value: undefined, sourceBreakpointId: undefined };
-
-  for (let i = index; i >= 0; i--) {
-    const breakpoint = document.breakpoints[i];
-    const values = stylesAt(node.styles, bucketFor(document, breakpoint.id));
-    if (values && typeof values[property] === 'string') {
-      return { value: values[property], sourceBreakpointId: breakpoint.id };
-    }
-  }
-
-  return { value: undefined, sourceBreakpointId: undefined };
-}
-
 export function stylesAt(styles: Styles, bucket: StyleBucket): StyleValues | undefined {
   const values = styles[bucket];
   return values && bucket !== 'states' ? (values as StyleValues) : undefined;
+}
+
+/** The values at a bucket in a state: `styles[bucket]`, or `styles.states[state][bucket]`. */
+export function valuesAt(styles: Styles, bucket: StyleBucket, state: EditState = 'normal'): StyleValues | undefined {
+  if (state === 'normal') return stylesAt(styles, bucket);
+  return styles.states?.[state]?.[bucket];
+}
+
+/**
+ * Styles with one property set (or removed, for null or '') at a bucket in a state. Emptied
+ * buckets, states and `states` are removed, so nothing stores "" or {}.
+ */
+export function writeStyleValue(styles: Styles, bucket: StyleBucket, state: EditState, property: string, value: string | null): Styles {
+  const write = (values: StyleValues | undefined): StyleValues | undefined => {
+    const next: StyleValues = { ...values };
+    if (value === null || value === '') delete next[property];
+    else next[property] = value;
+    return Object.keys(next).length > 0 ? next : undefined;
+  };
+
+  if (state === 'normal') {
+    const next: Styles = { ...styles };
+    const values = write(stylesAt(styles, bucket));
+    if (values) next[bucket] = values;
+    else delete next[bucket];
+    return next;
+  }
+
+  const stateStyles = { ...styles.states?.[state] };
+  const values = write(stateStyles[bucket]);
+  if (values) stateStyles[bucket] = values;
+  else delete stateStyles[bucket];
+
+  const states = { ...styles.states };
+  if (Object.keys(stateStyles).length > 0) states[state] = stateStyles;
+  else delete states[state];
+
+  const next: Styles = { ...styles };
+  if (Object.keys(states).length > 0) next.states = states;
+  else delete next.states;
+  return next;
+}
+
+/** The styles of a target: the node's own, or a class's (undefined if the class is not loaded). */
+function targetStyles(document: Document, id: NodeId, target: StyleTargetId, classes: ClassState | undefined): Styles | undefined {
+  if (target === 'local') return document.nodes[id]?.styles;
+  return classes?.classes[target]?.styles;
+}
+
+/**
+ * The value that applies to a node at `breakpointId` (and `state`), and where it comes from.
+ *
+ * Targets, later wins: the node's classes in order, then its own styles. So the node's own styles
+ * are looked at first, then its classes from last to first; the first target with a value wins.
+ * Within a target: the state (when editing one) over the normal state, each desktop-first (the
+ * breakpoint's own value, else the nearest wider breakpoint's, else base).
+ */
+export function resolveStyle(document: Document, id: NodeId, breakpointId: BreakpointId, property: string, options: ResolveOptions = {}): ResolvedStyle {
+  const node = document.nodes[id];
+  const index = document.breakpoints.findIndex((breakpoint) => breakpoint.id === breakpointId);
+  if (!node || index < 0) return UNSET;
+
+  const state = options.state ?? 'normal';
+  const targets: StyleTargetId[] = ['local', ...[...(node.classes ?? [])].reverse()];
+  const states: EditState[] = state === 'normal' ? ['normal'] : [state, 'normal'];
+  const { skip } = options;
+
+  for (const target of targets) {
+    const styles = targetStyles(document, id, target, options.classes);
+    if (!styles) continue;
+
+    for (const candidateState of states) {
+      for (let i = index; i >= 0; i--) {
+        const breakpoint = document.breakpoints[i];
+        if (skip && skip.target === target && skip.breakpointId === breakpoint.id && skip.state === candidateState) continue;
+
+        const value = valuesAt(styles, bucketFor(document, breakpoint.id), candidateState)?.[property];
+        if (typeof value !== 'string') continue;
+
+        const exact = breakpoint.id === breakpointId && candidateState === state;
+        return {
+          value,
+          source: exact ? (target === 'local' ? 'local' : `class:${target}`) : 'inherited',
+          sourceTarget: target,
+          sourceBreakpointId: breakpoint.id,
+          sourceState: candidateState,
+        };
+      }
+    }
+  }
+
+  return UNSET;
 }

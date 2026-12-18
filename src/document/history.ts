@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { ClassState } from './classes';
 import type { Document } from './types';
 
 /**
@@ -16,6 +17,11 @@ export interface HistoryEntry {
   at: number;
   /** The document after this step. */
   document: Document;
+  /**
+   * The global classes after this step. Kept in this session only: points restored from the
+   * server have none, and jumping to them leaves the classes as they are.
+   */
+  classes?: ClassState;
   /** Steps with the same key in quick succession merge into one (typing, dragging, nudging). */
   mergeKey?: string;
 }
@@ -36,18 +42,20 @@ interface HistoryState {
   /** The current point. Entries after it can be redone. */
   index: number;
   /** Starts a new history with one point, e.g. when a document is loaded. */
-  reset: (document: Document, label?: string) => void;
+  reset: (document: Document, label?: string, classes?: ClassState) => void;
   /** Adds a point after the current one, dropping any redo points. */
-  record: (document: Document, label: string, mergeKey?: string, now?: number) => void;
-  /** Moves to a point and returns its document, or null if there is no such point. */
-  jumpTo: (index: number) => Document | null;
+  record: (document: Document, label: string, mergeKey?: string, now?: number, classes?: ClassState) => void;
+  /** Moves to a point and returns it, or null if there is no such point. */
+  jumpTo: (index: number) => HistoryEntry | null;
+  /** Rewrites every point's document and classes, e.g. to replace temporary class ids after a save. */
+  rewrite: (document: (document: Document) => Document, classes: (classes: ClassState) => ClassState, mergeKey?: (key: string) => string) => void;
   /** The history to store: without merge keys, which only matter within a session. */
   toStored: () => StoredHistory;
   /**
    * Restores a stored history for `document` (the loaded page). The current point becomes that
    * document exactly. Returns false, leaving the history as is, when the stored one is unusable.
    */
-  hydrate: (stored: unknown, document: Document) => boolean;
+  hydrate: (stored: unknown, document: Document, classes?: ClassState) => boolean;
 }
 
 let nextId = 1;
@@ -56,22 +64,22 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
   entries: [],
   index: -1,
 
-  reset: (document, label = 'Opened') =>
-    set({ entries: [{ id: nextId++, label, at: Date.now(), document }], index: 0 }),
+  reset: (document, label = 'Opened', classes) =>
+    set({ entries: [{ id: nextId++, label, at: Date.now(), document, classes }], index: 0 }),
 
-  record: (document, label, mergeKey, now = Date.now()) => {
+  record: (document, label, mergeKey, now = Date.now(), classes) => {
     const { entries, index } = get();
     const kept = entries.slice(0, index + 1);
     const last = kept[kept.length - 1];
 
     // Merge into the current point: same target, still going (and never into the first point).
     if (mergeKey && last && kept.length > 1 && last.mergeKey === mergeKey && now - last.at < MERGE_WINDOW) {
-      kept[kept.length - 1] = { ...last, document, at: now };
+      kept[kept.length - 1] = { ...last, document, classes, at: now };
       set({ entries: kept, index: kept.length - 1 });
       return;
     }
 
-    kept.push({ id: nextId++, label, at: now, document, mergeKey });
+    kept.push({ id: nextId++, label, at: now, document, classes, mergeKey });
     const trimmed = kept.length > MAX_ENTRIES ? kept.slice(kept.length - MAX_ENTRIES) : kept;
     set({ entries: trimmed, index: trimmed.length - 1 });
   },
@@ -81,12 +89,22 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
     index: get().index,
   }),
 
-  hydrate: (stored, document) => {
+  rewrite: (rewriteDocument, rewriteClasses, rewriteMergeKey) =>
+    set({
+      entries: get().entries.map((entry) => ({
+        ...entry,
+        document: rewriteDocument(entry.document),
+        classes: entry.classes && rewriteClasses(entry.classes),
+        mergeKey: entry.mergeKey && rewriteMergeKey ? rewriteMergeKey(entry.mergeKey) : entry.mergeKey,
+      })),
+    }),
+
+  hydrate: (stored, document, classes) => {
     if (!isStoredHistory(stored)) return false;
 
     const entries: HistoryEntry[] = stored.entries.slice(-MAX_ENTRIES).map((entry) => ({ ...entry }));
     const index = Math.min(entries.length - 1, Math.max(0, stored.index - (stored.entries.length - entries.length)));
-    entries[index] = { ...entries[index], document };
+    entries[index] = { ...entries[index], document, classes };
     nextId = Math.max(nextId, ...entries.map((entry) => entry.id + 1));
 
     set({ entries, index });
@@ -97,7 +115,7 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
     const { entries } = get();
     if (target < 0 || target >= entries.length) return null;
     set({ index: target });
-    return entries[target].document;
+    return entries[target];
   },
 }));
 

@@ -1,11 +1,28 @@
 import { create } from 'zustand';
+import { useEditorStore } from '../editor/editorStore';
 import { getElement } from '../elements/registry';
+import { replaceTempClassIds } from './classIds';
+import {
+  ClassError,
+  classChanges,
+  cleanClassName,
+  createClass,
+  deleteClass,
+  EMPTY_CLASS_STATE,
+  hasClassChanges,
+  renameClass,
+  replaceClassIdsInState,
+  setClassStyles,
+  withClassStyles,
+  type ClassState,
+} from './classes';
 import { emptyDocument } from './emptyDocument';
 import { useHistoryStore } from './history';
-import { resolveStyle, type ResolvedStyle } from './styles';
-import type { BreakpointId, Document, FrameValues, Node, NodeId } from './types';
+import { bucketFor, resolveStyle, writeStyleValue, type EditState, type ResolvedStyle, type StyleTargetId } from './styles';
+import type { BreakpointId, Document, FrameValues, Node, NodeId, Styles } from './types';
 import {
   addClass,
+  checkStyleEdit,
   insertNode,
   moveNode,
   MutationError,
@@ -22,18 +39,44 @@ import {
   type MoveNodeOptions,
 } from './mutations';
 
+/** Where a style edit goes: a target (the node, or one of its classes) and a state. */
+export interface StyleTarget {
+  target: StyleTargetId;
+  state: EditState;
+}
+
 interface DocumentState {
   document: Document;
   /** The document as last saved; the document is dirty when it is anything else. */
   savedDocument: Document;
-  /** True when the document differs from the saved one (undoing back to it makes it clean). */
+  /** Every global class, with its draft (preview) styles, and their order. */
+  classes: ClassState;
+  /** The classes as the server last stored them; class changes are saved against these. */
+  savedClasses: ClassState;
+  /** True when the document or the classes differ from the saved ones (undoing back to them makes it clean). */
   isDirty: boolean;
-  /** Replaces the document as loaded or saved: clean, and history starts over. */
-  setDocument: (document: Document) => void;
+  /** Replaces the document (and the classes) as loaded: clean, and history starts over. */
+  setDocument: (document: Document, classes?: ClassState) => void;
   /** Replaces the whole document as one undoable step, e.g. "Clear page". */
   replaceDocument: (document: Document, label: string) => void;
   /** Marks `document` as saved. */
   markSaved: (document: Document) => void;
+  /** Marks the classes the server stored (from a class save's response). */
+  markClassesSaved: (classes: ClassState) => void;
+  /**
+   * After a class save: replaces saved ids (idMap: sent id → stored id) in the classes, the
+   * document and every history point. Returns `sent`, the document as it was sent, with its ids
+   * replaced (the same object the store now holds if nothing changed meanwhile).
+   */
+  applyClassIdMap: (idMap: Record<string, number>, sent: Document) => Document;
+  /** Creates a class (temporary id until saved). Returns its id, or null for an invalid or taken name. */
+  createClass: (name: string) => string | null;
+  /** Renames a class everywhere. Returns false for an invalid or taken name. */
+  renameClass: (id: string, name: string) => boolean;
+  /** Deletes a class and takes it off every node of this document. */
+  deleteClass: (id: string) => boolean;
+  /** Replaces a class's styles. Returns false for a disallowed property or unsafe value. */
+  setClassStyles: (id: string, styles: Styles) => boolean;
   /** Steps back one point in history. Returns false when there is nothing to undo. */
   undo: () => boolean;
   /** Steps forward one point. Returns false when there is nothing to redo. */
@@ -54,10 +97,17 @@ interface DocumentState {
   setNodeFlags: (id: NodeId, flags: Partial<Node['flags']>) => boolean;
   /** Merges props; null removes a prop. Returns false when not allowed. */
   updateProps: (id: NodeId, patch: Record<string, Node['props'][string] | null>) => boolean;
-  /** Sets a style at a breakpoint; null or '' removes it there. Returns false for a disallowed property or unsafe value. */
-  setStyle: (id: NodeId, breakpointId: BreakpointId, property: string, value: string | null) => boolean;
-  /** The value that applies at a breakpoint, and which breakpoint it comes from. */
-  resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string) => ResolvedStyle;
+  /**
+   * Sets a style at a breakpoint; null or '' removes it there. Writes to the active target (the
+   * node's styles, or the active class's) in the active state, unless `to` says otherwise.
+   * Returns false for a disallowed property, an unsafe value, or a class the node does not have.
+   */
+  setStyle: (id: NodeId, breakpointId: BreakpointId, property: string, value: string | null, to?: StyleTarget) => boolean;
+  /**
+   * The value that applies to the node at a breakpoint in the active state (or `state`), over its
+   * classes and its own styles, and where it comes from.
+   */
+  resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string, state?: EditState) => ResolvedStyle;
   /** Hides or shows a node at a breakpoint; null goes back to inheriting. Returns false when not allowed. */
   setVisibility: (id: NodeId, breakpointId: BreakpointId, hidden: boolean | null) => boolean;
   /** Assigns a global class (at `index`, default last). A class the node already has is ignored. Returns false when not allowed. */
@@ -72,6 +122,23 @@ interface DocumentState {
 interface Step {
   label: string;
   mergeKey?: string;
+}
+
+/** What a mutation returns: the new document and/or classes (unchanged when left out). */
+interface Change<T> {
+  document?: Document;
+  classes?: ClassState;
+  result: T;
+}
+
+function className(classes: ClassState, id: string): string {
+  return `.${classes.classes[id]?.name ?? id}`;
+}
+
+/** The active target and state (editor UI state). */
+function activeStyleTarget(): StyleTarget {
+  const { activeTarget, activeState } = useEditorStore.getState();
+  return { target: activeTarget, state: activeState };
 }
 
 /** A node's name for history labels: its layer name, else its element's label. */
@@ -93,22 +160,29 @@ function breakpointSuffix(document: Document, breakpointId: BreakpointId): strin
 }
 
 export const useDocumentStore = create<DocumentState>()((set, get) => {
-  /** Sets the document; dirty means "not the saved one". */
-  const show = (document: Document) => set({ document, isDirty: document !== get().savedDocument });
+  const dirty = (state: Pick<DocumentState, 'document' | 'savedDocument' | 'classes' | 'savedClasses'>): boolean =>
+    state.document !== state.savedDocument || hasClassChanges(classChanges(state.classes, state.savedClasses));
 
-  /** Applies a mutation as one history step; a MutationError leaves everything unchanged. */
-  const apply = <T>(mutate: (document: Document) => { document: Document; result: T }, step: (before: Document) => Step, fallback: T): T => {
+  /** Shows a document and classes; dirty means "not the saved ones". The active class is dropped if it no longer applies. */
+  const show = (document: Document, classes: ClassState = get().classes) => {
+    set({ document, classes, isDirty: dirty({ ...get(), document, classes }) });
+    useEditorStore.getState().reconcileActiveTarget();
+  };
+
+  /** Applies a mutation as one history step; a MutationError or ClassError leaves everything unchanged. */
+  const apply = <T>(mutate: (document: Document, classes: ClassState) => Change<T>, step: (before: Document, beforeClasses: ClassState) => Step, fallback: T): T => {
     try {
       const before = get().document;
-      const { document, result } = mutate(before);
+      const beforeClasses = get().classes;
+      const { document = before, classes = beforeClasses, result } = mutate(before, beforeClasses);
       // Nothing changed (e.g. a class the node already has): no history point, not dirty.
-      if (document === before) return result;
-      const { label, mergeKey } = step(before);
-      show(document);
-      useHistoryStore.getState().record(document, label, mergeKey);
+      if (document === before && classes === beforeClasses) return result;
+      const { label, mergeKey } = step(before, beforeClasses);
+      show(document, classes);
+      useHistoryStore.getState().record(document, label, mergeKey, undefined, classes);
       return result;
     } catch (error) {
-      if (error instanceof MutationError) {
+      if (error instanceof MutationError || error instanceof ClassError) {
         console.warn(`[cobalt] ${error.message}`);
         return fallback;
       }
@@ -117,9 +191,10 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
   };
 
   const jump = (index: number): boolean => {
-    const document = useHistoryStore.getState().jumpTo(index);
-    if (!document) return false;
-    show(document);
+    const entry = useHistoryStore.getState().jumpTo(index);
+    if (!entry) return false;
+    // Points restored from an earlier session carry no classes: the classes stay as they are.
+    show(entry.document, entry.classes ?? get().classes);
     return true;
   };
 
@@ -129,17 +204,96 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
     // Blank until the document is loaded from the server.
     document: initial,
     savedDocument: initial,
+    classes: EMPTY_CLASS_STATE,
+    savedClasses: EMPTY_CLASS_STATE,
     isDirty: false,
 
-    setDocument: (document) => {
-      set({ document, savedDocument: document, isDirty: false });
-      useHistoryStore.getState().reset(document);
+    setDocument: (document, classes = get().classes) => {
+      set({ document, savedDocument: document, classes, savedClasses: classes, isDirty: false });
+      useHistoryStore.getState().reset(document, undefined, classes);
+      useEditorStore.getState().reconcileActiveTarget();
     },
     replaceDocument: (document, label) => {
       show(document);
-      useHistoryStore.getState().record(document, label);
+      useHistoryStore.getState().record(document, label, undefined, undefined, get().classes);
     },
-    markSaved: (document) => set({ savedDocument: document, isDirty: get().document !== document }),
+    markSaved: (document) => set((state) => ({ savedDocument: document, isDirty: dirty({ ...state, savedDocument: document }) })),
+    markClassesSaved: (savedClasses) => set((state) => ({ savedClasses, isDirty: dirty({ ...state, savedClasses }) })),
+
+    applyClassIdMap: (idMap, sent) => {
+      if (Object.keys(idMap).length === 0) return sent;
+      // The same document object (e.g. in several history points) is rewritten once, to one object.
+      const rewritten = new Map<Document, Document>();
+      const rewriteDocument = (document: Document): Document => {
+        let next = rewritten.get(document);
+        if (!next) {
+          next = replaceTempClassIds(document, idMap);
+          rewritten.set(document, next);
+        }
+        return next;
+      };
+      const rewrittenClasses = new Map<ClassState, ClassState>();
+      const rewriteClasses = (classes: ClassState): ClassState => {
+        let next = rewrittenClasses.get(classes);
+        if (!next) {
+          next = replaceClassIdsInState(classes, idMap);
+          rewrittenClasses.set(classes, next);
+        }
+        return next;
+      };
+
+      const sentRewritten = rewriteDocument(sent);
+      // Merge keys name class ids too ("style:class:tmp_…:…"), so edits keep merging after a save.
+      const rewriteMergeKey = (key: string) => key.split(':').map((part) => (part in idMap ? String(idMap[part]) : part)).join(':');
+      useHistoryStore.getState().rewrite(rewriteDocument, rewriteClasses, rewriteMergeKey);
+      const state = get();
+      const document = rewriteDocument(state.document);
+      const classes = rewriteClasses(state.classes);
+      set({ document, classes, isDirty: dirty({ ...state, document, classes }) });
+      // The active class may have been renumbered.
+      const { activeTarget } = useEditorStore.getState();
+      if (activeTarget in idMap) useEditorStore.setState({ activeTarget: String(idMap[activeTarget]) });
+      return sentRewritten;
+    },
+
+    createClass: (name) =>
+      apply<string | null>(
+        (_document, classes) => {
+          const created = createClass(classes, name);
+          return { classes: created.state, result: created.id };
+        },
+        () => ({ label: `Create class .${cleanClassName(name)}` }),
+        null,
+      ),
+    renameClass: (id, name) =>
+      apply(
+        (_document, classes) => ({ classes: renameClass(classes, id, name), result: true }),
+        (_before, beforeClasses) => ({ label: `Rename class ${className(beforeClasses, id)} to .${cleanClassName(name)}` }),
+        false,
+      ),
+    deleteClass: (id) =>
+      apply(
+        (document, classes) => {
+          const next = deleteClass(classes, id);
+          // Take it off every node of this document, so the document stays valid.
+          let nodes: Document['nodes'] | null = null;
+          for (const node of Object.values(document.nodes)) {
+            if (node.classes?.includes(id)) {
+              nodes ??= { ...document.nodes };
+              nodes[node.id] = { ...node, classes: node.classes.filter((classId) => classId !== id) };
+            }
+          }
+          return { document: nodes ? { ...document, nodes } : document, classes: next, result: true };
+        },
+        (_before, beforeClasses) => ({ label: `Delete class ${className(beforeClasses, id)}` }),
+        false,
+      ),
+    setClassStyles: (id, styles) =>
+      apply(
+        (_document, classes) => ({ classes: setClassStyles(classes, id, styles), result: true }),
+        (_before, beforeClasses) => ({ label: `Change the styles of ${className(beforeClasses, id)}`, mergeKey: `class-styles:${id}` }),
+        false,
+      ),
 
     undo: () => jump(useHistoryStore.getState().index - 1),
     redo: () => jump(useHistoryStore.getState().index + 1),
@@ -199,16 +353,34 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
         },
         false,
       ),
-    setStyle: (id, breakpointId, property, value) =>
+    setStyle: (id, breakpointId, property, value, to = activeStyleTarget()) =>
       apply(
-        (document) => ({ document: setStyle(document, id, breakpointId, property, value), result: true }),
-        (before) => ({
-          label: `${value === null || value.trim() === '' ? 'Reset' : 'Set'} ${words(property)} on ${nodeLabel(before, id)}${breakpointSuffix(before, breakpointId)}`,
-          mergeKey: `style:${id}:${breakpointId}:${property}`,
-        }),
+        (document, classes) => {
+          if (to.target === 'local') return { document: setStyle(document, id, breakpointId, property, value, to.state), result: true };
+
+          // A class: only one the node has (the style panel edits the selected node's classes).
+          const node = document.nodes[id];
+          if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+          if (!node.classes?.includes(to.target)) throw new MutationError(`The node does not have class "${to.target}".`);
+          const item = classes.classes[to.target];
+          if (!item) throw new MutationError(`There is no class "${to.target}".`);
+
+          const written = checkStyleEdit(document, breakpointId, property, value);
+          const styles = writeStyleValue(item.styles, bucketFor(document, breakpointId), to.state, property, written);
+          return { classes: withClassStyles(classes, to.target, styles), result: true };
+        },
+        (before, beforeClasses) => {
+          const where = to.target === 'local' ? nodeLabel(before, id) : className(beforeClasses, to.target);
+          const state = to.state === 'normal' ? '' : ` (${to.state})`;
+          return {
+            label: `${value === null || value.trim() === '' ? 'Reset' : 'Set'} ${words(property)} on ${where}${state}${breakpointSuffix(before, breakpointId)}`,
+            mergeKey: `style:${to.target === 'local' ? id : `class:${to.target}`}:${breakpointId}:${to.state}:${property}`,
+          };
+        },
         false,
       ),
-    resolveStyle: (id, breakpointId, property) => resolveStyle(get().document, id, breakpointId, property),
+    resolveStyle: (id, breakpointId, property, state = useEditorStore.getState().activeState) =>
+      resolveStyle(get().document, id, breakpointId, property, { classes: get().classes, state }),
     setVisibility: (id, breakpointId, hidden) =>
       apply(
         (document) => ({ document: setVisibility(document, id, breakpointId, hidden), result: true }),
@@ -221,7 +393,10 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
       ),
     addClass: (id, classId, index) =>
       apply(
-        (document) => ({ document: addClass(document, id, classId, index), result: true }),
+        (document, classes) => {
+          if (!classes.classes[classId]) throw new MutationError(`There is no class "${classId}".`);
+          return { document: addClass(document, id, classId, index), result: true };
+        },
         (before) => ({ label: `Add a class to ${nodeLabel(before, id)}` }),
         false,
       ),

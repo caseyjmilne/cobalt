@@ -16,19 +16,24 @@ function respond(status: number, body: unknown) {
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
-const posts = () => fetchMock.mock.calls.filter(([, init]) => init.method === 'POST');
+const isClassRequest = (url: string) => String(url).includes('cobalt/v1/classes');
+const posts = () => fetchMock.mock.calls.filter(([url, init]) => init.method === 'POST' && !isClassRequest(url));
 const postedDocument = (n: number) => JSON.parse(posts()[n][1].body).document as Document;
 const label = () => saveLabel(useSyncStore.getState().saveStatus, useDocumentStore.getState().isDirty);
 
 beforeEach(() => {
   vi.useFakeTimers();
-  window.cobaltConfig = { documentUrl: 'https://example.test/wp-json/cobalt/v1/test-document', nonce: 'abc123', dev: true };
-  fetchMock = vi.fn((_url: string, init: RequestInit) => (init.method === 'POST' ? respond(200, { saved: true }) : respond(200, { document: fixture() })));
+  window.cobaltConfig = { documentUrl: 'https://example.test/wp-json/cobalt/v1/test-document', nonce: 'abc123', dev: true, restRoot: 'https://example.test/wp-json/' };
+  // No global classes here (see classSync.test.ts).
+  fetchMock = vi.fn((url: string, init: RequestInit) => {
+    if (isClassRequest(url)) return respond(200, []);
+    return init.method === 'POST' ? respond(200, { saved: true }) : respond(200, { document: fixture() });
+  });
   vi.stubGlobal('fetch', fetchMock);
   resetAutosave();
   useSyncStore.setState({ loadStatus: 'idle', loadError: null, saveStatus: 'idle', saveErrors: [] });
   useDocumentStore.getState().setDocument(fixture());
-  useEditorStore.setState({ selectedId: null, hoveredId: null });
+  useEditorStore.setState({ selectedId: null, hoveredId: null, activeTarget: 'local', activeState: 'normal' });
 });
 
 afterEach(() => {

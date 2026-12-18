@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useDocumentStore } from '../../document/store';
-import { resolveStyle } from '../../document/styles';
+import type { ClassState } from '../../document/classes';
+import { resolveStyle, type ResolvedStyle, type StyleTargetId } from '../../document/styles';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
 import { isResponsiveControl, type ControlDef, type ControlGroup } from '../../elements/types';
@@ -43,23 +44,50 @@ function SharedOnly({ def, children }: { def: ControlDef; children: React.ReactN
   );
 }
 
-/** The active breakpoint, the resolved value of `property` there and where it comes from. */
+/**
+ * Where a resolved value comes from, relative to what is being edited: the class (or Local) when
+ * it is another target, then the breakpoint and the state when they differ. "" when it is the
+ * edited cell itself.
+ */
+function sourceLabel(resolved: ResolvedStyle, edited: { target: StyleTargetId; breakpointId: string; state: string }, classes: ClassState, breakpoints: Array<{ id: string; label: string }>): string {
+  const parts: string[] = [];
+  if (resolved.sourceTarget !== edited.target) {
+    parts.push(resolved.sourceTarget === 'local' ? 'Local' : `.${classes.classes[resolved.sourceTarget ?? '']?.name ?? resolved.sourceTarget}`);
+  }
+  if (resolved.sourceBreakpointId !== edited.breakpointId) {
+    parts.push(breakpoints.find((breakpoint) => breakpoint.id === resolved.sourceBreakpointId)?.label ?? String(resolved.sourceBreakpointId));
+  }
+  if (resolved.sourceState !== edited.state) parts.push(resolved.sourceState === 'normal' ? 'Normal' : `:${resolved.sourceState}`);
+  return parts.join(' · ');
+}
+
+/**
+ * The active breakpoint, the value of `property` that applies there (over the node's classes and
+ * its own styles, in the active state) and where it comes from. "Set here" means set on the active
+ * target (Local or a class) at this breakpoint and state: what edits and reset change.
+ */
 function useResolved(nodeId: NodeId, property: string) {
   const breakpointId = useEditorStore((state) => state.activeBreakpointId);
-  const value = useDocumentStore((state) => resolveStyle(state.document, nodeId, breakpointId, property).value);
-  const source = useDocumentStore((state) => resolveStyle(state.document, nodeId, breakpointId, property).sourceBreakpointId);
-  const sourceLabel = useDocumentStore((state) => state.document.breakpoints.find((breakpoint) => breakpoint.id === source)?.label);
-  // Set at a narrower breakpoint: what it overrides, i.e. what reset goes back to.
-  const overrides = useDocumentStore((state) => {
-    if (source !== breakpointId) return undefined;
-    const { breakpoints } = state.document;
-    const wider = breakpoints[breakpoints.findIndex((breakpoint) => breakpoint.id === breakpointId) - 1];
-    if (!wider) return undefined;
-    const inherited = resolveStyle(state.document, nodeId, wider.id, property);
-    const label = breakpoints.find((breakpoint) => breakpoint.id === inherited.sourceBreakpointId)?.label;
-    return inherited.value !== undefined && label ? `${label}: ${inherited.value}` : undefined;
+  const target = useEditorStore((state) => state.activeTarget);
+  const editState = useEditorStore((state) => state.activeState);
+  const edited = { target, breakpointId, state: editState };
+  const resolveHere = (state: { document: Parameters<typeof resolveStyle>[0]; classes: ClassState }, skipEdited = false) =>
+    resolveStyle(state.document, nodeId, breakpointId, property, { classes: state.classes, state: editState, ...(skipEdited && { skip: edited }) });
+
+  const value = useDocumentStore((state) => resolveHere(state).value);
+  const from = useDocumentStore((state) => {
+    const resolved = resolveHere(state);
+    return resolved.value === undefined ? undefined : sourceLabel(resolved, edited, state.classes, state.document.breakpoints);
   });
-  return { breakpointId, value, setHere: source === breakpointId, inheritedFrom: source && source !== breakpointId ? sourceLabel : undefined, overrides };
+  // Set here: what it overrides, i.e. what reset goes back to.
+  const overrides = useDocumentStore((state) => {
+    if (from !== '') return undefined;
+    const fallback = resolveHere(state, true);
+    if (fallback.value === undefined) return undefined;
+    const label = sourceLabel(fallback, edited, state.classes, state.document.breakpoints);
+    return label ? `${label}: ${fallback.value}` : fallback.value;
+  });
+  return { breakpointId, value, setHere: from === '', inheritedFrom: from || undefined, overrides };
 }
 
 function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
