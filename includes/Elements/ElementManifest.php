@@ -65,7 +65,11 @@ final class ElementManifest {
 			'styles'        => array(),
 			'defaultStyles' => array(),
 		);
-		$data['children'] += array( 'allowed' => array() );
+		$data['children'] += array(
+			'allowed' => array(),
+			'parent'  => null,
+			'max'     => null,
+		);
 
 		return new self( $data );
 	}
@@ -117,10 +121,7 @@ final class ElementManifest {
 		}
 
 		if ( isset( $data['children'] ) ) {
-			$allowed = is_array( $data['children'] ) ? ( $data['children']['allowed'] ?? array() ) : null;
-			if ( ! is_array( $data['children'] ) || ( null !== $allowed && ( ! is_array( $allowed ) || ! array_is_list( $allowed ) || array_filter( $allowed, static fn( $type ) => ! is_string( $type ) ) ) ) ) {
-				$errors[] = 'children.allowed: must be null (any type) or a list of element types';
-			}
+			array_push( $errors, ...self::childrenErrors( $data['children'] ) );
 		}
 
 		$styleErrors = isset( $data['styles'] ) ? StyleFeatures::errors( $data['styles'] ) : array();
@@ -145,7 +146,7 @@ final class ElementManifest {
 	 *
 	 * @return array<string, string>
 	 */
-	private static function propertiesIn( array $styles ): array {
+	public static function propertiesIn( array $styles ): array {
 		$found = array();
 		foreach ( $styles as $bucket => $values ) {
 			if ( 'states' === $bucket && is_array( $values ) ) {
@@ -167,6 +168,38 @@ final class ElementManifest {
 	 * @param mixed $definition
 	 * @return string[]
 	 */
+	/**
+	 * Problems with `children`: { allowed?, parent?, max? }.
+	 *
+	 * @param mixed $children
+	 * @return string[]
+	 */
+	private static function childrenErrors( $children ): array {
+		if ( ! is_array( $children ) || ( $children && array_is_list( $children ) ) ) {
+			return array( 'children: must be an object' );
+		}
+		$isTypeList = static fn( $types ): bool => is_array( $types ) && array_is_list( $types ) && ! array_filter( $types, static fn( $type ) => ! is_string( $type ) );
+
+		$errors = array();
+		foreach ( array_diff( array_keys( $children ), array( 'allowed', 'parent', 'max' ) ) as $key ) {
+			$errors[] = "children.$key: unknown key";
+		}
+		if ( array_key_exists( 'allowed', $children ) && null !== $children['allowed'] && ! $isTypeList( $children['allowed'] ) ) {
+			$errors[] = 'children.allowed: must be null (any type) or a list of element types';
+		}
+		if ( array_key_exists( 'parent', $children ) && null !== $children['parent'] && ( ! $isTypeList( $children['parent'] ) || array() === $children['parent'] ) ) {
+			$errors[] = 'children.parent: must be null (anywhere) or a non-empty list of element types';
+		}
+		if ( array_key_exists( 'max', $children ) && null !== $children['max'] ) {
+			if ( ! is_int( $children['max'] ) || $children['max'] < 1 ) {
+				$errors[] = 'children.max: must be an integer of 1 or more';
+			} elseif ( ! array_key_exists( 'allowed', $children ) || array() === $children['allowed'] ) {
+				$errors[] = 'children.max: the element takes no children (see children.allowed)';
+			}
+		}
+		return $errors;
+	}
+
 	private static function propErrors( string $prop, $definition ): array {
 		$path = "props.$prop";
 		if ( ! preg_match( self::PROP_PATTERN, $prop ) ) {
@@ -255,6 +288,16 @@ final class ElementManifest {
 	/** @return string[]|null Null for any type. */
 	public function allowedChildren(): ?array {
 		return $this->data['children']['allowed'];
+	}
+
+	/** @return string[]|null The types a node of this type may be placed inside; null for any. */
+	public function allowedParents(): ?array {
+		return $this->data['children']['parent'];
+	}
+
+	/** The most children a node of this type may have; null for no limit. */
+	public function maxChildren(): ?int {
+		return $this->data['children']['max'];
 	}
 
 	/**

@@ -7,6 +7,7 @@
 
 use Cobalt\Elements\ElementManifest;
 use Cobalt\Elements\ElementTypes;
+use Cobalt\Patterns\Patterns;
 use Cobalt\Render\ElementRenderer;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -37,6 +38,29 @@ if ( ! function_exists( 'cobalt_register_element' ) ) {
 		try {
 			$parsed = is_array( $manifest ) ? ElementManifest::fromArray( $manifest ) : ElementManifest::fromFile( (string) $manifest );
 			ElementTypes::site()->register( $parsed, $renderer );
+			return true;
+		} catch ( InvalidArgumentException $exception ) {
+			_doing_it_wrong( __FUNCTION__, esc_html( $exception->getMessage() ), '0.1.0' );
+			return false;
+		}
+	}
+}
+
+if ( ! function_exists( 'cobalt_register_pattern' ) ) {
+	/**
+	 * Registers a Cobalt pattern from its pattern.json (schema/pattern.schema.json): a ready-made
+	 * tree of elements the Elements panel inserts. Call it on the `cobalt_register_patterns` action:
+	 *
+	 *     add_action( 'cobalt_register_patterns', function () {
+	 *         cobalt_register_pattern( __DIR__ . '/patterns/card' );
+	 *     } );
+	 *
+	 * @param string|array $pattern A path to pattern.json or its directory, or the pattern as an array.
+	 * @return bool Whether it was registered; problems are reported with _doing_it_wrong().
+	 */
+	function cobalt_register_pattern( $pattern ): bool {
+		try {
+			Patterns::site()->register( $pattern );
 			return true;
 		} catch ( InvalidArgumentException $exception ) {
 			_doing_it_wrong( __FUNCTION__, esc_html( $exception->getMessage() ), '0.1.0' );

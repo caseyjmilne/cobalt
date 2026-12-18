@@ -39,11 +39,11 @@ export function findDropContainer(
     if (!id || !document.nodes[id] || isDragged(id)) continue;
 
     for (let current: NodeId | null = id; current !== null; current = document.nodes[current].parent) {
-      if (canContain(document, current, type)) return current;
+      if (canContain(document, current, type, draggedId)) return current;
     }
   }
 
-  return canContain(document, document.rootId, type) ? document.rootId : null;
+  return canContain(document, document.rootId, type, draggedId) ? document.rootId : null;
 }
 
 export function computeDropTarget(

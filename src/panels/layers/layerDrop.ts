@@ -30,11 +30,11 @@ export function resolveLayerDrop(
   if (isSelfOrAncestor(document, draggedId, targetId)) return null;
 
   if (zone === 'inside') {
-    return isContainer(target) && canContain(document, targetId, dragged.type) ? { parentId: targetId } : null;
+    return isContainer(target) && canContain(document, targetId, dragged.type, draggedId) ? { parentId: targetId } : null;
   }
 
   const parentId = target.parent;
-  if (parentId === null || !canContain(document, parentId, dragged.type)) return null;
+  if (parentId === null || !canContain(document, parentId, dragged.type, draggedId)) return null;
 
   const siblings = document.nodes[parentId].children.filter((id) => id !== draggedId);
   const position = siblings.indexOf(targetId);

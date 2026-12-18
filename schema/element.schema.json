@@ -73,6 +73,34 @@
               "uniqueItems": true
             }
           ]
+        },
+        "parent": {
+          "description": "The types this element may be placed inside: null (default) for anywhere.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          ]
+        },
+        "max": {
+          "description": "The most children this element may have: null (default) for no limit. Needs children.allowed.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ]
         }
       }
     },

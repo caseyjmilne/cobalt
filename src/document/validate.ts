@@ -81,10 +81,17 @@ export function validateDocument(document: Document): ValidationError[] {
       continue;
     }
 
+    if (element.maxChildren !== null && node.children.length > element.maxChildren) {
+      error(`nodes.${id}.children`, `"${node.type}" takes at most ${element.maxChildren} children`);
+    }
     node.children.forEach((childId, index) => {
       const child = nodes[childId];
-      if (child && element.allowedChildren && !element.allowedChildren.includes(child.type)) {
+      const childElement = child && getElement(child.type);
+      if (!child || !childElement) return;
+      if (element.allowedChildren && !element.allowedChildren.includes(child.type)) {
         error(`nodes.${id}.children.${index}`, `"${child.type}" is not allowed inside "${node.type}"`);
+      } else if (childElement.allowedParents && !childElement.allowedParents.includes(node.type)) {
+        error(`nodes.${id}.children.${index}`, `"${child.type}" can only be placed inside "${childElement.allowedParents.join('", "')}"`);
       }
     });
 

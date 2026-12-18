@@ -5,6 +5,7 @@ namespace Cobalt;
 use Cobalt\Admin\EditLinks;
 use Cobalt\Document\BuilderMode;
 use Cobalt\Elements\ElementTypes;
+use Cobalt\Patterns\Patterns;
 use Cobalt\Frontend\CanvasStyles;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Frontend\TestPage;
@@ -186,6 +187,8 @@ class AdminPage {
 		$shared = array(
 			// Plugins' element types (Cobalt's own are bundled with the editor).
 			'elements' => self::pluginElements(),
+			// Patterns plugins registered: trees of elements the Elements panel inserts.
+			'patterns' => array_values( array_map( static fn( $pattern ) => $pattern->toArray(), Patterns::site()->all() ) ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			// The REST API root (with a trailing slash), for routes such as cobalt/v1/classes.
 			'restRoot' => esc_url_raw( rest_url() ),

@@ -21,6 +21,18 @@ interface ElementRegistry {
 	public function allowedChildren( string $type ): ?array;
 
 	/**
+	 * The types a node of this type may be placed inside: null for anywhere.
+	 *
+	 * @return string[]|null
+	 */
+	public function allowedParents( string $type ): ?array;
+
+	/**
+	 * The most children a node of this type may have: null for no limit.
+	 */
+	public function maxChildren( string $type ): ?int;
+
+	/**
 	 * Prop names declared in the element's props schema.
 	 *
 	 * @return string[]

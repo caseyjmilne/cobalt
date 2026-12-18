@@ -129,6 +129,14 @@ final class ElementTypes implements ElementRegistry {
 		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->allowedChildren() : array();
 	}
 
+	public function allowedParents( string $type ): ?array {
+		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->allowedParents() : null;
+	}
+
+	public function maxChildren( string $type ): ?int {
+		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->maxChildren() : null;
+	}
+
 	public function propNames( string $type ): array {
 		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->propNames() : array();
 	}

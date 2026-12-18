@@ -1,7 +1,8 @@
 import { getElement } from '../elements/registry';
 import { isAllowedStyleProperty, isSafeStyleValue } from './styleSafety';
 import { bucketFor, writeStyleValue, type EditState } from './styles';
-import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props } from './types';
+import type { PatternNode } from '../elements/patterns';
+import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props, Styles } from './types';
 
 /** Thrown when a mutation would break a spec §10 invariant. The document is left unchanged. */
 export class MutationError extends Error {}
@@ -34,13 +35,21 @@ export function isContainer(node: Node): boolean {
   return allowed === null || (allowed !== undefined && allowed.length > 0);
 }
 
-/** Whether a node of `type` may be placed inside `parentId`. */
-export function canContain(document: Document, parentId: NodeId, type: string): boolean {
+/**
+ * Whether a node of `type` may be placed inside `parentId`: the parent accepts the type, the type
+ * may go inside the parent's type, and the parent has room. `nodeId` is the node being moved, if
+ * any: it does not count against the parent's room.
+ */
+export function canContain(document: Document, parentId: NodeId, type: string, nodeId?: NodeId): boolean {
   const parent = document.nodes[parentId];
   const parentElement = parent && getElement(parent.type);
+  const element = getElement(type);
   // There is exactly one root, so it can never be placed anywhere.
-  if (!parentElement || !getElement(type) || type === 'root') return false;
-  return parentElement.allowedChildren === null || parentElement.allowedChildren.includes(type);
+  if (!parentElement || !element || type === 'root') return false;
+  if (parentElement.allowedChildren !== null && !parentElement.allowedChildren.includes(type)) return false;
+  if (element.allowedParents !== null && !element.allowedParents.includes(parent.type)) return false;
+  const others = parent.children.filter((childId) => childId !== nodeId).length;
+  return parentElement.maxChildren === null || others < parentElement.maxChildren;
 }
 
 /** Whether `ancestorId` is `id` itself or one of its ancestors. */
@@ -106,6 +115,53 @@ export function insertNode(document: Document, input: InsertNodeInput): { docume
   };
 }
 
+export interface InsertTreeInput {
+  tree: PatternNode;
+  parentId: NodeId;
+  /** Position of the tree's root in the parent's children. Defaults to the end. */
+  index?: number;
+  /** Base frame of the tree's root, used when the parent is freeform. */
+  frame?: FrameValues;
+}
+
+/**
+ * Inserts a tree of nodes (a pattern), each checked as insertNode checks one. Props and styles go
+ * over each element's defaults; styles per bucket (base, a breakpoint, a state's bucket).
+ */
+export function insertTree(document: Document, input: InsertTreeInput): { document: Document; id: NodeId } {
+  const insertOne = (current: Document, node: PatternNode, parentId: NodeId, index?: number, frame?: FrameValues) => {
+    const inserted = insertNode(current, { type: node.type, parentId, index, frame, props: node.props });
+    let next = inserted.document;
+    const added = next.nodes[inserted.id];
+    const styles = node.styles ? mergeStyles(added.styles, node.styles) : added.styles;
+    const name = node.name?.trim();
+    next = { ...next, nodes: { ...next.nodes, [inserted.id]: { ...added, styles, ...(name && { name }) } } };
+    for (const child of node.children ?? []) next = insertOne(next, child, inserted.id).document;
+    return { document: next, id: inserted.id };
+  };
+  return insertOne(document, input.tree, input.parentId, input.index, input.frame);
+}
+
+/** `over` on top of `under`, bucket by bucket. */
+function mergeStyles(under: Styles, over: Styles): Styles {
+  const merged = structuredClone(under) as Record<string, unknown>;
+  for (const [bucket, values] of Object.entries(over)) {
+    if (bucket === 'states') {
+      const states = { ...(merged.states as Record<string, Record<string, object>> | undefined) };
+      for (const [state, buckets] of Object.entries(values as Record<string, Record<string, object>>)) {
+        states[state] = { ...states[state] };
+        for (const [stateBucket, stateValues] of Object.entries(buckets)) {
+          states[state][stateBucket] = { ...states[state][stateBucket], ...stateValues };
+        }
+      }
+      merged.states = states;
+    } else {
+      merged[bucket] = { ...(merged[bucket] as object | undefined), ...(values as object) };
+    }
+  }
+  return merged as Styles;
+}
+
 export function moveNode(
   document: Document,
   id: NodeId,
@@ -120,7 +176,7 @@ export function moveNode(
   const newParent = document.nodes[parentId];
   if (!newParent) throw new MutationError(`Parent "${parentId}" does not exist.`);
   if (isSelfOrAncestor(document, id, parentId)) throw new MutationError('A node cannot be moved into itself or its descendants.');
-  if (!canContain(document, parentId, node.type)) throw new MutationError(`"${node.type}" is not allowed inside "${newParent.type}".`);
+  if (!canContain(document, parentId, node.type, id)) throw new MutationError(`"${node.type}" is not allowed inside "${newParent.type}".`);
 
   const oldParent = document.nodes[node.parent!];
   const nodes = { ...document.nodes };

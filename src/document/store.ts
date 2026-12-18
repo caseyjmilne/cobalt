@@ -26,6 +26,7 @@ import {
   addClass,
   checkStyleEdit,
   insertNode,
+  insertTree,
   moveNode,
   MutationError,
   removeClass,
@@ -38,6 +39,7 @@ import {
   updateFrame,
   updateProps,
   type InsertNodeInput,
+  type InsertTreeInput,
   type MoveNodeOptions,
 } from './mutations';
 
@@ -99,6 +101,8 @@ interface DocumentState {
   restore: (index: number) => boolean;
   /** Returns the new node's id, or null when the insert is not allowed. */
   insertNode: (input: InsertNodeInput) => NodeId | null;
+  /** Inserts a pattern's tree as one change, labelled with `label`. Returns the tree's root id, or null when not allowed. */
+  insertTree: (input: InsertTreeInput, label: string) => NodeId | null;
   /** Returns false when the move is not allowed. */
   moveNode: (id: NodeId, parentId: NodeId, index?: number, options?: MoveNodeOptions) => boolean;
   /** Removes the node and its descendants. Returns false when not allowed. */
@@ -349,6 +353,15 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
           return { document: inserted.document, result: inserted.id as NodeId | null };
         },
         () => ({ label: `Add ${getElement(input.type)?.label ?? input.type}` }),
+        null,
+      ),
+    insertTree: (input, label) =>
+      apply(
+        (document) => {
+          const inserted = insertTree(document, input);
+          return { document: inserted.document, result: inserted.id as NodeId | null };
+        },
+        () => ({ label: `Add ${label}` }),
         null,
       ),
     moveNode: (id, parentId, index, options) =>

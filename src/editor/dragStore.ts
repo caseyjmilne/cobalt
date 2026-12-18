@@ -4,7 +4,8 @@ import type { DropTarget } from '../canvas/dropTarget';
 import type { BreakpointId, NodeId } from '../document/types';
 
 export type DragSource =
-  | { kind: 'insert'; type: string; label: string }
+  /** An element, or a pattern (type is then its root's type, which decides where it may drop). */
+  | { kind: 'insert'; type: string; label: string; pattern?: string }
   | { kind: 'move'; nodeId: NodeId; breakpointId: BreakpointId; /** Pointer position inside the node, iframe px. */ grabOffset: Point };
 
 /** A node's frame position shown while dragging, before it is committed. */

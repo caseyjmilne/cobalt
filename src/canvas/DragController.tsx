@@ -1,3 +1,4 @@
+import { getPattern } from '../elements/patterns';
 import { useEffect } from 'react';
 import { breakpointIndex, layoutModeAt } from '../document/responsive';
 import { bucketFor } from '../document/styles';
@@ -102,7 +103,9 @@ function commit(session: DragSession, target: DropTarget): void {
   const { source } = session;
 
   if (source.kind === 'insert') {
-    const id = store.insertNode({ type: source.type, parentId: target.parentId, index: target.index, frame: target.frame });
+    const pattern = source.pattern ? getPattern(source.pattern) : undefined;
+    const placement = { parentId: target.parentId, index: target.index, frame: target.frame };
+    const id = pattern ? store.insertTree({ tree: pattern.content, ...placement }, pattern.title) : store.insertNode({ type: source.type, ...placement });
     if (id) useEditorStore.getState().setSelected(id);
     return;
   }

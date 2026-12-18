@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cobalt.dev/schema/pattern.schema.json",
+  "title": "Cobalt pattern",
+  "description": "A ready-made tree of elements the Elements panel inserts as ordinary nodes. Register it with cobalt_register_pattern() on the cobalt_register_patterns action.",
+  "type": "object",
+  "required": ["name", "title", "content"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "description": "Namespaced: vendor/name.", "type": "string", "pattern": "^[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "icon": { "description": "A Cobalt icon name or SVG markup.", "type": "string" },
+    "category": { "description": "Defaults to \"patterns\".", "type": "string" },
+    "content": { "$ref": "#/$defs/node" }
+  },
+  "$defs": {
+    "node": {
+      "description": "One element: its props and styles go over the element's defaults. Checked against the element's manifest and the document rules when registered.",
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "description": "A registered element type (not root).", "type": "string" },
+        "name": { "description": "The node's name in the layers panel.", "type": "string", "minLength": 1 },
+        "props": { "type": "object" },
+        "styles": { "description": "As on a document node: { base, <breakpoint>, states }.", "type": "object" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/node" } }
+      }
+    }
+  }
+}

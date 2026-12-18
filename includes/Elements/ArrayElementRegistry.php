@@ -14,7 +14,7 @@ use Cobalt\Elements\ElementRegistry;
  */
 class ArrayElementRegistry implements ElementRegistry {
 
-	/** @var array<string, array{props?: string[], allowedChildren?: string[]|null}> */
+	/** @var array<string, array{props?: string[], allowedChildren?: string[]|null, parents?: string[], max?: int, styles?: string[]}> */
 	private $definitions;
 
 	public function __construct( array $definitions ) {
@@ -32,6 +32,16 @@ class ArrayElementRegistry implements ElementRegistry {
 		return array_key_exists( 'allowedChildren', $this->definitions[ $type ] )
 			? $this->definitions[ $type ]['allowedChildren']
 			: null;
+	}
+
+	/** A definition's 'parents', or null: anywhere. */
+	public function allowedParents( string $type ): ?array {
+		return $this->definitions[ $type ]['parents'] ?? null;
+	}
+
+	/** A definition's 'max', or null: no limit. */
+	public function maxChildren( string $type ): ?int {
+		return $this->definitions[ $type ]['max'] ?? null;
 	}
 
 	public function propNames( string $type ): array {

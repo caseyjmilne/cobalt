@@ -20,7 +20,8 @@ export interface ElementManifest {
   inserter?: boolean;
   /** In the order their controls show in the Content tab. */
   props: Record<string, PropDef>;
-  children?: { allowed?: string[] | null };
+  /** allowed: child types (null: any, []: none); parent: only inside these types; max: most children. */
+  children?: { allowed?: string[] | null; parent?: string[] | null; max?: number | null };
   /** The style features the element supports (schema/style-features.json): a preset, or a preset and features. */
   styles?: StylesDeclaration;
   /** The element's markup (template.ts): rendered on the canvas and the front end alike, no renderer code needed. */
@@ -111,8 +112,23 @@ export function manifestErrors(manifest: ElementManifest): string[] {
   if (typeof manifest?.name !== 'string' || !/^[a-z][a-z0-9_-]*(\/[a-z][a-z0-9_-]*)?$/.test(manifest.name)) errors.push('name: must be a lowercase name, namespaced for third-party elements (vendor/name)');
   if (typeof manifest?.title !== 'string' || manifest.title.trim() === '') errors.push('title: must be a non-empty string');
   if (!manifest?.props || typeof manifest.props !== 'object' || Array.isArray(manifest.props)) errors.push('props: must be an object');
+  if (manifest?.children !== undefined) errors.push(...childrenErrors(manifest.children));
   if (manifest?.styles !== undefined) errors.push(...styleErrors(manifest.styles));
   if (manifest?.template !== undefined && manifest.props && typeof manifest.props === 'object') errors.push(...templateErrors(manifest.template, manifest.props));
+  return errors;
+}
+
+function childrenErrors(children: unknown): string[] {
+  if (!children || typeof children !== 'object' || Array.isArray(children)) return ['children: must be an object'];
+  const { allowed, parent, max } = children as Record<string, unknown>;
+  const isTypeList = (types: unknown) => Array.isArray(types) && types.every((type) => typeof type === 'string');
+  const errors = Object.keys(children).filter((key) => !['allowed', 'parent', 'max'].includes(key)).map((key) => `children.${key}: unknown key`);
+  if (allowed !== undefined && allowed !== null && !isTypeList(allowed)) errors.push('children.allowed: must be null (any type) or a list of element types');
+  if (parent !== undefined && parent !== null && (!isTypeList(parent) || (parent as unknown[]).length === 0)) errors.push('children.parent: must be null (anywhere) or a non-empty list of element types');
+  if (max !== undefined && max !== null) {
+    if (!Number.isInteger(max) || (max as number) < 1) errors.push('children.max: must be an integer of 1 or more');
+    else if (allowed === undefined || (Array.isArray(allowed) && allowed.length === 0)) errors.push('children.max: the element takes no children (see children.allowed)');
+  }
   return errors;
 }
 
@@ -137,6 +153,8 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     defaultProps,
     ...(manifest.defaultStyles && { defaultStyles: manifest.defaultStyles }),
     allowedChildren: manifest.children?.allowed === undefined ? [] : manifest.children.allowed,
+    allowedParents: manifest.children?.parent ?? null,
+    maxChildren: manifest.children?.max ?? null,
     render: behaviour.render,
     styleProperties: [...new Set(Object.values(features).flat())],
     controls: { content, style: styleGroups(features) },

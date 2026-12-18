@@ -293,16 +293,23 @@ class DocumentValidator {
 			}
 
 			$allowed = $this->registry->allowedChildren( $node['type'] );
-			if ( null === $allowed ) {
-				continue;
+			$max     = $this->registry->maxChildren( $node['type'] );
+			if ( null !== $max && count( $node['children'] ) > $max ) {
+				$this->error( "nodes.$id.children", sprintf( '"%s" takes at most %d children', $node['type'], $max ) );
 			}
 
 			foreach ( $node['children'] as $i => $childId ) {
 				if ( ! isset( $nodes[ $childId ] ) || ! $this->registry->has( $nodes[ $childId ]['type'] ) ) {
 					continue;
 				}
-				if ( ! in_array( $nodes[ $childId ]['type'], $allowed, true ) ) {
-					$this->error( "nodes.$id.children.$i", sprintf( '"%s" is not allowed inside "%s"', $nodes[ $childId ]['type'], $node['type'] ) );
+				$childType = $nodes[ $childId ]['type'];
+				if ( null !== $allowed && ! in_array( $childType, $allowed, true ) ) {
+					$this->error( "nodes.$id.children.$i", sprintf( '"%s" is not allowed inside "%s"', $childType, $node['type'] ) );
+					continue;
+				}
+				$parents = $this->registry->allowedParents( $childType );
+				if ( null !== $parents && ! in_array( $node['type'], $parents, true ) ) {
+					$this->error( "nodes.$id.children.$i", sprintf( '"%s" can only be placed inside "%s"', $childType, implode( '", "', $parents ) ) );
 				}
 			}
 		}

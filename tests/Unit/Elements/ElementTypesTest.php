@@ -85,7 +85,7 @@ class ElementTypesTest extends TestCase {
 		$this->assertSame( 'basic', $manifest['category'] );
 		$this->assertSame( 1, $manifest['version'] );
 		$this->assertTrue( $manifest['inserter'] );
-		$this->assertSame( array( 'allowed' => array() ), $manifest['children'], 'No children unless allowed' );
+		$this->assertSame( array( 'allowed' => array(), 'parent' => null, 'max' => null ), $manifest['children'], 'No children unless allowed, anywhere' );
 		$this->assertSame( array(), $manifest['styles'] );
 	}
 
@@ -105,6 +105,10 @@ class ElementTypesTest extends TestCase {
 			'default of wrong type' => array( array( 'props' => array( 'text' => array( 'default' => 3 ) ) ), 'props.text.default:' ),
 			'unknown control'      => array( array( 'props' => array( 'text' => array( 'control' => 'slider' ) ) ), 'props.text.control:' ),
 			'children not a list'  => array( array( 'children' => array( 'allowed' => 'text' ) ), 'children.allowed:' ),
+			'unknown children key' => array( array( 'children' => array( 'min' => 1 ) ), 'children.min: unknown key' ),
+			'empty parent list'    => array( array( 'children' => array( 'parent' => array() ) ), 'children.parent:' ),
+			'max below one'        => array( array( 'children' => array( 'allowed' => null, 'max' => 0 ) ), 'children.max: must be' ),
+			'max without children' => array( array( 'children' => array( 'max' => 2 ) ), 'children.max: the element takes no children' ),
 			'unknown style group'  => array( array( 'styles' => array( 'shadow' => true ) ), 'styles.shadow: unknown style feature' ),
 			'bare plugin control'  => array( array( 'props' => array( 'text' => array( 'control' => 'iconpicker' ) ) ), 'props.text.control:' ),
 			'placeholder type'     => array( array( 'props' => array( 'text' => array( 'placeholder' => 3 ) ) ), 'props.text.placeholder:' ),
@@ -166,6 +170,36 @@ class ElementTypesTest extends TestCase {
 		$document['nodes']['n_hero01']['type'] = 'acme/button';
 
 		$this->assertContains( 'nodes.n_hero01.children.0', array_column( ( new DocumentValidator( $types ) )->validate( $document ), 'path' ) );
+	}
+
+	public function testParentAndMaxChildRulesComeFromTheManifest(): void {
+		$types = ElementTypes::builtIn();
+		$types->register( ElementManifest::fromArray( self::button( array( 'children' => array( 'parent' => array( 'acme/bar' ) ) ) ) ), self::buttonRenderer() );
+		$types->register( ElementManifest::fromArray( self::button( array( 'name' => 'acme/bar', 'children' => array( 'allowed' => null, 'max' => 1 ) ) ) ), self::buttonRenderer() );
+		$node     = static fn( string $id, string $type, string $parent ): array => array(
+			'id'       => $id,
+			'type'     => $type,
+			'parent'   => $parent,
+			'children' => array(),
+			'classes'  => array(),
+			'props'    => array(),
+			'styles'   => array(),
+			'bindings' => array(),
+			'flags'    => array( 'hidden' => false, 'locked' => false ),
+		);
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['children'][] = 'n_button1';
+		$document['nodes']['n_hero01']['children'][] = 'n_bar0001';
+		$document['nodes']['n_button1']               = $node( 'n_button1', 'acme/button', 'n_hero01' );
+		$document['nodes']['n_bar0001']               = $node( 'n_bar0001', 'acme/bar', 'n_hero01' );
+		$document['nodes']['n_bar0001']['children']   = array( 'n_button2', 'n_button3' );
+		$document['nodes']['n_button2']               = $node( 'n_button2', 'acme/button', 'n_bar0001' );
+		$document['nodes']['n_button3']               = $node( 'n_button3', 'acme/button', 'n_bar0001' );
+
+		$errors = array_column( ( new DocumentValidator( $types ) )->validate( $document ), 'message', 'path' );
+		$this->assertSame( '"acme/button" can only be placed inside "acme/bar"', $errors['nodes.n_hero01.children.1'] ?? null );
+		$this->assertSame( '"acme/bar" takes at most 1 children', $errors['nodes.n_bar0001.children'] ?? null );
+		$this->assertArrayNotHasKey( 'nodes.n_bar0001.children.0', $errors, 'A button inside a bar is fine' );
 	}
 
 	public function testPluginElementsMustBeNamespaced(): void {

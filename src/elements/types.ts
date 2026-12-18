@@ -109,6 +109,10 @@ export interface ElementDefinition<P extends Props = Props> {
   defaultStyles?: Styles;
   /** Child types this element accepts: null for any type, an empty array for none. */
   allowedChildren: string[] | null;
+  /** The types a node of this type may be placed inside: null for anywhere. */
+  allowedParents: string[] | null;
+  /** The most children a node of this type may have: null for no limit. */
+  maxChildren: number | null;
   render: ComponentType<ElementRenderProps<P>>;
   /** Settings panel controls. */
   controls: ElementControls;
