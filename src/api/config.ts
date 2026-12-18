@@ -20,6 +20,8 @@ export interface CobaltConfig {
   revertUrl?: string;
   /** The page in preview mode (?cobalt_preview=1), or null when there is no page to show it on. */
   previewUrl?: string | null;
+  /** Plugins' element manifests (element.json), registered with cobalt_register_element(). */
+  elements?: import('../elements/manifest').ElementManifest[];
 }
 
 export interface PageConfig {

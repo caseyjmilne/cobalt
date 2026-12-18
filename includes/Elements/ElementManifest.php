@@ -1,0 +1,217 @@
+<?php
+
+namespace Cobalt\Elements;
+
+use InvalidArgumentException;
+
+/**
+ * An element type's element.json (schema/element.schema.json): everything about the type except
+ * its behaviour. Parsed and checked once; the registry, the validator, the renderer and the
+ * editor all read it.
+ */
+final class ElementManifest {
+
+	const NAME_PATTERN  = '/^[a-z][a-z0-9_-]*(\/[a-z][a-z0-9_-]*)?$/';
+	const PROP_PATTERN  = '/^[a-zA-Z][a-zA-Z0-9_]*$/';
+	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
+	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'none' );
+	const STYLE_GROUPS  = array( 'typography', 'spacing', 'background' );
+	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles' );
+
+	/** @var array The manifest with defaults filled in. */
+	private $data;
+
+	private function __construct( array $data ) {
+		$this->data = $data;
+	}
+
+	/**
+	 * @throws InvalidArgumentException When the file is missing or not a valid manifest.
+	 */
+	public static function fromFile( string $path ): self {
+		if ( is_dir( $path ) ) {
+			$path = rtrim( $path, '/' ) . '/element.json';
+		}
+		$raw = is_readable( $path ) ? file_get_contents( $path ) : false;
+		if ( false === $raw ) {
+			throw new InvalidArgumentException( sprintf( 'Element manifest not found: %s', $path ) );
+		}
+		$data = json_decode( $raw, true );
+		if ( ! is_array( $data ) ) {
+			throw new InvalidArgumentException( sprintf( 'Element manifest is not valid JSON: %s (%s)', $path, json_last_error_msg() ) );
+		}
+		return self::fromArray( $data );
+	}
+
+	/**
+	 * @throws InvalidArgumentException With every problem found, one per line.
+	 */
+	public static function fromArray( array $data ): self {
+		$errors = self::errors( $data );
+		if ( $errors ) {
+			throw new InvalidArgumentException( "Invalid element manifest:\n" . implode( "\n", $errors ) );
+		}
+
+		unset( $data['$schema'] );
+		$data += array(
+			'description'   => '',
+			'icon'          => 'box',
+			'category'      => 'basic',
+			'version'       => 1,
+			'inserter'      => true,
+			'children'      => array(),
+			'styles'        => array(),
+			'defaultStyles' => array(),
+		);
+		$data['children'] += array( 'allowed' => array() );
+
+		return new self( $data );
+	}
+
+	/**
+	 * Problems with a manifest, as "path: message" lines; empty when it is valid.
+	 *
+	 * @return string[]
+	 */
+	public static function errors( array $data ): array {
+		$errors = array();
+		foreach ( array_diff( array_keys( $data ), self::KNOWN_KEYS ) as $key ) {
+			$errors[] = "$key: unknown key";
+		}
+		if ( ! isset( $data['name'] ) || ! is_string( $data['name'] ) || ! preg_match( self::NAME_PATTERN, $data['name'] ) ) {
+			$errors[] = 'name: must be a lowercase name, namespaced for third-party elements (vendor/name)';
+		}
+		if ( ! isset( $data['title'] ) || ! is_string( $data['title'] ) || '' === trim( $data['title'] ) ) {
+			$errors[] = 'title: must be a non-empty string';
+		}
+		foreach ( array( 'description', 'icon', 'category' ) as $key ) {
+			if ( isset( $data[ $key ] ) && ! is_string( $data[ $key ] ) ) {
+				$errors[] = "$key: must be a string";
+			}
+		}
+		if ( isset( $data['version'] ) && ( ! is_int( $data['version'] ) || $data['version'] < 1 ) ) {
+			$errors[] = 'version: must be an integer of 1 or more';
+		}
+		if ( isset( $data['inserter'] ) && ! is_bool( $data['inserter'] ) ) {
+			$errors[] = 'inserter: must be true or false';
+		}
+
+		if ( ! isset( $data['props'] ) || ! is_array( $data['props'] ) || ( $data['props'] && array_is_list( $data['props'] ) ) ) {
+			$errors[] = 'props: must be an object';
+		} else {
+			foreach ( $data['props'] as $prop => $definition ) {
+				array_push( $errors, ...self::propErrors( (string) $prop, $definition ) );
+			}
+		}
+
+		if ( isset( $data['children'] ) ) {
+			$allowed = is_array( $data['children'] ) ? ( $data['children']['allowed'] ?? array() ) : null;
+			if ( ! is_array( $data['children'] ) || ( null !== $allowed && ( ! is_array( $allowed ) || ! array_is_list( $allowed ) || array_filter( $allowed, static fn( $type ) => ! is_string( $type ) ) ) ) ) {
+				$errors[] = 'children.allowed: must be null (any type) or a list of element types';
+			}
+		}
+
+		if ( isset( $data['styles'] ) ) {
+			if ( ! is_array( $data['styles'] ) || ( $data['styles'] && array_is_list( $data['styles'] ) ) ) {
+				$errors[] = 'styles: must be an object of style groups';
+			} else {
+				foreach ( $data['styles'] as $group => $enabled ) {
+					if ( ! in_array( $group, self::STYLE_GROUPS, true ) ) {
+						$errors[] = sprintf( 'styles.%s: unknown style group, expected one of %s', $group, implode( ', ', self::STYLE_GROUPS ) );
+					} elseif ( ! is_bool( $enabled ) ) {
+						$errors[] = "styles.$group: must be true or false";
+					}
+				}
+			}
+		}
+		if ( isset( $data['defaultStyles'] ) && ! is_array( $data['defaultStyles'] ) ) {
+			$errors[] = 'defaultStyles: must be an object';
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * @param mixed $definition
+	 * @return string[]
+	 */
+	private static function propErrors( string $prop, $definition ): array {
+		$path = "props.$prop";
+		if ( ! preg_match( self::PROP_PATTERN, $prop ) ) {
+			return array( "$path: prop names are letters, digits and _, starting with a letter" );
+		}
+		if ( ! is_array( $definition ) || ! isset( $definition['type'] ) || ! in_array( $definition['type'], self::PROP_TYPES, true ) ) {
+			return array( sprintf( '%s.type: must be one of %s', $path, implode( ', ', self::PROP_TYPES ) ) );
+		}
+
+		$errors = array();
+		foreach ( array_diff( array_keys( $definition ), array( 'type', 'label', 'default', 'enum', 'control', 'responsive' ) ) as $key ) {
+			$errors[] = "$path.$key: unknown key";
+		}
+		if ( 'enum' === $definition['type'] ) {
+			$values = $definition['enum'] ?? null;
+			if ( ! is_array( $values ) || ! $values || ! array_is_list( $values ) || array_filter( $values, static fn( $value ) => ! is_string( $value ) ) ) {
+				$errors[] = "$path.enum: must list the values (strings)";
+			} elseif ( array_key_exists( 'default', $definition ) && ! in_array( $definition['default'], $values, true ) ) {
+				$errors[] = "$path.default: must be one of the enum values";
+			}
+		}
+		if ( array_key_exists( 'default', $definition ) && ! self::matchesType( $definition['type'], $definition['default'] ) ) {
+			$errors[] = sprintf( '%s.default: must be a %s value', $path, $definition['type'] );
+		}
+		if ( isset( $definition['control'] ) && ! in_array( $definition['control'], self::CONTROLS, true ) ) {
+			$errors[] = sprintf( '%s.control: must be one of %s', $path, implode( ', ', self::CONTROLS ) );
+		}
+		if ( isset( $definition['label'] ) && ! is_string( $definition['label'] ) ) {
+			$errors[] = "$path.label: must be a string";
+		}
+		if ( isset( $definition['responsive'] ) && ! is_bool( $definition['responsive'] ) ) {
+			$errors[] = "$path.responsive: must be true or false";
+		}
+		return $errors;
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	private static function matchesType( string $type, $value ): bool {
+		switch ( $type ) {
+			case 'number':
+				return is_int( $value ) || is_float( $value );
+			case 'boolean':
+				return is_bool( $value );
+			default:
+				return is_string( $value );
+		}
+	}
+
+	public function name(): string {
+		return $this->data['name'];
+	}
+
+	/** @return string[] */
+	public function propNames(): array {
+		return array_map( 'strval', array_keys( $this->data['props'] ) );
+	}
+
+	/** Each prop's default (props without one are left out). */
+	public function defaultProps(): array {
+		$defaults = array();
+		foreach ( $this->data['props'] as $prop => $definition ) {
+			if ( array_key_exists( 'default', $definition ) ) {
+				$defaults[ $prop ] = $definition['default'];
+			}
+		}
+		return $defaults;
+	}
+
+	/** @return string[]|null Null for any type. */
+	public function allowedChildren(): ?array {
+		return $this->data['children']['allowed'];
+	}
+
+	/** The manifest with its defaults, as the editor gets it. */
+	public function toArray(): array {
+		return $this->data;
+	}
+}

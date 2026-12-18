@@ -3,7 +3,7 @@ import { registry } from '../elements/registry';
 
 /** Elements are added by dragging them onto an artboard; the drop target decides where they go. */
 export default function ElementsPanel() {
-  const elements = [...registry.values()].filter((element) => element.type !== 'root');
+  const elements = [...registry.values()].filter((element) => element.inserter);
 
   return (
     <section className="cobalt-elements">

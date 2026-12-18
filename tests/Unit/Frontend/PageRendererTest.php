@@ -10,7 +10,7 @@ use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\PostMetaDocumentStorage;
 use Cobalt\Document\Publisher;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Frontend\PageRenderer;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
@@ -36,11 +36,11 @@ class PageRendererTest extends TestCase {
 	}
 
 	public static function publisher(): Publisher {
-		return new Publisher( new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) ), DocumentRenderer::withDefaultElements(), new CssCompiler() );
+		return new Publisher( new ClassRepository( new DocumentNormalizer( ElementTypes::builtIn() ) ), DocumentRenderer::withDefaultElements(), new CssCompiler() );
 	}
 
 	public static function repository( int $id ): DocumentRepository {
-		$registry = DefaultElements::registry();
+		$registry = ElementTypes::builtIn();
 		return new DocumentRepository( new PostMetaDocumentStorage( $id ), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ) );
 	}
 

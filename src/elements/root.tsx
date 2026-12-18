@@ -1,11 +1,5 @@
-import type { ElementDefinition } from './types';
+import type { ElementBehaviour } from './manifest';
 
-export const rootElement: ElementDefinition = {
-  type: 'root',
-  label: 'Page',
-  icon: 'page',
-  defaultProps: {},
-  allowedChildren: null,
-  controls: { content: [], style: [] },
+export const rootBehaviour: ElementBehaviour = {
   render: ({ attributes, children }) => <div {...attributes}>{children}</div>,
 };

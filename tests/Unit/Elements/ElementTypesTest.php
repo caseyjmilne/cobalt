@@ -1,0 +1,202 @@
+<?php
+
+namespace Cobalt\Tests\Unit\Elements;
+
+use Cobalt\Document\DocumentNormalizer;
+use Cobalt\Document\DocumentValidator;
+use Cobalt\Elements\ElementManifest;
+use Cobalt\Elements\ElementTypes;
+use Cobalt\Render\DocumentRenderer;
+use Cobalt\Tests\Support\TestElements;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class ElementTypesTest extends TestCase {
+
+	protected function setUp(): void {
+		ElementTypes::resetSite();
+		$GLOBALS['cobalt_test_doing_it_wrong'] = array();
+	}
+
+	protected function tearDown(): void {
+		ElementTypes::resetSite();
+	}
+
+	/** A third-party button, as a plugin would ship it. */
+	private static function button( array $overrides = array() ): array {
+		return array_replace_recursive(
+			array(
+				'name'     => 'acme/button',
+				'title'    => 'Button',
+				'icon'     => '<svg viewBox="0 0 16 16"><rect width="16" height="8"/></svg>',
+				'props'    => array(
+					'text' => array( 'type' => 'string', 'label' => 'Text', 'default' => 'Click me' ),
+					'url'  => array( 'type' => 'url', 'label' => 'Link', 'default' => '' ),
+					'size' => array( 'type' => 'enum', 'enum' => array( 'sm', 'lg' ), 'default' => 'sm' ),
+				),
+				'children' => array( 'allowed' => array() ),
+				'styles'   => array( 'typography' => true, 'spacing' => true ),
+			),
+			$overrides
+		);
+	}
+
+	private static function buttonRenderer(): callable {
+		return static function ( array $node, array $props, string $class, string $children ): string {
+			return '<a class="' . htmlspecialchars( $class ) . '" href="' . htmlspecialchars( $props['url'] ) . '">' . htmlspecialchars( $props['text'] ) . '</a>';
+		};
+	}
+
+	public function testTheBuiltInElementsComeFromTheirManifests(): void {
+		$types = ElementTypes::builtIn();
+
+		$this->assertSame( array( 'root', 'box', 'text' ), array_keys( $types->manifests() ) );
+		$this->assertSame( array( 'tag', 'content' ), $types->propNames( 'text' ) );
+		$this->assertSame( array(), $types->allowedChildren( 'text' ) );
+		$this->assertNull( $types->allowedChildren( 'box' ) );
+		$this->assertSame( array( 'tag' => 'p', 'content' => 'Text' ), $types->manifest( 'text' )->defaultProps() );
+		$this->assertFalse( $types->has( 'video' ) );
+	}
+
+	public function testEveryShippedManifestIsValid(): void {
+		foreach ( glob( dirname( __DIR__, 3 ) . '/elements/*/element.json' ) as $path ) {
+			$this->assertSame( array(), ElementManifest::errors( json_decode( file_get_contents( $path ), true ) ), $path );
+		}
+	}
+
+	public function testDefaultsAreFilledIn(): void {
+		$manifest = ElementManifest::fromArray( array( 'name' => 'acme/plain', 'title' => 'Plain', 'props' => array() ) )->toArray();
+
+		$this->assertSame( 'box', $manifest['icon'] );
+		$this->assertSame( 'basic', $manifest['category'] );
+		$this->assertSame( 1, $manifest['version'] );
+		$this->assertTrue( $manifest['inserter'] );
+		$this->assertSame( array( 'allowed' => array() ), $manifest['children'], 'No children unless allowed' );
+		$this->assertSame( array(), $manifest['styles'] );
+	}
+
+	/**
+	 * @return array<string, array{array, string}>
+	 */
+	public static function invalidManifests(): array {
+		return array(
+			'no name'              => array( array( 'name' => null ), 'name:' ),
+			'uppercase name'       => array( array( 'name' => 'Acme/Button' ), 'name:' ),
+			'empty title'          => array( array( 'title' => ' ' ), 'title:' ),
+			'unknown key'          => array( array( 'color' => 'red' ), 'color: unknown key' ),
+			'unknown prop type'    => array( array( 'props' => array( 'text' => array( 'type' => 'html' ) ) ), 'props.text.type:' ),
+			'bad prop name'        => array( array( 'props' => array( 'my-text' => array( 'type' => 'string' ) ) ), 'props.my-text:' ),
+			'enum without values'  => array( array( 'props' => array( 'tone' => array( 'type' => 'enum', 'enum' => array() ) ) ), 'props.tone.enum:' ),
+			'default not in enum'  => array( array( 'props' => array( 'size' => array( 'default' => 'xl' ) ) ), 'props.size.default: must be one of the enum values' ),
+			'default of wrong type' => array( array( 'props' => array( 'text' => array( 'default' => 3 ) ) ), 'props.text.default:' ),
+			'unknown control'      => array( array( 'props' => array( 'text' => array( 'control' => 'slider' ) ) ), 'props.text.control:' ),
+			'children not a list'  => array( array( 'children' => array( 'allowed' => 'text' ) ), 'children.allowed:' ),
+			'unknown style group'  => array( array( 'styles' => array( 'shadow' => true ) ), 'styles.shadow: unknown style group' ),
+		);
+	}
+
+	#[DataProvider( 'invalidManifests' )]
+	public function testInvalidManifestsAreRefusedWithTheReason( array $overrides, string $error ): void {
+		$manifest = self::button( $overrides );
+		if ( array_key_exists( 'name', $overrides ) && null === $overrides['name'] ) {
+			unset( $manifest['name'] );
+		}
+
+		try {
+			ElementManifest::fromArray( $manifest );
+			$this->fail( 'Expected the manifest to be refused' );
+		} catch ( InvalidArgumentException $exception ) {
+			$this->assertStringContainsString( $error, $exception->getMessage() );
+		}
+	}
+
+	public function testAPluginElementIsUsedByTheValidatorAndTheRenderer(): void {
+		$types = ElementTypes::builtIn();
+		$types->register( ElementManifest::fromArray( self::button() ), self::buttonRenderer() );
+
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['children'][] = 'n_button1';
+		$document['nodes']['n_button1']              = array(
+			'id'       => 'n_button1',
+			'type'     => 'acme/button',
+			'parent'   => 'n_hero01',
+			'children' => array(),
+			'classes'  => array(),
+			'props'    => array( 'url' => 'https://example.test/', 'unknown' => 'x' ),
+			'styles'   => array(),
+			'bindings' => array(),
+			'flags'    => array( 'hidden' => false, 'locked' => false ),
+		);
+
+		$normalized = ( new DocumentNormalizer( $types ) )->normalize( $document );
+		$this->assertSame( array( 'url' => 'https://example.test/' ), $normalized['nodes']['n_button1']['props'], 'Props the manifest does not declare are dropped' );
+		$this->assertSame( array(), ( new DocumentValidator( $types ) )->validate( $normalized ) );
+
+		// Rendered with the manifest's defaults under the node's props.
+		$this->assertStringContainsString(
+			'<a class="co-n_button1" href="https://example.test/">Click me</a>',
+			DocumentRenderer::forTypes( $types )->render( $normalized )
+		);
+	}
+
+	public function testChildRulesComeFromTheManifest(): void {
+		$types = ElementTypes::builtIn();
+		$types->register( ElementManifest::fromArray( self::button() ), self::buttonRenderer() );
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['type'] = 'acme/button';
+
+		$this->assertContains( 'nodes.n_hero01.children.0', array_column( ( new DocumentValidator( $types ) )->validate( $document ), 'path' ) );
+	}
+
+	public function testPluginElementsMustBeNamespaced(): void {
+		$this->expectException( InvalidArgumentException::class );
+		ElementTypes::builtIn()->register( ElementManifest::fromArray( self::button( array( 'name' => 'button' ) ) ) );
+	}
+
+	public function testATypeIsRegisteredOnce(): void {
+		$types = ElementTypes::builtIn();
+		$types->register( ElementManifest::fromArray( self::button() ) );
+
+		$this->expectException( InvalidArgumentException::class );
+		$types->register( ElementManifest::fromArray( self::button() ) );
+	}
+
+	public function testAnElementWithoutARendererRendersNothing(): void {
+		$types = ElementTypes::builtIn();
+		$types->register( ElementManifest::fromArray( self::button() ) );
+		$document                                  = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_title1']['type']     = 'acme/button';
+
+		$this->assertSame( '<div class="co-root"><section class="co-n_hero01"></section></div>', DocumentRenderer::forTypes( $types )->render( $document ) );
+	}
+
+	public function testCobaltRegisterElementAddsToTheSiteRegistry(): void {
+		$this->assertTrue( cobalt_register_element( self::button(), self::buttonRenderer() ) );
+
+		$this->assertTrue( ElementTypes::site()->has( 'acme/button' ) );
+		$this->assertTrue( ElementTypes::site()->has( 'text' ) );
+		$this->assertContains( array( 'cobalt_register_elements', array( ElementTypes::site() ) ), $GLOBALS['cobalt_test_actions'] );
+	}
+
+	public function testCobaltRegisterElementReportsProblems(): void {
+		$this->assertFalse( cobalt_register_element( self::button( array( 'props' => array( 'size' => array( 'default' => 'xl' ) ) ) ) ) );
+		$this->assertFalse( cobalt_register_element( '/nowhere/element.json' ) );
+
+		$this->assertCount( 2, $GLOBALS['cobalt_test_doing_it_wrong'] );
+		$this->assertStringContainsString( 'props.size.default', $GLOBALS['cobalt_test_doing_it_wrong'][0] );
+		$this->assertFalse( ElementTypes::site()->has( 'acme/button' ) );
+	}
+
+	public function testCobaltRegisterElementReadsAManifestDirectory(): void {
+		$dir = sys_get_temp_dir() . '/cobalt-element-' . getmypid();
+		@mkdir( $dir );
+		file_put_contents( "$dir/element.json", json_encode( self::button( array( 'name' => 'acme/from-file' ) ) ) );
+
+		$this->assertTrue( cobalt_register_element( $dir ) );
+		$this->assertSame( 'Button', ElementTypes::site()->manifest( 'acme/from-file' )->toArray()['title'] );
+
+		unlink( "$dir/element.json" );
+		rmdir( $dir );
+	}
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schema/element.schema.json",
+  "name": "box",
+  "title": "Box",
+  "description": "A container for other elements.",
+  "icon": "box",
+  "category": "layout",
+  "props": {
+    "tag": {
+      "type": "enum",
+      "label": "HTML tag",
+      "enum": ["div", "section", "header", "footer", "main", "article", "aside", "nav"],
+      "default": "div"
+    }
+  },
+  "children": { "allowed": null },
+  "styles": { "spacing": true, "background": true },
+  "defaultStyles": { "base": { "minHeight": "120px" } }
+}

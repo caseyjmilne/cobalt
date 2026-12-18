@@ -2,11 +2,9 @@
 
 namespace Cobalt\Render;
 
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\ElementRenderer;
-use Cobalt\Render\Elements\BoxRenderer;
-use Cobalt\Render\Elements\RootRenderer;
-use Cobalt\Render\Elements\TextRenderer;
 
 /**
  * Front-end HTML for a document: walks the tree from the root in children order and renders each
@@ -20,21 +18,44 @@ class DocumentRenderer {
 	/** @var array<string, ElementRenderer> */
 	private $renderers;
 
+	/** @var array<string, array> Default props by element type (from the manifests). */
+	private $defaults;
+
 	/**
 	 * @param array<string, ElementRenderer> $renderers By element type.
+	 * @param array<string, array>           $defaults  Default props by element type; a type
+	 *                                                  without them uses its renderer's.
 	 */
-	public function __construct( array $renderers ) {
+	public function __construct( array $renderers, array $defaults = array() ) {
 		$this->renderers = $renderers;
+		$this->defaults  = $defaults;
 	}
 
+	/** @var callable(): ElementTypes|null Gives the element types on first render (see forSite()). */
+	private $typesProvider;
+
+	/** The registered element types' renderers, with their manifests' default props. */
+	public static function forTypes( ElementTypes $types ): self {
+		$defaults = array();
+		foreach ( $types->manifests() as $type => $manifest ) {
+			$defaults[ $type ] = $manifest->defaultProps();
+		}
+		return new self( $types->renderers(), $defaults );
+	}
+
+	/**
+	 * The site's element types (ElementTypes::site()), looked up on first render: built when
+	 * the plugin loads, before other plugins register theirs.
+	 */
+	public static function forSite(): self {
+		$renderer                = new self( array() );
+		$renderer->typesProvider = array( ElementTypes::class, 'site' );
+		return $renderer;
+	}
+
+	/** Cobalt's own elements only. */
 	public static function withDefaultElements(): self {
-		return new self(
-			array(
-				'root' => new RootRenderer(),
-				'box'  => new BoxRenderer(),
-				'text' => new TextRenderer(),
-			)
-		);
+		return self::forTypes( ElementTypes::builtIn() );
 	}
 
 	/** @var array<string, string> Class names by class id, for the render in progress. */
@@ -46,6 +67,13 @@ class DocumentRenderer {
 	 *        attributes. Classes not given are left out.
 	 */
 	public function render( array $document, array $classes = array() ): string {
+		if ( $this->typesProvider ) {
+			$site                = self::forTypes( call_user_func( $this->typesProvider ) );
+			$this->renderers     = $site->renderers;
+			$this->defaults      = $site->defaults;
+			$this->typesProvider = null;
+		}
+
 		$nodes  = isset( $document['nodes'] ) && is_array( $document['nodes'] ) ? $document['nodes'] : array();
 		$rootId = $document['rootId'] ?? null;
 
@@ -89,7 +117,8 @@ class DocumentRenderer {
 			}
 		}
 
-		$props = array_merge( $renderer->defaultProps(), is_array( $node['props'] ?? null ) ? $node['props'] : array() );
+		$defaults = $this->defaults[ $node['type'] ] ?? $renderer->defaultProps();
+		$props    = array_merge( $defaults, is_array( $node['props'] ?? null ) ? $node['props'] : array() );
 
 		return $renderer->render( $node, $props, $this->classAttribute( $id, $node ), $children );
 	}

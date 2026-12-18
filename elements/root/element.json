@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/element.schema.json",
+  "name": "root",
+  "title": "Page",
+  "description": "The page itself: every document's top node.",
+  "icon": "page",
+  "category": "structure",
+  "inserter": false,
+  "props": {},
+  "children": { "allowed": null }
+}

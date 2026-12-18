@@ -6,7 +6,7 @@ import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
 import { useLayersStore } from '../../editor/layersStore';
 import { getElement } from '../../elements/registry';
-import Icon from '../icons';
+import Icon, { ElementIcon } from '../icons';
 import RenameInput from '../RenameInput';
 
 export const ROW_HEIGHT = 28;
@@ -98,7 +98,7 @@ const LayerRow = memo(function LayerRow({ id, depth, top }: LayerRowProps) {
       )}
 
       <span className="cobalt-layer__type">
-        <Icon name={element?.icon ?? 'box'} />
+        <ElementIcon icon={element?.icon ?? 'box'} />
       </span>
 
       {renaming ? (

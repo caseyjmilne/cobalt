@@ -10,7 +10,7 @@ use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Document\PostMetaDocumentStorage;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Tests\Support\TestElements;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +31,7 @@ class ClassUsageIndexTest extends TestCase {
 		cobalt_test_add_post( self::PAGE_ID );
 		cobalt_test_add_post( 6 );
 
-		$this->classes = new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) );
+		$this->classes = new ClassRepository( new DocumentNormalizer( ElementTypes::builtIn() ) );
 		$this->card    = $this->classes->create( 'card' );
 		$this->button  = $this->classes->create( 'button' );
 	}
@@ -45,7 +45,7 @@ class ClassUsageIndexTest extends TestCase {
 	}
 
 	private static function repository( $storage ): DocumentRepository {
-		$registry = DefaultElements::registry();
+		$registry = ElementTypes::builtIn();
 		return new DocumentRepository( $storage, new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ), new ClassUsageIndex() );
 	}
 
@@ -131,7 +131,7 @@ class ClassUsageIndexTest extends TestCase {
 	}
 
 	public function testARepositoryWithoutTheIndexDoesNotTouchIt(): void {
-		$registry = DefaultElements::registry();
+		$registry = ElementTypes::builtIn();
 		( new DocumentRepository( new PostMetaDocumentStorage( self::PAGE_ID ), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ) ) )
 			->savePreview( self::documentWith( array( $this->card ) ) );
 

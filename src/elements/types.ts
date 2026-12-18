@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, createElement, ReactNode } from 'react';
 import type { Node, Props, Styles } from '../document/types';
 
 export interface NodeAttributes {
@@ -15,6 +15,8 @@ export interface ElementRenderProps<P extends Props = Props> {
   /** Spread onto the element's root DOM node: the `co-<id>` class the CSS targets and `data-co-id` for measuring and hit-testing. */
   attributes: NodeAttributes;
   children?: ReactNode;
+  /** React's createElement, so elements from plugins render without bundling React. */
+  h: typeof createElement;
 }
 
 export type ControlType =
@@ -51,6 +53,8 @@ export interface ControlDef {
    * breakpoint (desktop).
    */
   responsive?: boolean;
+  /** Content controls: the prop's value type (manifest prop type); edits are stored as that type. */
+  valueType?: 'string' | 'number' | 'boolean';
 }
 
 /** Whether a control can be set at a breakpoint other than the base one. */
@@ -69,11 +73,18 @@ export interface ElementControls {
   style: ControlGroup[];
 }
 
+/**
+ * An element type as the editor uses it, built from its manifest (element.json, see manifest.ts)
+ * and its behaviour (render).
+ */
 export interface ElementDefinition<P extends Props = Props> {
   type: string;
   label: string;
-  /** Icon name shown in the layers panel. */
-  icon: 'page' | 'box' | 'text';
+  /** A Cobalt icon name (page, box, text, …) or SVG markup, shown in the layers and settings panels. */
+  icon: string;
+  category: string;
+  /** Offered in the Elements panel. */
+  inserter: boolean;
   defaultProps: P;
   /** Styles a newly inserted node starts with. */
   defaultStyles?: Styles;

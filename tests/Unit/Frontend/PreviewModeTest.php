@@ -8,7 +8,7 @@ use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\OptionDocumentStorage;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Frontend\PageRenderer;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Frontend\TestPage;
@@ -54,7 +54,7 @@ class PreviewModeTest extends TestCase {
 	}
 
 	private static function testRepository(): DocumentRepository {
-		$registry = DefaultElements::registry();
+		$registry = ElementTypes::builtIn();
 		return new DocumentRepository( new OptionDocumentStorage(), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ) );
 	}
 

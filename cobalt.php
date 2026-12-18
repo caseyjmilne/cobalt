@@ -24,7 +24,7 @@ use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Document\PostMetaDocumentStorage;
 use Cobalt\Document\PostMetaHistoryStorage;
 use Cobalt\Document\Publisher;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Admin\EditLinks;
 use Cobalt\Frontend\CanvasStyles;
 use Cobalt\Frontend\PageRenderer;
@@ -43,6 +43,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'COBALT_VERSION', '0.1.0' );
 define( 'COBALT_PATH', plugin_dir_path( __FILE__ ) );
 define( 'COBALT_URL', plugin_dir_url( __FILE__ ) );
+
+require_once COBALT_PATH . 'includes/functions.php';
 
 spl_autoload_register(
 	function ( $class ) {
@@ -72,7 +74,7 @@ function history_storage(): HistoryStorage {
 
 /** A repository over any storage: validates, normalizes and migrates the same way for both modes. */
 function repository_for( DocumentStorage $storage ): DocumentRepository {
-	$registry = DefaultElements::registry();
+	$registry = ElementTypes::site();
 
 	return new DocumentRepository(
 		$storage,
@@ -93,7 +95,7 @@ function history_by_id( string $id ): HistoryStorage {
 }
 
 function publisher(): Publisher {
-	return new Publisher( class_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler(), __NAMESPACE__ . '\\repository_by_document_id' );
+	return new Publisher( class_repository(), DocumentRenderer::forSite(), new CssCompiler(), __NAMESPACE__ . '\\repository_by_document_id' );
 }
 
 /** A document by its id in the class usage index: a post id, or the test document's option key. */
@@ -106,7 +108,7 @@ function repository_by_document_id( $documentId ): ?DocumentRepository {
 
 /** Global classes (cobalt_class posts). */
 function class_repository(): ClassRepository {
-	return new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) );
+	return new ClassRepository( new DocumentNormalizer( ElementTypes::site() ) );
 }
 
 function document_repository(): DocumentRepository {
@@ -133,10 +135,10 @@ add_action(
 );
 
 // Front end: pages built with Cobalt show their document instead of their content.
-( new PageRenderer( __NAMESPACE__ . '\\page_repository', DocumentRenderer::withDefaultElements(), new CssCompiler(), class_repository() ) )->register();
+( new PageRenderer( __NAMESPACE__ . '\\page_repository', DocumentRenderer::forSite(), new CssCompiler(), class_repository() ) )->register();
 
 // Test mode: the page with the slug "test" shows the test document.
-( new TestPage( document_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler(), class_repository() ) )->register();
+( new TestPage( document_repository(), DocumentRenderer::forSite(), new CssCompiler(), class_repository() ) )->register();
 
 // Global classes: a hidden post type, one post per class.
 ( new ClassPostType() )->register();

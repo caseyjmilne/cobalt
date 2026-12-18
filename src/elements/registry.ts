@@ -1,12 +1,76 @@
-import { boxElement } from './box';
-import { rootElement } from './root';
-import { textElement } from './text';
+import boxManifest from '../../elements/box/element.json';
+import rootManifest from '../../elements/root/element.json';
+import textManifest from '../../elements/text/element.json';
+import { boxBehaviour } from './box';
+import { definitionFromManifest, manifestErrors, placeholderRender, type ElementBehaviour, type ElementManifest } from './manifest';
+import { rootBehaviour } from './root';
+import { textBehaviour } from './text';
 import type { ElementDefinition } from './types';
 
-const elements = [rootElement, boxElement, textElement] as ElementDefinition[];
+/**
+ * The element types the editor knows: Cobalt's own (elements/* manifests, bundled), then
+ * plugins' (manifests from the editor config, renderers from their editor scripts).
+ */
+const elements = new Map<string, ElementDefinition>();
 
-export const registry: ReadonlyMap<string, ElementDefinition> = new Map(elements.map((element) => [element.type, element]));
+export const registry: ReadonlyMap<string, ElementDefinition> = elements;
 
 export function getElement(type: string): ElementDefinition | undefined {
-  return registry.get(type);
+  return elements.get(type);
+}
+
+/** Registers an element type from its manifest and behaviour. Returns false (with a warning) when invalid or taken. */
+export function registerElement(manifest: ElementManifest, behaviour?: Partial<ElementBehaviour>): boolean {
+  const errors = manifestErrors(manifest);
+  if (errors.length > 0) {
+    console.warn(`[cobalt] Element "${manifest?.name}" not registered:\n${errors.join('\n')}`);
+    return false;
+  }
+  if (elements.has(manifest.name)) {
+    console.warn(`[cobalt] Element "${manifest.name}" is already registered.`);
+    return false;
+  }
+  elements.set(manifest.name, definitionFromManifest(manifest, { render: behaviour?.render ?? placeholderRender(manifest.title) }));
+  return true;
+}
+
+registerElement(rootManifest as ElementManifest, rootBehaviour);
+registerElement(boxManifest as ElementManifest, boxBehaviour);
+registerElement(textManifest as ElementManifest, textBehaviour);
+
+/** A plugin's canvas renderer, queued by its editor script: `(window.cobaltElements ||= []).push({ name, render })`. */
+export interface QueuedElement {
+  name: string;
+  render: ElementBehaviour['render'];
+}
+
+declare global {
+  interface Window {
+    cobaltElements?: QueuedElement[] | { push: (...items: QueuedElement[]) => number };
+  }
+}
+
+/**
+ * Registers the plugins' element types: their manifests (from the editor config) with the
+ * renderers their editor scripts queued on window.cobaltElements. A manifest without a renderer
+ * gets a placeholder on the canvas. Renderers queued later are attached as they come.
+ */
+export function registerPluginElements(manifests: ElementManifest[] = []): void {
+  const queued = Array.isArray(window.cobaltElements) ? window.cobaltElements : [];
+  const renders = new Map(queued.filter((item) => item && typeof item.render === 'function').map((item) => [item.name, item.render]));
+
+  for (const manifest of manifests) {
+    if (!elements.has(manifest.name)) registerElement(manifest, { render: renders.get(manifest.name) });
+  }
+
+  // From now on, a push attaches the renderer to its already registered element.
+  window.cobaltElements = {
+    push: (...items: QueuedElement[]) => {
+      for (const item of items) {
+        const element = elements.get(item.name);
+        if (element && typeof item.render === 'function') elements.set(item.name, { ...element, render: item.render });
+      }
+      return items.length;
+    },
+  };
 }

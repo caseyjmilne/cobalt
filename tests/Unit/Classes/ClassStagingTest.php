@@ -12,7 +12,7 @@ use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\PostMetaDocumentStorage;
 use Cobalt\Document\PostMetaHistoryStorage;
 use Cobalt\Document\Publisher;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
 use Cobalt\Rest\ClassesController;
@@ -43,13 +43,13 @@ class ClassStagingTest extends TestCase {
 		cobalt_test_add_post( self::PAGE_B );
 		cobalt_test_set_caps( array( 'manage_options' ) );
 
-		$this->classes   = new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) );
+		$this->classes   = new ClassRepository( new DocumentNormalizer( ElementTypes::builtIn() ) );
 		$this->publisher = new Publisher( $this->classes, DocumentRenderer::withDefaultElements(), new CssCompiler() );
 		( new ClassesController( $this->classes, new ClassUsageIndex() ) )->register_routes();
 	}
 
 	private function page( int $id ): DocumentRepository {
-		$registry = DefaultElements::registry();
+		$registry = ElementTypes::builtIn();
 		return new DocumentRepository( new PostMetaDocumentStorage( $id ), new DocumentValidator( $registry, $this->classes ), new DocumentMigrator(), new DocumentNormalizer( $registry ), new ClassUsageIndex() );
 	}
 

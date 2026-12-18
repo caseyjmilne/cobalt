@@ -11,7 +11,7 @@ use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\PostMetaDocumentStorage;
 use Cobalt\Document\PostMetaHistoryStorage;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Rest\DocumentController;
 use Cobalt\Tests\Support\RestDispatcher;
 use Cobalt\Tests\Support\TestElements;
@@ -32,7 +32,7 @@ class DocumentControllerTest extends TestCase {
 		cobalt_test_set_caps( array( 'edit_post:' . self::PAGE_ID ) );
 
 		$repositoryFor = static function ( int $id ): DocumentRepository {
-			$registry = DefaultElements::registry();
+			$registry = ElementTypes::builtIn();
 			return new DocumentRepository( new PostMetaDocumentStorage( $id ), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry, TestElements::UPLOADS_URL ) );
 		};
 		$historyFor = static function ( int $id ) {
@@ -127,7 +127,7 @@ class DocumentControllerTest extends TestCase {
 
 	public function testWithAPublisherTheResponsesCarryThePublishStatus(): void {
 		$GLOBALS['cobalt_test_routes'] = array();
-		$registry  = DefaultElements::registry();
+		$registry  = ElementTypes::builtIn();
 		$publisher = new \Cobalt\Document\Publisher( new \Cobalt\Classes\ClassRepository( new DocumentNormalizer( $registry ) ), \Cobalt\Render\DocumentRenderer::withDefaultElements(), new \Cobalt\Render\CssCompiler() );
 		$repositoryFor = static function ( int $id ) use ( $registry ): DocumentRepository {
 			return new DocumentRepository( new PostMetaDocumentStorage( $id ), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry, TestElements::UPLOADS_URL ) );

@@ -27,3 +27,14 @@ export default function Icon({ name, title }: { name: IconName; title?: string }
     </svg>
   );
 }
+
+/**
+ * An element type's icon: one of Cobalt's by name (page, box, text, …), or SVG markup from the
+ * element's manifest. Manifests come from installed plugins, which already run code on the site.
+ */
+export function ElementIcon({ icon }: { icon: string }) {
+  if (icon.trim().startsWith('<svg')) {
+    return <span className="cobalt-icon cobalt-icon--custom" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />;
+  }
+  return <Icon name={icon in PATHS ? icon : 'box'} />;
+}

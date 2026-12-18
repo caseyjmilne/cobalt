@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useDocumentStore } from '../../document/store';
 import { useEditorStore } from '../../editor/editorStore';
 import { getElement } from '../../elements/registry';
-import Icon from '../icons';
+import Icon, { ElementIcon } from '../icons';
 import RenameInput from '../RenameInput';
 import AdvancedTab from './AdvancedTab';
 import ContentTab from './ContentTab';
@@ -37,7 +37,7 @@ export default function SettingsPanel() {
     <div className="cobalt-settings">
       <header className="cobalt-settings__header">
         <span className="cobalt-settings__icon">
-          <Icon name={element.icon} />
+          <ElementIcon icon={element.icon} />
         </span>
         {renaming ? (
           <RenameInput key={node.id} id={node.id} initial={node.name ?? ''} onDone={() => setRenaming(false)} />

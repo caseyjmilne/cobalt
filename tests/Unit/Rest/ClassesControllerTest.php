@@ -6,7 +6,7 @@ use Cobalt\Classes\ClassRepository;
 use Cobalt\Classes\ClassUsageIndex;
 use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\OptionDocumentStorage;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Rest\ClassesController;
 use Cobalt\Tests\Support\RestDispatcher;
 use Cobalt\Tests\Support\TestElements;
@@ -27,7 +27,7 @@ class ClassesControllerTest extends TestCase {
 		cobalt_test_set_caps( array( 'manage_options' ) );
 		cobalt_test_add_post( self::PAGE_ID );
 
-		$this->classes = new ClassRepository( new DocumentNormalizer( DefaultElements::registry(), TestElements::UPLOADS_URL ) );
+		$this->classes = new ClassRepository( new DocumentNormalizer( ElementTypes::builtIn(), TestElements::UPLOADS_URL ) );
 		( new ClassesController( $this->classes, new ClassUsageIndex() ) )->register_routes();
 	}
 

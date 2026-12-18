@@ -7,7 +7,7 @@ use Cobalt\Classes\ClassPostType;
 use Cobalt\Classes\ClassRepository;
 use Cobalt\Classes\ClassUsageIndex;
 use Cobalt\Document\DocumentNormalizer;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Tests\Support\TestElements;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +19,7 @@ class ClassRepositoryTest extends TestCase {
 	protected function setUp(): void {
 		cobalt_test_reset_posts();
 		cobalt_test_reset_post_meta();
-		$this->classes = new ClassRepository( new DocumentNormalizer( DefaultElements::registry(), TestElements::UPLOADS_URL ) );
+		$this->classes = new ClassRepository( new DocumentNormalizer( ElementTypes::builtIn(), TestElements::UPLOADS_URL ) );
 	}
 
 	private function previewMeta( int $id ): ?string {

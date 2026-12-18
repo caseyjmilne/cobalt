@@ -11,7 +11,7 @@ use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\PostMetaDocumentStorage;
 use Cobalt\Document\Publisher;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Frontend\PageRenderer;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Render\CssCompiler;
@@ -44,7 +44,7 @@ class ClassCssTest extends TestCase {
 		BuilderMode::enable( self::PAGE_A );
 		BuilderMode::enable( self::PAGE_B );
 
-		$this->classes   = new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) );
+		$this->classes   = new ClassRepository( new DocumentNormalizer( ElementTypes::builtIn() ) );
 		$this->publisher = new Publisher(
 			$this->classes,
 			DocumentRenderer::withDefaultElements(),
@@ -56,7 +56,7 @@ class ClassCssTest extends TestCase {
 	}
 
 	public function page( int $id ): DocumentRepository {
-		$registry = DefaultElements::registry();
+		$registry = ElementTypes::builtIn();
 		return new DocumentRepository( new PostMetaDocumentStorage( $id ), new DocumentValidator( $registry, $this->classes ), new DocumentMigrator(), new DocumentNormalizer( $registry ), new ClassUsageIndex() );
 	}
 

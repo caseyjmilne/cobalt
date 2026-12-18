@@ -8,7 +8,7 @@ use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\OptionDocumentStorage;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Frontend\TestPage;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
@@ -26,7 +26,7 @@ class TestPageTest extends TestCase {
 		cobalt_test_reset_post_meta();
 		$GLOBALS['cobalt_test_hooks'] = array();
 
-		$registry         = DefaultElements::registry();
+		$registry         = ElementTypes::builtIn();
 		$this->repository = new DocumentRepository( new OptionDocumentStorage(), new DocumentValidator( $registry ), new DocumentMigrator(), new DocumentNormalizer( $registry ) );
 		$_GET = array();
 		$this->repository->savePreview( TestElements::fixture( 'minimal' ) );

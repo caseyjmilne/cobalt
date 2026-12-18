@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { useDocumentStore, selectNode } from '../document/store';
 import { getElement } from '../elements/registry';
 import type { NodeId } from '../document/types';
@@ -21,7 +22,7 @@ export default function NodeRenderer({ id }: { id: NodeId }) {
   const Render = element.render;
 
   return (
-    <Render node={node} props={{ ...element.defaultProps, ...node.props }} attributes={{ className, 'data-co-id': id, 'data-co-type': node.type }}>
+    <Render node={node} props={{ ...element.defaultProps, ...node.props }} attributes={{ className, 'data-co-id': id, 'data-co-type': node.type }} h={createElement}>
       {node.children.length > 0
         ? node.children.map((childId) => <NodeRenderer key={childId} id={childId} />)
         : undefined}

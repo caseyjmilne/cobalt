@@ -15,7 +15,7 @@ use Cobalt\Document\OptionHistoryStorage;
 use Cobalt\Document\PostMetaDocumentStorage;
 use Cobalt\Document\PostMetaHistoryStorage;
 use Cobalt\Document\Publisher;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
 use Cobalt\Rest\PublishController;
@@ -39,14 +39,14 @@ class PublishControllerTest extends TestCase {
 		cobalt_test_add_post( 6 );
 		cobalt_test_set_caps( array( 'manage_options', 'edit_post:' . self::PAGE_ID, 'edit_post:6' ) );
 
-		$this->classes = new ClassRepository( new DocumentNormalizer( DefaultElements::registry(), TestElements::UPLOADS_URL ) );
+		$this->classes = new ClassRepository( new DocumentNormalizer( ElementTypes::builtIn(), TestElements::UPLOADS_URL ) );
 		$publisher     = new Publisher( $this->classes, DocumentRenderer::withDefaultElements(), new CssCompiler() );
 		( new PublishController( array( $this, 'repository' ), array( self::class, 'history' ), $publisher ) )->register_routes();
 	}
 
 	/** As wired in cobalt.php: "test" is the test document, else a page. */
 	public function repository( string $id ): DocumentRepository {
-		$registry = DefaultElements::registry();
+		$registry = ElementTypes::builtIn();
 		return new DocumentRepository(
 			'test' === $id ? new OptionDocumentStorage() : new PostMetaDocumentStorage( (int) $id ),
 			new DocumentValidator( $registry, $this->classes ),

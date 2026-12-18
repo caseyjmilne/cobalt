@@ -4,6 +4,7 @@ namespace Cobalt;
 
 use Cobalt\Admin\EditLinks;
 use Cobalt\Document\BuilderMode;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Frontend\CanvasStyles;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Frontend\TestPage;
@@ -167,6 +168,14 @@ class AdminPage {
 		foreach ( $entry['css'] ?? array() as $i => $css ) {
 			wp_enqueue_style( self::HANDLE . '-' . $i, COBALT_URL . 'dist/' . $css, array(), COBALT_VERSION );
 		}
+
+		/**
+		 * Enqueue element types' editor scripts here: they queue their canvas renderers on
+		 * window.cobaltElements before the editor starts.
+		 *
+		 * @param \WP_Post|null $post The page being edited, or null for the test document.
+		 */
+		do_action( 'cobalt_editor_enqueue_assets', $post );
 		return true;
 	}
 
@@ -175,6 +184,8 @@ class AdminPage {
 	 */
 	public static function config( ?WP_Post $post ): array {
 		$shared = array(
+			// Plugins' element types (Cobalt's own are bundled with the editor).
+			'elements' => self::pluginElements(),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			// The REST API root (with a trailing slash), for routes such as cobalt/v1/classes.
 			'restRoot' => esc_url_raw( rest_url() ),
@@ -212,6 +223,17 @@ class AdminPage {
 				'backUrl'   => admin_url( 'admin.php?page=' . self::PAGES_SLUG ),
 			),
 		);
+	}
+
+	/** @return array<int, array> The manifests of the element types plugins registered. */
+	private static function pluginElements(): array {
+		$manifests = array();
+		foreach ( ElementTypes::site()->manifests() as $type => $manifest ) {
+			if ( ! array_key_exists( $type, ElementTypes::BUILT_IN ) ) {
+				$manifests[] = $manifest->toArray();
+			}
+		}
+		return $manifests;
 	}
 
 	/**

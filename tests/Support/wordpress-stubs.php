@@ -52,6 +52,19 @@ function get_post_meta( $post_id, $key = '', $single = false ) {
 	return $single ? $value : array( $value );
 }
 
+/** Records calls: $GLOBALS['cobalt_test_doing_it_wrong'] lists the messages. */
+function _doing_it_wrong( $function_name, $message, $version ) {
+	$GLOBALS['cobalt_test_doing_it_wrong'][] = $message;
+}
+
+function did_action( $hook_name ) {
+	return in_array( $hook_name, $GLOBALS['cobalt_test_did_actions'] ?? array( 'init' ), true ) ? 1 : 0;
+}
+
+function esc_html( $text ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES );
+}
+
 function do_action( $hook_name, ...$args ) {
 	$GLOBALS['cobalt_test_actions'][] = array( $hook_name, $args );
 }

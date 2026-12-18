@@ -10,7 +10,7 @@ use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Document\OptionHistoryStorage;
-use Cobalt\Elements\DefaultElements;
+use Cobalt\Elements\ElementTypes;
 use Cobalt\Rest\TestDocumentController;
 use Cobalt\Tests\Support\RestDispatcher;
 use Cobalt\Tests\Support\TestElements;
@@ -26,7 +26,7 @@ class TestDocumentControllerTest extends TestCase {
 		cobalt_test_set_caps( array( 'manage_options' ) );
 
 		// The registry the plugin uses, as wired in cobalt.php.
-		$registry   = DefaultElements::registry();
+		$registry   = ElementTypes::builtIn();
 		$repository = new DocumentRepository(
 			new OptionDocumentStorage(),
 			new DocumentValidator( $registry ),

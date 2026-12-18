@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cobalt.dev/schema/element.schema.json",
+  "title": "Cobalt element type (element.json)",
+  "description": "Everything about an element type except its behaviour: read by the PHP registry (validation, front-end rendering) and the editor (palette, settings panel). Register it with cobalt_register_element().",
+  "type": "object",
+  "required": ["name", "title", "props"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "description": "Unique type, stored on every node of this type. Third-party elements are namespaced: vendor/name. Bare names are reserved for Cobalt's own elements.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*(/[a-z][a-z0-9_-]*)?$"
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "icon": {
+      "description": "A Cobalt icon name (page, box, text, …) or SVG markup.",
+      "type": "string"
+    },
+    "category": { "type": "string", "default": "basic" },
+    "version": { "description": "Bumped when the props change shape (prop migrations come later).", "type": "integer", "minimum": 1, "default": 1 },
+    "inserter": { "description": "Whether the element is offered in the Elements panel.", "type": "boolean", "default": true },
+    "props": {
+      "description": "The element's props, in the order their controls show in the Content tab.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/prop" }
+    },
+    "children": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {
+          "description": "Child types this element accepts: null for any, [] for none.",
+          "anyOf": [{ "type": "null" }, { "type": "array", "items": { "type": "string" }, "uniqueItems": true }]
+        }
+      }
+    },
+    "styles": {
+      "description": "The style features the Style tab shows, by group: typography, spacing, background.",
+      "type": "object",
+      "propertyNames": { "enum": ["typography", "spacing", "background"] },
+      "additionalProperties": { "type": "boolean" }
+    },
+    "defaultStyles": {
+      "description": "Styles a newly inserted node starts with (same shape as a node's styles).",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "prop": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["string", "rich-text", "enum", "url", "number", "boolean"] },
+        "label": { "type": "string" },
+        "default": {},
+        "enum": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "control": {
+          "description": "Overrides the control the type gives (enum: select, string: text, rich-text: rich-text, …); \"none\" hides the prop from the Content tab.",
+          "enum": ["select", "text", "rich-text", "segmented", "none"]
+        },
+        "responsive": { "description": "Whether the value can differ per breakpoint. Default false.", "type": "boolean" }
+      }
+    }
+  }
+}

@@ -78,7 +78,7 @@ Default set: desktop (1440, null), tablet (834, 1024), mobile (390, 767).
 | Key | Type | Required | Notes |
 |---|---|---|---|
 | `id` | string | yes | Equal to its key in `nodes`. Format `n_` + 6–10 chars `[a-z0-9]`. |
-| `type` | string | yes | An element type registered in the element registry (`root`, `box`, `text`, `image`, `link`, …). |
+| `type` | string | yes | A registered element type (`root`, `box`, `text`, … or `vendor/name` for plugins' elements), declared by its `element.json` (schema/element.schema.json). |
 | `name` | string | no | Layer-panel label. Falls back to the type label. |
 | `parent` | string\|null | yes | `null` only for the root. |
 | `children` | string[] | yes | Ordered. Empty array if none. Order is also paint order in freeform. |

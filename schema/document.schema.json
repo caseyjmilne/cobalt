@@ -65,7 +65,7 @@
       "then": { "properties": { "classes": { "maxItems": 0 } } },
       "properties": {
         "id": { "$ref": "#/$defs/nodeId" },
-        "type": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+        "type": { "description": "A registered element type (elements/*/element.json): bare for Cobalt's own, vendor/name for plugins'.", "type": "string", "pattern": "^[a-z][a-z0-9_-]*(/[a-z][a-z0-9_-]*)?$" },
         "name": { "type": "string" },
         "parent": { "anyOf": [{ "$ref": "#/$defs/nodeId" }, { "type": "null" }] },
         "children": {

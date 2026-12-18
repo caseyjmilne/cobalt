@@ -53,7 +53,13 @@ function ContentField({ nodeId, def, locked }: { nodeId: NodeId; def: ControlDef
   const id = useId();
   const raw = useDocumentStore((state) => state.document.nodes[nodeId]?.props[def.key]);
   const value = typeof raw === 'string' ? raw : (def.default ?? '');
-  const commit = (next: string) => useDocumentStore.getState().updateProps(nodeId, { [def.key]: next === '' ? null : next });
+  // Stored as the prop's type: "3" as 3 for a number prop, "true" as true for a boolean one.
+  const typed = (next: string) => {
+    if (def.valueType === 'number') return Number.isFinite(Number(next)) ? Number(next) : null;
+    if (def.valueType === 'boolean') return next === 'true';
+    return next;
+  };
+  const commit = (next: string) => useDocumentStore.getState().updateProps(nodeId, { [def.key]: next === '' ? null : typed(next) });
 
   if (def.control === 'rich-text') {
     return (
