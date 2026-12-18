@@ -19,6 +19,10 @@ export interface ElementRenderProps<P extends Props = Props> {
   h: typeof createElement;
 }
 
+/**
+ * A control type: one of the registered controls (src/panels/settings/controls.tsx), Cobalt's
+ * (bare names) or a plugin's (vendor/name). 'sides' is the Style tab's four-sided margin or padding.
+ */
 export type ControlType =
   | 'select'
   | 'text'
@@ -28,7 +32,14 @@ export type ControlType =
   /** Four number+unit inputs (top, right, bottom, left) with a "link all sides" toggle. */
   | 'sides'
   /** Inline HTML text, typed in the panel or directly in the element on the canvas. */
-  | 'rich-text';
+  | 'rich-text'
+  | (string & {});
+
+/** Show a control only while another prop has one of these values. */
+export interface ControlCondition {
+  prop: string;
+  is: string | number | boolean | Array<string | number | boolean>;
+}
 
 export interface ControlOption {
   value: string;
@@ -55,6 +66,12 @@ export interface ControlDef {
   responsive?: boolean;
   /** Content controls: the prop's value type (manifest prop type); edits are stored as that type. */
   valueType?: 'string' | 'number' | 'boolean';
+  /** Shown while the value is empty. */
+  placeholder?: string;
+  /** Quick values offered under the control. */
+  presets?: ControlOption[] | Array<{ value: string; label?: string }>;
+  /** Content controls: shown only while another prop has a given value. */
+  when?: ControlCondition;
 }
 
 /** Whether a control can be set at a breakpoint other than the base one. */

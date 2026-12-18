@@ -11,7 +11,8 @@ import BreakpointBanner from './BreakpointBanner';
 import ClassChipInput from './ClassChipInput';
 import Field from './Field';
 import { useBaseBreakpoint } from './useBaseBreakpoint';
-import { ColorInput, NumberUnitInput, SegmentedInput, SelectInput, TextInput } from './inputs';
+import { Control, Presets } from './controls';
+import { NumberUnitInput } from './inputs';
 
 export default function StyleTab({ nodeId, groups }: { nodeId: NodeId; groups: ControlGroup[] }) {
 
@@ -100,15 +101,10 @@ function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
   const commit = (next: string) => {
     setInvalid(!useDocumentStore.getState().setStyle(nodeId, breakpointId, def.key, next === '' ? null : next));
   };
-  const input = { id, label: def.label, value: value ?? '', commit, muted: inheritedFrom !== undefined };
-
   return (
     <Field label={def.label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid}>
-      {def.control === 'select' && <SelectInput {...input} options={def.options ?? []} />}
-      {def.control === 'segmented' && <SegmentedInput {...input} options={def.options ?? []} />}
-      {def.control === 'number+unit' && <NumberUnitInput {...input} units={def.units ?? ['px']} />}
-      {def.control === 'color' && <ColorInput {...input} />}
-      {def.control === 'text' && <TextInput {...input} />}
+      <Control id={id} label={def.label} value={value ?? ''} commit={commit} muted={inheritedFrom !== undefined} placeholder={def.placeholder} def={def} />
+      <Presets def={def} value={value ?? ''} commit={commit} />
     </Field>
   );
 }

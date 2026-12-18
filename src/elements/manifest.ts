@@ -1,7 +1,7 @@
 import type { Styles } from '../document/types';
 import { FEATURE_CONTROLS } from './controlGroups';
 import { featureLabel, resolveStyleFeatures, styleErrors, type StyleFeatureId, type StylesDeclaration } from './styleFeatures';
-import type { ControlDef, ControlGroup, ControlType, ElementDefinition, ElementRenderProps } from './types';
+import type { ControlCondition, ControlDef, ControlGroup, ControlType, ElementDefinition, ElementRenderProps } from './types';
 
 /**
  * An element type's element.json (schema/element.schema.json): everything but its behaviour.
@@ -32,9 +32,14 @@ export interface PropDef {
   label?: string;
   default?: string | number | boolean;
   enum?: string[];
-  /** Overrides the control the type gives; "none" hides the prop from the Content tab. */
-  control?: Exclude<ControlType, 'number+unit' | 'color' | 'sides'> | 'none';
+  /** Overrides the control the type gives: a registered control (Cobalt's or a plugin's vendor/name), or "none" to hide the prop. */
+  control?: ControlType | 'none';
   responsive?: boolean;
+  placeholder?: string;
+  /** Quick values offered under the control. */
+  presets?: Array<{ value: string | number | boolean; label?: string }>;
+  /** Show the control only while another prop has one of these values. */
+  when?: ControlCondition;
 }
 
 /**
@@ -83,6 +88,9 @@ function contentControl(key: string, prop: PropDef): ControlDef | null {
     ...(prop.default !== undefined && { default: String(prop.default) }),
     ...(prop.responsive !== undefined && { responsive: prop.responsive }),
     ...((prop.type === 'number' || prop.type === 'boolean') && { valueType: prop.type }),
+    ...(prop.placeholder !== undefined && { placeholder: prop.placeholder }),
+    ...(prop.presets && { presets: prop.presets.map((preset) => ({ value: String(preset.value), ...(preset.label !== undefined && { label: preset.label }) })) }),
+    ...(prop.when && { when: prop.when }),
   };
 }
 

@@ -16,7 +16,7 @@ const capitalized = (values: string[]) => options(values, Object.fromEntries(val
 
 export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
   typography: [
-    { key: 'fontFamily', label: 'Font', control: 'text' },
+    { key: 'fontFamily', label: 'Font', control: 'text', placeholder: 'Inherited from the theme' },
     { key: 'fontSize', label: 'Size', control: 'number+unit', units: LENGTH_UNITS },
     {
       key: 'fontWeight',
@@ -60,10 +60,10 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
     { key: 'borderWidth', label: 'Width', control: 'number+unit', units: ['px', 'rem', 'em'] },
     { key: 'borderStyle', label: 'Style', control: 'select', options: capitalized(['none', 'solid', 'dashed', 'dotted', 'double']) },
     { key: 'borderColor', label: 'Color', control: 'color' },
-    { key: 'borderRadius', label: 'Radius', control: 'number+unit', units: LENGTH_UNITS },
+    { key: 'borderRadius', label: 'Radius', control: 'number+unit', units: LENGTH_UNITS, presets: [{ value: '0', label: 'None' }, { value: '4px', label: 'S' }, { value: '8px', label: 'M' }, { value: '16px', label: 'L' }, { value: '999px', label: 'Pill' }] },
   ],
   size: [
-    { key: 'width', label: 'Width', control: 'number+unit', units: SIZE_UNITS },
+    { key: 'width', label: 'Width', control: 'number+unit', units: SIZE_UNITS, presets: [{ value: 'auto', label: 'Auto' }, { value: '100%', label: 'Full' }, { value: 'fit-content', label: 'Fit' }] },
     { key: 'height', label: 'Height', control: 'number+unit', units: SIZE_UNITS },
     { key: 'minWidth', label: 'Min width', control: 'number+unit', units: SIZE_UNITS },
     { key: 'minHeight', label: 'Min height', control: 'number+unit', units: SIZE_UNITS },
@@ -74,7 +74,7 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
   ],
   effects: [
     { key: 'opacity', label: 'Opacity', control: 'number+unit', units: [''] },
-    { key: 'boxShadow', label: 'Shadow', control: 'text' },
+    { key: 'boxShadow', label: 'Shadow', control: 'text', placeholder: '0 4px 12px rgba(0, 0, 0, 0.15)', presets: [{ value: 'none', label: 'None' }, { value: '0 1px 3px rgba(0, 0, 0, 0.12)', label: 'S' }, { value: '0 4px 12px rgba(0, 0, 0, 0.15)', label: 'M' }, { value: '0 12px 32px rgba(0, 0, 0, 0.2)', label: 'L' }] },
     { key: 'transform', label: 'Transform', control: 'text' },
     { key: 'transition', label: 'Transition', control: 'text' },
     { key: 'filter', label: 'Filter', control: 'text' },

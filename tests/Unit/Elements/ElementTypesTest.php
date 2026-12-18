@@ -65,6 +65,19 @@ class ElementTypesTest extends TestCase {
 		}
 	}
 
+	public function testPropOptionsForTheContentTabAreAccepted(): void {
+		$manifest = self::button(
+			array(
+				'props' => array(
+					'text' => array( 'placeholder' => 'Label', 'presets' => array( array( 'value' => 'Buy', 'label' => 'Buy' ), array( 'value' => 'More' ) ) ),
+					'url'  => array( 'when' => array( 'prop' => 'size', 'is' => array( 'sm', 'lg' ) ), 'control' => 'acme/link-picker' ),
+				),
+			)
+		);
+
+		$this->assertSame( array(), ElementManifest::errors( $manifest ) );
+	}
+
 	public function testDefaultsAreFilledIn(): void {
 		$manifest = ElementManifest::fromArray( array( 'name' => 'acme/plain', 'title' => 'Plain', 'props' => array() ) )->toArray();
 
@@ -93,6 +106,12 @@ class ElementTypesTest extends TestCase {
 			'unknown control'      => array( array( 'props' => array( 'text' => array( 'control' => 'slider' ) ) ), 'props.text.control:' ),
 			'children not a list'  => array( array( 'children' => array( 'allowed' => 'text' ) ), 'children.allowed:' ),
 			'unknown style group'  => array( array( 'styles' => array( 'shadow' => true ) ), 'styles.shadow: unknown style feature' ),
+			'bare plugin control'  => array( array( 'props' => array( 'text' => array( 'control' => 'iconpicker' ) ) ), 'props.text.control:' ),
+			'placeholder type'     => array( array( 'props' => array( 'text' => array( 'placeholder' => 3 ) ) ), 'props.text.placeholder:' ),
+			'preset value type'    => array( array( 'props' => array( 'size' => array( 'presets' => array( array( 'value' => 3 ) ) ) ) ), 'props.size.presets[0]:' ),
+			'presets not a list'   => array( array( 'props' => array( 'size' => array( 'presets' => array( 'value' => 'sm' ) ) ) ), 'props.size.presets' ),
+			'when unknown prop'    => array( array( 'props' => array( 'url' => array( 'when' => array( 'prop' => 'kind', 'is' => 'a' ) ) ) ), 'props.url.when:' ),
+			'when on itself'       => array( array( 'props' => array( 'url' => array( 'when' => array( 'prop' => 'url', 'is' => 'a' ) ) ) ), 'props.url.when:' ),
 		);
 	}
 

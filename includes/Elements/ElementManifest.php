@@ -15,7 +15,8 @@ final class ElementManifest {
 	const NAME_PATTERN  = '/^[a-z][a-z0-9_-]*(\/[a-z][a-z0-9_-]*)?$/';
 	const PROP_PATTERN  = '/^[a-zA-Z][a-zA-Z0-9_]*$/';
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
-	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'none' );
+	/** Cobalt's controls a prop can use (plugins' are namespaced: vendor/name), and "none" to hide it. */
+	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'none' );
 	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles' );
 
 	/** @var array The manifest with defaults filled in. */
@@ -101,6 +102,12 @@ final class ElementManifest {
 		} else {
 			foreach ( $data['props'] as $prop => $definition ) {
 				array_push( $errors, ...self::propErrors( (string) $prop, $definition ) );
+				if ( is_array( $definition ) && isset( $definition['when'] ) ) {
+					$when = $definition['when'];
+					if ( ! is_array( $when ) || ! isset( $when['prop'] ) || ! array_key_exists( 'is', $when ) || ! is_string( $when['prop'] ) || ! isset( $data['props'][ $when['prop'] ] ) || $when['prop'] === $prop ) {
+						$errors[] = "props.$prop.when: must be { prop, is } naming another prop of this element";
+					}
+				}
 			}
 		}
 
@@ -165,7 +172,7 @@ final class ElementManifest {
 		}
 
 		$errors = array();
-		foreach ( array_diff( array_keys( $definition ), array( 'type', 'label', 'default', 'enum', 'control', 'responsive' ) ) as $key ) {
+		foreach ( array_diff( array_keys( $definition ), array( 'type', 'label', 'default', 'enum', 'control', 'responsive', 'placeholder', 'presets', 'when' ) ) as $key ) {
 			$errors[] = "$path.$key: unknown key";
 		}
 		if ( 'enum' === $definition['type'] ) {
@@ -179,8 +186,23 @@ final class ElementManifest {
 		if ( array_key_exists( 'default', $definition ) && ! self::matchesType( $definition['type'], $definition['default'] ) ) {
 			$errors[] = sprintf( '%s.default: must be a %s value', $path, $definition['type'] );
 		}
-		if ( isset( $definition['control'] ) && ! in_array( $definition['control'], self::CONTROLS, true ) ) {
-			$errors[] = sprintf( '%s.control: must be one of %s', $path, implode( ', ', self::CONTROLS ) );
+		if ( isset( $definition['control'] ) && ! ( in_array( $definition['control'], self::CONTROLS, true ) || ( is_string( $definition['control'] ) && preg_match( '/^[a-z][a-z0-9_-]*\/[a-z][a-z0-9_-]*$/', $definition['control'] ) ) ) ) {
+			$errors[] = sprintf( '%s.control: must be one of %s, or a plugin control (vendor/name)', $path, implode( ', ', self::CONTROLS ) );
+		}
+		if ( isset( $definition['placeholder'] ) && ! is_string( $definition['placeholder'] ) ) {
+			$errors[] = "$path.placeholder: must be a string";
+		}
+		if ( isset( $definition['presets'] ) ) {
+			$presets = $definition['presets'];
+			$valid   = is_array( $presets ) && array_is_list( $presets );
+			foreach ( $valid ? $presets : array() as $index => $preset ) {
+				if ( ! is_array( $preset ) || ! array_key_exists( 'value', $preset ) || ! self::matchesType( $definition['type'], $preset['value'] ) || ( isset( $preset['label'] ) && ! is_string( $preset['label'] ) ) ) {
+					$errors[] = sprintf( '%s.presets[%d]: must be { value, label? } with a %s value', $path, $index, $definition['type'] );
+				}
+			}
+			if ( ! $valid ) {
+				$errors[] = "$path.presets: must be a list of { value, label? }";
+			}
 		}
 		if ( isset( $definition['label'] ) && ! is_string( $definition['label'] ) ) {
 			$errors[] = "$path.label: must be a string";

@@ -294,18 +294,64 @@
           "minItems": 1
         },
         "control": {
-          "description": "Overrides the control the type gives (enum: select, string: text, rich-text: rich-text, \u2026); \"none\" hides the prop from the Content tab.",
-          "enum": [
-            "select",
-            "text",
-            "rich-text",
-            "segmented",
-            "none"
+          "description": "Overrides the control the type gives (enum: select, string/url/number: text, rich-text, boolean: select): one of Cobalt's, a plugin's (vendor/name), or \"none\" to hide the prop from the Content tab.",
+          "anyOf": [
+            {
+              "enum": [
+                "select",
+                "text",
+                "rich-text",
+                "segmented",
+                "number+unit",
+                "color",
+                "none"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*$"
+            }
           ]
         },
         "responsive": {
           "description": "Whether the value can differ per breakpoint. Default false.",
           "type": "boolean"
+        },
+        "placeholder": {
+          "description": "Shown while the value is empty.",
+          "type": "string"
+        },
+        "presets": {
+          "description": "Quick values offered under the control.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {},
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "when": {
+          "description": "Show the control only while another prop has one of these values.",
+          "type": "object",
+          "required": [
+            "prop",
+            "is"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "prop": {
+              "type": "string"
+            },
+            "is": {}
+          }
         }
       }
     }

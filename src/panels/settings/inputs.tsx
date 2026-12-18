@@ -10,16 +10,19 @@ export interface InputProps {
   muted?: boolean;
   id?: string;
   label?: string;
+  /** Shown while empty. */
+  placeholder?: string;
 }
 
 const mutedClass = (muted?: boolean) => (muted ? ' cobalt-input--muted' : '');
 
-export function TextInput({ value, commit, muted, id, label }: InputProps) {
+export function TextInput({ value, commit, muted, id, label, placeholder }: InputProps) {
   const { draft, change, flush } = useDraft(value, commit);
   return (
     <input
       id={id}
       aria-label={label}
+      placeholder={placeholder}
       className={`cobalt-input${mutedClass(muted)}`}
       value={draft}
       onChange={(event) => change(event.target.value)}

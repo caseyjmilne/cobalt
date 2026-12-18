@@ -4,8 +4,10 @@ import App from './App.jsx';
 import './style.css';
 import { exposeDevTools } from './editor/devTools';
 import { registerPluginElements } from './elements/registry';
+import { registerPluginControls } from './panels/settings/controls';
 
-// Plugins' element types: manifests from the config, renderers from their editor scripts.
+// Plugins' controls and element types: manifests from the config, code from their editor scripts.
+registerPluginControls();
 registerPluginElements(window.cobaltConfig?.elements);
 exposeDevTools();
 
