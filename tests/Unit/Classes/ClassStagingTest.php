@@ -242,4 +242,31 @@ class ClassStagingTest extends TestCase {
 		$this->assertTrue( $this->classes->isPublished( $id ) );
 		$this->assertFalse( $this->classes->hasUnpublishedChanges( $id ) );
 	}
+
+	public function testRevertToPublishedResetsTheLivePagesClassDrafts(): void {
+		$card  = $this->liveClass( 'card' );
+		$extra = $this->classes->create( 'extra' );
+		$this->classes->updateStyles( $extra, array( 'base' => array( 'color' => 'pink' ) ) );
+		// Draft changes: card restyled and renamed (from this page or another), extra added.
+		self::batch( array( 'updated' => array( array( 'id' => $card, 'name' => 'card-lg', 'styles' => array( 'base' => array( 'color' => 'blue' ) ) ) ) ) );
+		$this->page( self::PAGE_A )->savePreview( self::documentWith( array( $card, $extra ) ) );
+
+		$this->publisher->revert( $this->page( self::PAGE_A ), new PostMetaHistoryStorage( self::PAGE_A ), 1 );
+
+		$this->assertSame( array( 'id' => $card, 'name' => 'card', 'order' => 0, 'styles' => array( 'base' => array( 'color' => 'red' ) ) ), $this->classes->find( $card ) );
+		$this->assertFalse( $this->classes->hasUnpublishedChanges( $card ) );
+		$this->assertFalse( $this->publisher->status( $this->page( self::PAGE_A ) )['hasUnpublished'] );
+		// A class the live page does not use keeps its draft.
+		$this->assertSame( 'pink', $this->classes->find( $extra )['styles']['base']['color'] );
+		// The live version is untouched.
+		$this->assertSame( 'red', $this->classes->find( $card, false )['styles']['base']['color'] );
+	}
+
+	public function testDiscardingTheDraftOfANeverPublishedClassChangesNothing(): void {
+		$id = $this->classes->create( 'new' );
+		$this->classes->updateStyles( $id, array( 'base' => array( 'color' => 'pink' ) ) );
+
+		$this->assertFalse( $this->classes->discardDraft( $id ) );
+		$this->assertSame( 'pink', $this->classes->find( $id )['styles']['base']['color'] );
+	}
 }

@@ -272,6 +272,22 @@ class ClassRepository {
 		}
 	}
 
+	/**
+	 * Drops the class's draft: its draft styles and draft name go back to the published ones (a
+	 * revert to published). A class never published has no published version and is left as is.
+	 *
+	 * @return bool Whether there was a published version to go back to.
+	 */
+	public function discardDraft( int $id ): bool {
+		if ( ! $this->post( $id ) || ! $this->isPublished( $id ) ) {
+			return false;
+		}
+		// Without a draft, the editor sees the published styles (see item()).
+		delete_post_meta( $id, self::PREVIEW_META_KEY );
+		delete_post_meta( $id, self::NAME_PREVIEW_META_KEY );
+		return true;
+	}
+
 	/** Brings back a class deleted in the editor but not yet removed (undo, or a revert to published). */
 	public function restore( int $id ): bool {
 		if ( ! $this->post( $id ) || ! $this->isDeleted( $id ) ) {

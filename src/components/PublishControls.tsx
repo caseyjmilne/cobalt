@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { previewUrl } from '../api/config';
-import type { PublishImpact } from '../api/documentApi';
+import { fetchPublishImpact, type PublishImpact } from '../api/documentApi';
 import { useSyncStore } from '../editor/syncStore';
 import ConfirmDialog, { type ConfirmRequest } from './ConfirmDialog';
 
@@ -74,9 +74,34 @@ export default function PublishControls() {
 
   const revert = async () => {
     setMenuOpen(false);
+    // Which shared classes have unpublished changes: reverting drops those changes everywhere.
+    let shared: PublishImpact[] = [];
+    try {
+      await useSyncStore.getState().flush();
+      shared = await fetchPublishImpact();
+    } catch {
+      // Still offer the revert; the list is only a warning.
+    }
     const ok = await confirm({
       title: 'Revert to published?',
-      body: <p>The page goes back to what is published, replacing your unpublished changes. You can undo this.</p>,
+      body: (
+        <>
+          <p>
+            The page goes back to what is published, replacing your unpublished changes. You can undo the page change, but not
+            the class changes.
+          </p>
+          <p>Unpublished changes to the classes the published page uses are discarded too.</p>
+          {shared.length > 0 && (
+            <ul className="cobalt-dialog__list">
+              {shared.map((item) => (
+                <li key={item.id}>
+                  <code>.{item.name}</code> is also used on {pages(item.otherDocuments.length)}: their unpublished changes to it are lost
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ),
       confirmLabel: 'Revert',
       danger: true,
     });

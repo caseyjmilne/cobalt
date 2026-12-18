@@ -125,6 +125,8 @@ class Publisher {
 
 	/**
 	 * Copies published back to preview and records it as a history point, so it can be undone.
+	 * The classes the published page uses lose their unpublished changes too (that part is not
+	 * undoable: history points hold documents).
 	 * Returns the preview and the history, as the document GET does.
 	 *
 	 * @param int $at Milliseconds since the epoch, for the history point.
@@ -133,9 +135,11 @@ class Publisher {
 	 */
 	public function revert( DocumentRepository $repository, HistoryStorage $historyStorage, int $at ): array {
 		$document = $repository->revertToPublished();
-		// The live page's classes come back if they were deleted in the editor since.
+		// The live page's classes go back to what is live too: deleted ones come back, and their
+		// draft styles and names are dropped (wherever they were edited).
 		foreach ( ClassUsageIndex::classIdsIn( $document ) as $classId ) {
 			$this->classes->restore( $classId );
+			$this->classes->discardDraft( $classId );
 		}
 		$history = DocumentHistory::append(
 			DocumentHistory::sanitize( $historyStorage->load(), array( $repository, 'check' ) ),

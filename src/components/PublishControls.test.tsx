@@ -256,13 +256,17 @@ describe('Revert to published', () => {
     await settle(AUTOSAVE_DELAY);
     fetchMock.mockClear();
 
+    server.impact = [{ id: 12, name: 'card', otherDocuments: [6, 7] }];
     await openMenu();
     await click(revertItem());
+    await settle();
     expect(dialog()!.textContent).toContain('Revert to published?');
+    expect(dialog()!.textContent).toContain('Unpublished changes to the classes the published page uses are discarded too.');
+    expect(dialog()!.textContent).toContain('.card is also used on 2 other pages');
     await click([...dialog()!.querySelectorAll('button')].find((element) => element.textContent === 'Revert')!);
     await settle();
 
-    expect(calls()).toEqual(['POST revert']);
+    expect(calls()).toEqual(['GET impact', 'POST revert']);
     expect(useDocumentStore.getState().document.nodes.n_title1.name).toBe('Live');
     expect(useDocumentStore.getState().isDirty).toBe(false);
     expect(useHistoryStore.getState().entries.at(-1)?.label).toBe('Revert to published');
