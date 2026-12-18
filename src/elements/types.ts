@@ -85,6 +85,8 @@ export interface ElementDefinition<P extends Props = Props> {
   category: string;
   /** Offered in the Elements panel. */
   inserter: boolean;
+  /** The style properties a node of this type may set on itself (its manifest's style features). */
+  styleProperties: string[];
   defaultProps: P;
   /** Styles a newly inserted node starts with. */
   defaultStyles?: Styles;

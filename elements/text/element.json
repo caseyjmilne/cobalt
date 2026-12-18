@@ -9,11 +9,27 @@
     "tag": {
       "type": "enum",
       "label": "HTML tag",
-      "enum": ["p", "h1", "h2", "h3", "h4", "h5", "h6", "span", "div"],
+      "enum": [
+        "p",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "span",
+        "div"
+      ],
       "default": "p"
     },
-    "content": { "type": "rich-text", "label": "Text", "default": "Text" }
+    "content": {
+      "type": "rich-text",
+      "label": "Text",
+      "default": "Text"
+    }
   },
-  "children": { "allowed": [] },
-  "styles": { "typography": true, "spacing": true, "background": true }
+  "children": {
+    "allowed": []
+  },
+  "styles": "text"
 }

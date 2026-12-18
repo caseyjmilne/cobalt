@@ -135,6 +135,10 @@ final class ElementTypes implements ElementRegistry {
 		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->propNames() : array();
 	}
 
+	public function styleProperties( string $type ): ?array {
+		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->styleProperties() : null;
+	}
+
 	public function manifest( string $type ): ?ElementManifest {
 		return $this->manifests[ $type ] ?? null;
 	}

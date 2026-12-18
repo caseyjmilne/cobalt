@@ -399,7 +399,12 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
     setStyle: (id, breakpointId, property, value, to = activeStyleTarget()) =>
       apply(
         (document, classes) => {
-          if (to.target === 'local') return { document: setStyle(document, id, breakpointId, property, value, to.state), result: true };
+          if (to.target === 'local') {
+            // An element's own styles: only what its type supports (its manifest's style features).
+            const element = getElement(document.nodes[id]?.type ?? '');
+            if (element && !element.styleProperties.includes(property)) throw new MutationError(`${element.label} does not support "${property}".`);
+            return { document: setStyle(document, id, breakpointId, property, value, to.state), result: true };
+          }
 
           // A class: only one the node has (the style panel edits the selected node's classes).
           const node = document.nodes[id];

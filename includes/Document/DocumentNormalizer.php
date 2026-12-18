@@ -57,6 +57,10 @@ class DocumentNormalizer {
 
 			if ( isset( $node['styles'] ) && is_array( $node['styles'] ) ) {
 				$node['styles'] = $this->normalizeStyles( "node $id", $node['styles'] );
+				$supported      = isset( $node['type'] ) && is_string( $node['type'] ) ? $this->registry->styleProperties( $node['type'] ) : null;
+				if ( null !== $supported ) {
+					$node['styles'] = $this->keepSupported( (string) $id, (string) $node['type'], $node['styles'], $supported );
+				}
 			}
 
 			$document['nodes'][ $id ] = $node;
@@ -143,6 +147,39 @@ class DocumentNormalizer {
 			}
 		}
 
+		return $styles;
+	}
+
+	/**
+	 * Drops the style properties the node's element type does not support (its manifest's style
+	 * features), in every bucket and state.
+	 *
+	 * @param string[] $supported
+	 */
+	private function keepSupported( string $id, string $type, array $styles, array $supported ): array {
+		$filter = function ( array $values, string $bucket ) use ( $id, $type, $supported ): array {
+			foreach ( array_keys( $values ) as $property ) {
+				if ( ! in_array( (string) $property, $supported, true ) ) {
+					unset( $values[ $property ] );
+					$this->warnings[] = sprintf( 'Dropped style "%s" on node %s (%s): %s does not support it.', $property, $id, $bucket, $type );
+				}
+			}
+			return $values;
+		};
+
+		foreach ( $styles as $bucket => $values ) {
+			if ( 'states' === $bucket && is_array( $values ) ) {
+				foreach ( $values as $state => $stateStyles ) {
+					foreach ( is_array( $stateStyles ) ? $stateStyles : array() as $stateBucket => $stateValues ) {
+						if ( is_array( $stateValues ) ) {
+							$styles['states'][ $state ][ $stateBucket ] = $filter( $stateValues, "states.$state.$stateBucket" );
+						}
+					}
+				}
+			} elseif ( is_array( $values ) ) {
+				$styles[ $bucket ] = $filter( $values, (string) $bucket );
+			}
+		}
 		return $styles;
 	}
 

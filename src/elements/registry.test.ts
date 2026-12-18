@@ -16,7 +16,7 @@ const button: ElementManifest = {
     secret: { type: 'string', control: 'none' },
   },
   children: { allowed: [] },
-  styles: { spacing: true, typography: true },
+  styles: { spacing: ['padding'], typography: true },
 };
 
 describe('built-in elements', () => {
@@ -30,7 +30,9 @@ describe('built-in elements', () => {
       ['tag', 'select'],
       ['content', 'rich-text'],
     ]);
-    expect(text.controls.style.map((group) => group.id)).toEqual(['typography', 'spacing', 'background']);
+    expect(text.controls.style.map((group) => group.id)).toEqual(['typography', 'spacing', 'background', 'border', 'effects']);
+    expect(text.styleProperties).toContain('fontSize');
+    expect(text.styleProperties).not.toContain('width');
     expect(getElement('box')!.defaultStyles).toEqual({ base: { minHeight: '120px' } });
     expect(getElement('root')!.inserter).toBe(false);
   });
@@ -51,8 +53,20 @@ describe('definitionFromManifest', () => {
     ]);
   });
 
-  it('shows the style groups the manifest turns on, in the panel order', () => {
-    expect(definitionFromManifest(button, { render }).controls.style.map((group) => group.id)).toEqual(['typography', 'spacing']);
+  it('shows the style groups the manifest turns on, in the panel order, with only the supported controls', () => {
+    const definition = definitionFromManifest(button, { render });
+    expect(definition.controls.style.map((group) => group.id)).toEqual(['typography', 'spacing']);
+    expect(definition.controls.style[1].controls.map((control) => control.key)).toEqual(['padding']);
+    expect(definition.styleProperties).toEqual(expect.arrayContaining(['padding', 'paddingTop', 'fontSize']));
+    expect(definition.styleProperties).not.toContain('margin');
+  });
+
+  it('resolves presets, removals and lists', () => {
+    const groups = (styles: ElementManifest['styles']) => definitionFromManifest({ name: 'acme/x', title: 'X', props: {}, styles }, { render }).controls.style.map((group) => group.id);
+    expect(groups('container')).toEqual(['spacing', 'background', 'border', 'size', 'effects']);
+    expect(groups({ preset: 'container', border: false, typography: true })).toEqual(['typography', 'spacing', 'background', 'size', 'effects']);
+    expect(groups('media')).toEqual(['spacing', 'border', 'size', 'effects', 'media']);
+    expect(groups(undefined)).toEqual([]);
   });
 
   it('defaults to no children, the box icon and the inserter', () => {
@@ -94,6 +108,8 @@ describe('plugin elements', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(registerElement({ name: 'Bad Name', title: 'x', props: {} })).toBe(false);
     expect(registerElement({ name: 'acme/odd', title: 'Odd', props: {}, styles: { shadow: true } as never })).toBe(false);
+    expect(registerElement({ name: 'acme/odd', title: 'Odd', props: {}, styles: { spacing: ['color'] } })).toBe(false);
+    expect(registerElement({ name: 'acme/odd', title: 'Odd', props: {}, styles: 'fancy' as never })).toBe(false);
     expect(registerElement({ name: 'text', title: 'Again', props: {} })).toBe(false);
     warn.mockRestore();
   });

@@ -1,5 +1,6 @@
 import type { Styles } from '../document/types';
-import { backgroundGroup, spacingGroup, typographyGroup } from './controlGroups';
+import { FEATURE_CONTROLS } from './controlGroups';
+import { featureLabel, resolveStyleFeatures, styleErrors, type StyleFeatureId, type StylesDeclaration } from './styleFeatures';
 import type { ControlDef, ControlGroup, ControlType, ElementDefinition, ElementRenderProps } from './types';
 
 /**
@@ -19,8 +20,8 @@ export interface ElementManifest {
   /** In the order their controls show in the Content tab. */
   props: Record<string, PropDef>;
   children?: { allowed?: string[] | null };
-  /** Style groups the Style tab shows. */
-  styles?: Partial<Record<StyleGroupId, boolean>>;
+  /** The style features the element supports (schema/style-features.json): a preset, or a preset and features. */
+  styles?: StylesDeclaration;
   defaultStyles?: Styles;
 }
 
@@ -36,14 +37,16 @@ export interface PropDef {
   responsive?: boolean;
 }
 
-export type StyleGroupId = 'typography' | 'spacing' | 'background';
-
-/** The style groups, in the order the Style tab shows them. */
-export const STYLE_GROUPS: Record<StyleGroupId, ControlGroup> = {
-  typography: typographyGroup,
-  spacing: spacingGroup,
-  background: backgroundGroup,
-};
+/**
+ * The Style tab groups for an element's style features: each feature's controls whose property
+ * the element supports (a sides control by its shorthand: "padding").
+ */
+export function styleGroups(features: Partial<Record<StyleFeatureId, string[]>>): ControlGroup[] {
+  return (Object.entries(features) as Array<[StyleFeatureId, string[]]>).flatMap(([id, properties]) => {
+    const controls = FEATURE_CONTROLS[id].filter((control) => properties.includes(control.key));
+    return controls.length > 0 ? [{ id, label: featureLabel(id), controls }] : [];
+  });
+}
 
 /** What a manifest leaves to code: rendering on the canvas. */
 export interface ElementBehaviour {
@@ -89,9 +92,7 @@ export function manifestErrors(manifest: ElementManifest): string[] {
   if (typeof manifest?.name !== 'string' || !/^[a-z][a-z0-9_-]*(\/[a-z][a-z0-9_-]*)?$/.test(manifest.name)) errors.push('name: must be a lowercase name, namespaced for third-party elements (vendor/name)');
   if (typeof manifest?.title !== 'string' || manifest.title.trim() === '') errors.push('title: must be a non-empty string');
   if (!manifest?.props || typeof manifest.props !== 'object' || Array.isArray(manifest.props)) errors.push('props: must be an object');
-  for (const group of Object.keys(manifest?.styles ?? {})) {
-    if (!(group in STYLE_GROUPS)) errors.push(`styles.${group}: unknown style group`);
-  }
+  if (manifest?.styles !== undefined) errors.push(...styleErrors(manifest.styles));
   return errors;
 }
 
@@ -105,7 +106,7 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     if (control) content.push(control);
   }
 
-  const style = (Object.keys(STYLE_GROUPS) as StyleGroupId[]).filter((id) => manifest.styles?.[id]).map((id) => STYLE_GROUPS[id]);
+  const features = resolveStyleFeatures(manifest.styles);
 
   return {
     type: manifest.name,
@@ -117,7 +118,8 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     ...(manifest.defaultStyles && { defaultStyles: manifest.defaultStyles }),
     allowedChildren: manifest.children?.allowed === undefined ? [] : manifest.children.allowed,
     render: behaviour.render,
-    controls: { content, style },
+    styleProperties: [...new Set(Object.values(features).flat())],
+    controls: { content, style: styleGroups(features) },
   };
 }
 

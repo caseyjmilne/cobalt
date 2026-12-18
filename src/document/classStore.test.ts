@@ -134,6 +134,15 @@ describe('style routing', () => {
     expect(classStyles('41')).toEqual({});
   });
 
+  it('refuses a style the element type does not support on its own styles, not on a class', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // Text supports typography, spacing, background, border and effects, not size.
+    expect(store().setStyle('n_title1', 'desktop', 'width', '100px', { target: 'local', state: 'normal' })).toBe(false);
+    expect(store().setStyle('n_title1', 'desktop', 'width', '100px', { target: '41', state: 'normal' })).toBe(true);
+    expect(classStyles('41')).toEqual({ base: { width: '100px' } });
+    warn.mockRestore();
+  });
+
   it('refuses a class the node does not have', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(store().setStyle('n_other1', 'desktop', 'color', 'red', { target: '41', state: 'normal' })).toBe(false);

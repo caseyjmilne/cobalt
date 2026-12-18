@@ -1,0 +1,44 @@
+{
+  "description": "Style features an element type can support (element.json \"styles\"): each a set of style properties (from style-properties.json) and a Style tab group. Read by includes/Elements/StyleFeatures.php and src/elements/styleFeatures.ts.",
+  "features": {
+    "typography": {
+      "label": "Typography",
+      "properties": ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textTransform", "textDecoration", "whiteSpace", "color"]
+    },
+    "spacing": {
+      "label": "Spacing",
+      "properties": ["margin", "marginTop", "marginRight", "marginBottom", "marginLeft", "padding", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]
+    },
+    "background": {
+      "label": "Background",
+      "properties": ["backgroundColor", "backgroundImage", "backgroundSize", "backgroundPosition", "backgroundRepeat"]
+    },
+    "border": {
+      "label": "Border",
+      "properties": ["border", "borderTop", "borderRight", "borderBottom", "borderLeft", "borderWidth", "borderStyle", "borderColor", "borderRadius"]
+    },
+    "size": {
+      "label": "Size",
+      "properties": ["width", "height", "minWidth", "minHeight", "maxWidth", "maxHeight", "aspectRatio", "overflow"]
+    },
+    "effects": {
+      "label": "Effects",
+      "properties": ["opacity", "boxShadow", "transform", "transition", "filter", "cursor"]
+    },
+    "media": {
+      "label": "Image fit",
+      "properties": ["objectFit", "objectPosition"]
+    }
+  },
+  "expand": {
+    "margin": ["margin", "marginTop", "marginRight", "marginBottom", "marginLeft"],
+    "padding": ["padding", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"],
+    "border": ["border", "borderTop", "borderRight", "borderBottom", "borderLeft", "borderWidth", "borderStyle", "borderColor"]
+  },
+  "presets": {
+    "none": [],
+    "text": ["typography", "spacing", "background", "border", "effects"],
+    "container": ["spacing", "background", "border", "size", "effects"],
+    "media": ["spacing", "border", "size", "media", "effects"]
+  }
+}

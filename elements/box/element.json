@@ -9,11 +9,26 @@
     "tag": {
       "type": "enum",
       "label": "HTML tag",
-      "enum": ["div", "section", "header", "footer", "main", "article", "aside", "nav"],
+      "enum": [
+        "div",
+        "section",
+        "header",
+        "footer",
+        "main",
+        "article",
+        "aside",
+        "nav"
+      ],
       "default": "div"
     }
   },
-  "children": { "allowed": null },
-  "styles": { "spacing": true, "background": true },
-  "defaultStyles": { "base": { "minHeight": "120px" } }
+  "children": {
+    "allowed": null
+  },
+  "styles": "container",
+  "defaultStyles": {
+    "base": {
+      "minHeight": "120px"
+    }
+  }
 }

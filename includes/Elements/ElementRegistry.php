@@ -26,4 +26,12 @@ interface ElementRegistry {
 	 * @return string[]
 	 */
 	public function propNames( string $type ): array;
+
+	/**
+	 * The style properties a node of this type may set on itself (its manifest's style features),
+	 * or null for no limit beyond the global allowlist.
+	 *
+	 * @return string[]|null
+	 */
+	public function styleProperties( string $type ): ?array;
 }

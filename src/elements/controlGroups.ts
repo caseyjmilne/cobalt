@@ -1,16 +1,21 @@
-import type { ControlGroup, ControlOption } from './types';
+import type { StyleFeatureId } from './styleFeatures';
+import type { ControlDef, ControlOption } from './types';
 
-/** Shared style control groups. Elements list the groups they support. */
+/**
+ * The Style tab's controls for each style feature (schema/style-features.json). An element shows
+ * the controls of its features whose property it supports (styleFeatures.ts).
+ */
 
 const LENGTH_UNITS = ['px', 'rem', 'em', '%'];
+const SIZE_UNITS = ['px', '%', 'rem', 'em', 'vw', 'vh'];
 
 const options = (values: string[], labels: Record<string, string> = {}): ControlOption[] =>
   values.map((value) => ({ value, label: labels[value] ?? value }));
 
-export const typographyGroup: ControlGroup = {
-  id: 'typography',
-  label: 'Typography',
-  controls: [
+const capitalized = (values: string[]) => options(values, Object.fromEntries(values.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)])));
+
+export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
+  typography: [
     { key: 'fontFamily', label: 'Font', control: 'text' },
     { key: 'fontSize', label: 'Size', control: 'number+unit', units: LENGTH_UNITS },
     {
@@ -27,40 +32,56 @@ export const typographyGroup: ControlGroup = {
         '900': '900 Black',
       }),
     },
+    { key: 'fontStyle', label: 'Style', control: 'segmented', options: capitalized(['normal', 'italic']) },
     { key: 'lineHeight', label: 'Line height', control: 'number+unit', units: ['', 'px', 'rem', 'em', '%'] },
     { key: 'letterSpacing', label: 'Letter spacing', control: 'number+unit', units: ['px', 'em', 'rem'] },
-    {
-      key: 'textAlign',
-      label: 'Align',
-      control: 'segmented',
-      options: options(['left', 'center', 'right', 'justify'], { left: 'Left', center: 'Center', right: 'Right', justify: 'Justify' }),
-    },
+    { key: 'textAlign', label: 'Align', control: 'segmented', options: capitalized(['left', 'center', 'right', 'justify']) },
     {
       key: 'textTransform',
       label: 'Transform',
       control: 'select',
-      options: options(['none', 'uppercase', 'lowercase', 'capitalize'], {
-        none: 'None',
-        uppercase: 'UPPERCASE',
-        lowercase: 'lowercase',
-        capitalize: 'Capitalize',
-      }),
+      options: options(['none', 'uppercase', 'lowercase', 'capitalize'], { none: 'None', uppercase: 'UPPERCASE', lowercase: 'lowercase', capitalize: 'Capitalize' }),
     },
+    { key: 'textDecoration', label: 'Decoration', control: 'select', options: options(['none', 'underline', 'line-through', 'overline'], { none: 'None', underline: 'Underline', 'line-through': 'Strikethrough', overline: 'Overline' }) },
+    { key: 'whiteSpace', label: 'Wrapping', control: 'select', options: options(['normal', 'nowrap', 'pre-line'], { normal: 'Wrap', nowrap: 'No wrap', 'pre-line': 'Keep line breaks' }) },
     { key: 'color', label: 'Color', control: 'color' },
   ],
-};
-
-export const spacingGroup: ControlGroup = {
-  id: 'spacing',
-  label: 'Spacing',
-  controls: [
+  spacing: [
     { key: 'margin', label: 'Margin', control: 'sides', units: LENGTH_UNITS, sides: ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] },
     { key: 'padding', label: 'Padding', control: 'sides', units: LENGTH_UNITS, sides: ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] },
   ],
-};
-
-export const backgroundGroup: ControlGroup = {
-  id: 'background',
-  label: 'Background',
-  controls: [{ key: 'backgroundColor', label: 'Color', control: 'color' }],
+  background: [
+    { key: 'backgroundColor', label: 'Color', control: 'color' },
+    { key: 'backgroundSize', label: 'Size', control: 'select', options: capitalized(['auto', 'cover', 'contain']) },
+    { key: 'backgroundPosition', label: 'Position', control: 'text' },
+    { key: 'backgroundRepeat', label: 'Repeat', control: 'select', options: options(['repeat', 'no-repeat', 'repeat-x', 'repeat-y'], { repeat: 'Repeat', 'no-repeat': 'No repeat', 'repeat-x': 'Horizontally', 'repeat-y': 'Vertically' }) },
+  ],
+  border: [
+    { key: 'borderWidth', label: 'Width', control: 'number+unit', units: ['px', 'rem', 'em'] },
+    { key: 'borderStyle', label: 'Style', control: 'select', options: capitalized(['none', 'solid', 'dashed', 'dotted', 'double']) },
+    { key: 'borderColor', label: 'Color', control: 'color' },
+    { key: 'borderRadius', label: 'Radius', control: 'number+unit', units: LENGTH_UNITS },
+  ],
+  size: [
+    { key: 'width', label: 'Width', control: 'number+unit', units: SIZE_UNITS },
+    { key: 'height', label: 'Height', control: 'number+unit', units: SIZE_UNITS },
+    { key: 'minWidth', label: 'Min width', control: 'number+unit', units: SIZE_UNITS },
+    { key: 'minHeight', label: 'Min height', control: 'number+unit', units: SIZE_UNITS },
+    { key: 'maxWidth', label: 'Max width', control: 'number+unit', units: SIZE_UNITS },
+    { key: 'maxHeight', label: 'Max height', control: 'number+unit', units: SIZE_UNITS },
+    { key: 'aspectRatio', label: 'Aspect ratio', control: 'text' },
+    { key: 'overflow', label: 'Overflow', control: 'select', options: capitalized(['visible', 'hidden', 'auto', 'clip']) },
+  ],
+  effects: [
+    { key: 'opacity', label: 'Opacity', control: 'number+unit', units: [''] },
+    { key: 'boxShadow', label: 'Shadow', control: 'text' },
+    { key: 'transform', label: 'Transform', control: 'text' },
+    { key: 'transition', label: 'Transition', control: 'text' },
+    { key: 'filter', label: 'Filter', control: 'text' },
+    { key: 'cursor', label: 'Cursor', control: 'select', options: capitalized(['auto', 'pointer', 'default', 'text', 'move', 'not-allowed']) },
+  ],
+  media: [
+    { key: 'objectFit', label: 'Fit', control: 'select', options: capitalized(['fill', 'contain', 'cover', 'none', 'scale-down']) },
+    { key: 'objectPosition', label: 'Position', control: 'text' },
+  ],
 };

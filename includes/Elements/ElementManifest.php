@@ -2,6 +2,7 @@
 
 namespace Cobalt\Elements;
 
+use Cobalt\Elements\StyleFeatures;
 use InvalidArgumentException;
 
 /**
@@ -15,7 +16,6 @@ final class ElementManifest {
 	const PROP_PATTERN  = '/^[a-zA-Z][a-zA-Z0-9_]*$/';
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
 	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'none' );
-	const STYLE_GROUPS  = array( 'typography', 'spacing', 'background' );
 	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles' );
 
 	/** @var array The manifest with defaults filled in. */
@@ -111,24 +111,44 @@ final class ElementManifest {
 			}
 		}
 
-		if ( isset( $data['styles'] ) ) {
-			if ( ! is_array( $data['styles'] ) || ( $data['styles'] && array_is_list( $data['styles'] ) ) ) {
-				$errors[] = 'styles: must be an object of style groups';
-			} else {
-				foreach ( $data['styles'] as $group => $enabled ) {
-					if ( ! in_array( $group, self::STYLE_GROUPS, true ) ) {
-						$errors[] = sprintf( 'styles.%s: unknown style group, expected one of %s', $group, implode( ', ', self::STYLE_GROUPS ) );
-					} elseif ( ! is_bool( $enabled ) ) {
-						$errors[] = "styles.$group: must be true or false";
-					}
+		$styleErrors = isset( $data['styles'] ) ? StyleFeatures::errors( $data['styles'] ) : array();
+		array_push( $errors, ...$styleErrors );
+		if ( isset( $data['defaultStyles'] ) && ! is_array( $data['defaultStyles'] ) ) {
+			$errors[] = 'defaultStyles: must be an object';
+		} elseif ( isset( $data['defaultStyles'] ) && ! $styleErrors ) {
+			// Default styles must be ones the element supports.
+			$allowed = StyleFeatures::properties( StyleFeatures::resolve( $data['styles'] ?? null ) );
+			foreach ( self::propertiesIn( $data['defaultStyles'] ) as $path => $property ) {
+				if ( ! in_array( $property, $allowed, true ) ) {
+					$errors[] = "defaultStyles.$path: not a style this element supports (see styles)";
 				}
 			}
 		}
-		if ( isset( $data['defaultStyles'] ) && ! is_array( $data['defaultStyles'] ) ) {
-			$errors[] = 'defaultStyles: must be an object';
-		}
 
 		return $errors;
+	}
+
+	/**
+	 * The property names in a styles object, by path ("base.color", "states.hover.base.color").
+	 *
+	 * @return array<string, string>
+	 */
+	private static function propertiesIn( array $styles ): array {
+		$found = array();
+		foreach ( $styles as $bucket => $values ) {
+			if ( 'states' === $bucket && is_array( $values ) ) {
+				foreach ( $values as $state => $stateStyles ) {
+					foreach ( is_array( $stateStyles ) ? self::propertiesIn( $stateStyles ) : array() as $path => $property ) {
+						$found[ "states.$state.$path" ] = $property;
+					}
+				}
+			} elseif ( is_array( $values ) ) {
+				foreach ( array_keys( $values ) as $property ) {
+					$found[ "$bucket.$property" ] = (string) $property;
+				}
+			}
+		}
+		return $found;
 	}
 
 	/**
@@ -208,6 +228,20 @@ final class ElementManifest {
 	/** @return string[]|null Null for any type. */
 	public function allowedChildren(): ?array {
 		return $this->data['children']['allowed'];
+	}
+
+	/**
+	 * The style features the element supports and their properties, in the Style tab's order.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public function styleFeatures(): array {
+		return StyleFeatures::resolve( $this->data['styles'] ?: null );
+	}
+
+	/** @return string[] The style properties a node of this type may set on itself. */
+	public function styleProperties(): array {
+		return StyleFeatures::properties( $this->styleFeatures() );
 	}
 
 	/** The manifest with its defaults, as the editor gets it. */

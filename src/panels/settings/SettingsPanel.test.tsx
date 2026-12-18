@@ -405,6 +405,8 @@ describe('collapsible style sections', () => {
       'Typography',
       'Spacing',
       'Background',
+      'Border',
+      'Effects',
     ]);
     expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('true');
     expect(body('Spacing').hidden).toBe(false);
@@ -428,7 +430,7 @@ describe('collapsible style sections', () => {
     act(() => useDocumentStore.getState().setDocument(document));
     act(() => useEditorStore.getState().setSelected('n_box0001'));
 
-    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Background']);
+    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Background', 'Border', 'Size', 'Effects']);
     expect(body('Spacing').hidden).toBe(true);
     expect(body('Background').hidden).toBe(false);
   });

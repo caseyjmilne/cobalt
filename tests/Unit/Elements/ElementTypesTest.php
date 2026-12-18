@@ -92,7 +92,7 @@ class ElementTypesTest extends TestCase {
 			'default of wrong type' => array( array( 'props' => array( 'text' => array( 'default' => 3 ) ) ), 'props.text.default:' ),
 			'unknown control'      => array( array( 'props' => array( 'text' => array( 'control' => 'slider' ) ) ), 'props.text.control:' ),
 			'children not a list'  => array( array( 'children' => array( 'allowed' => 'text' ) ), 'children.allowed:' ),
-			'unknown style group'  => array( array( 'styles' => array( 'shadow' => true ) ), 'styles.shadow: unknown style group' ),
+			'unknown style group'  => array( array( 'styles' => array( 'shadow' => true ) ), 'styles.shadow: unknown style feature' ),
 		);
 	}
 
