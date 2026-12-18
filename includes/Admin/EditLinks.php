@@ -78,7 +78,7 @@ class EditLinks {
 			) . ';',
 			'before'
 		);
-		wp_add_inline_style( 'wp-edit-post', '.cobalt-edit-button{margin-left:12px;white-space:nowrap}' );
+		wp_add_inline_style( 'wp-edit-post', '.cobalt-edit-button{margin-left:8px;white-space:nowrap}' );
 	}
 
 	/**

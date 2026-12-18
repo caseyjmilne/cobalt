@@ -7,7 +7,10 @@
 	if (!wp || !wp.data || !config) return;
 
 	var BUTTON_ID = 'cobalt-edit-button';
-	var TOOLBARS = '.editor-header__toolbar, .edit-post-header-toolbar';
+	// The document tools toolbar (inserter, undo, redo, list view); page builders' switch buttons
+	// go at its end, after the tools group.
+	var TOOLBAR = '.editor-document-tools, .edit-post-header-toolbar';
+	var TOOLS = '.editor-document-tools__left, .edit-post-header-toolbar__left';
 
 	function editor() {
 		return wp.data.select('core/editor');
@@ -26,11 +29,7 @@
 		go();
 	}
 
-	function ensureButton() {
-		if (document.getElementById(BUTTON_ID)) return;
-		var toolbar = document.querySelector(TOOLBARS);
-		if (!toolbar) return;
-
+	function createButton() {
 		var button = document.createElement('button');
 		button.id = BUTTON_ID;
 		button.type = 'button';
@@ -41,7 +40,21 @@
 			button.textContent = config.savingLabel;
 			open();
 		});
-		toolbar.appendChild(button);
+		return button;
+	}
+
+	/** Puts the button right after the tools group, adding it or moving it back if the editor re-rendered. */
+	function ensureButton() {
+		var toolbar = document.querySelector(TOOLBAR);
+		if (!toolbar) return;
+		var button = document.getElementById(BUTTON_ID) || createButton();
+		var tools = toolbar.querySelector(TOOLS);
+
+		if (tools && tools.parentNode === toolbar) {
+			if (tools.nextElementSibling !== button) tools.after(button);
+		} else if (button.parentNode !== toolbar) {
+			toolbar.appendChild(button);
+		}
 	}
 
 	wp.domReady(function () {
