@@ -8,6 +8,7 @@ import {
   cleanClassName,
   createClass,
   deleteClass,
+  duplicateClass,
   EMPTY_CLASS_STATE,
   hasClassChanges,
   renameClass,
@@ -73,6 +74,11 @@ interface DocumentState {
   createClass: (name: string) => string | null;
   /** Creates a class and assigns it to a node (at the end), as one step. Returns its id, or null when not allowed. */
   createClassOn: (id: NodeId, name: string) => string | null;
+  /**
+   * Copies a class (same styles, name "<name>-copy") and puts the copy on the node right after the
+   * original, as one step. Returns the copy's id, or null when not allowed.
+   */
+  duplicateClassOn: (id: NodeId, classId: string) => string | null;
   /** Renames a class everywhere. Returns false for an invalid or taken name. */
   renameClass: (id: string, name: string) => boolean;
   /** Deletes a class and takes it off every node of this document. */
@@ -274,6 +280,17 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
           return { document: addClass(document, id, created.id), classes: created.state, result: created.id };
         },
         (before) => ({ label: `Add class .${cleanClassName(name)} to ${nodeLabel(before, id)}` }),
+        null,
+      ),
+    duplicateClassOn: (id, classId) =>
+      apply<string | null>(
+        (document, classes) => {
+          const node = document.nodes[id];
+          if (!node?.classes.includes(classId)) throw new MutationError(`The node does not have class "${classId}".`);
+          const copy = duplicateClass(classes, classId);
+          return { document: addClass(document, id, copy.id, node.classes.indexOf(classId) + 1), classes: copy.state, result: copy.id };
+        },
+        (before, beforeClasses) => ({ label: `Duplicate class ${className(beforeClasses, classId)} on ${nodeLabel(before, id)}` }),
         null,
       ),
     renameClass: (id, name) =>

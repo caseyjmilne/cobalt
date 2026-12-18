@@ -30,6 +30,20 @@ const input = () => container.querySelector<HTMLInputElement>('.cobalt-classes__
 const options = () => [...container.querySelectorAll('.cobalt-classes__option')].map((option) => option.textContent);
 const errorText = () => container.querySelector('.cobalt-classes__error')?.textContent ?? null;
 
+const menu = () => document.querySelector<HTMLElement>('.cobalt-chip-menu');
+/** The open menu as text: headings and items, a checked state marked with *. */
+const menuText = () =>
+  [...menu()!.querySelectorAll('.cobalt-chip-menu__heading, [role^="menuitem"]')].map(
+    (element) => `${element.textContent}${element.getAttribute('aria-checked') === 'true' ? '*' : ''}`,
+  );
+function openMenu(label: string) {
+  click(chip(label).querySelector('.cobalt-chip__menu')!);
+}
+function pick(item: string) {
+  click([...menu()!.querySelectorAll('[role^="menuitem"]')].find((element) => element.textContent === item)!);
+}
+const stateLabel = (label: string) => chip(label).querySelector('.cobalt-chip__state')?.textContent ?? null;
+
 function key(target: Element, key: string, init: KeyboardEventInit = {}) {
   act(() => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
@@ -84,7 +98,6 @@ afterEach(() => {
 describe('chips', () => {
   it('shows Local first, then the element\'s classes in order', () => {
     expect(chips()).toEqual(['Local*', 'card', 'big']);
-    expect(chip('Local').querySelector('.cobalt-chip__remove')).toBeNull();
     expect(chip('Local').draggable).toBe(false);
   });
 
@@ -97,16 +110,18 @@ describe('chips', () => {
     expect(editor().activeTarget).toBe('local');
   });
 
-  it('× removes the class from this element only', () => {
-    click(chip('card').querySelector('.cobalt-chip__remove')!);
+  it('Remove in the menu takes the class off this element only', () => {
+    openMenu('card');
+    pick('Remove');
     expect(nodeClasses()).toEqual(['42']);
     expect(nameOf('41')).toBe('card');
-    expect(editor().activeTarget).toBe('local');
+    expect(menu()).toBeNull();
   });
 
   it('removing the active class goes back to Local', () => {
     click(chip('big'));
-    click(chip('big').querySelector('.cobalt-chip__remove')!);
+    openMenu('big');
+    pick('Remove');
     expect(chips()).toEqual(['Local*', 'card']);
   });
 });
@@ -336,25 +351,113 @@ describe('keyboard', () => {
   });
 });
 
-describe('state', () => {
-  it('the state select sets the state style edits apply to, with a badge on the panel', () => {
+describe('the chip menu', () => {
+  it('has Class (Rename, Duplicate, Remove) first, then States', () => {
+    openMenu('card');
+    expect(menuText()).toEqual(['Class', 'Rename', 'Duplicate', 'Remove', 'States', 'Normal', 'Hover', 'Focus', 'Active']);
+    expect(document.activeElement?.textContent).toBe('Rename');
+  });
+
+  it('on Local has States only', () => {
+    openMenu('Local');
+    expect(menuText()).toEqual(['States', 'Normal*', 'Hover', 'Focus', 'Active']);
+  });
+
+  it('a state picked under a class activates that class in that state, shown next to its name', () => {
+    openMenu('big');
+    pick('Hover');
+
+    expect(editor().activeTarget).toBe('42');
+    expect(editor().activeState).toBe('hover');
+    expect(chips()).toEqual(['Local', 'card', 'big*']);
+    expect(stateLabel('big')).toBe('hover');
+    expect(stateLabel('card')).toBeNull();
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(chip('big'));
+
+    // Edits now go to states.hover of that class.
+    store().setStyle('n_title1', 'desktop', 'color', 'red');
+    expect(store().classes.classes['42'].styles).toEqual({ states: { hover: { base: { color: 'red' } } } });
+
+    // The menu checks the state of the active chip only.
+    openMenu('big');
+    expect(menuText().slice(-4)).toEqual(['Normal', 'Hover*', 'Focus', 'Active']);
+    pick('Normal');
+    expect(stateLabel('big')).toBeNull();
+  });
+
+  it('a state picked under Local edits the element\'s own styles in that state', () => {
+    openMenu('Local');
+    pick('Focus');
+    expect(editor().activeTarget).toBe('local');
+    expect(stateLabel('Local')).toBe('focus');
+  });
+
+  it('Rename opens the inline rename', () => {
+    openMenu('card');
+    pick('Rename');
+    const rename = container.querySelector<HTMLInputElement>('.cobalt-chip--rename')!;
+    expect(rename.value).toBe('card');
+    act(() => {
+      rename.value = 'panel';
+    });
+    key(rename, 'Enter');
+    expect(nameOf('41')).toBe('panel');
+  });
+
+  it('Duplicate copies the class right after it, active, in one step', () => {
+    store().setClassStyles('41', { base: { padding: '24px' } });
+    openMenu('card');
+    pick('Duplicate');
+
+    const copy = nodeClasses()[1];
+    expect(nodeClasses()).toEqual(['41', copy, '42']);
+    expect(store().classes.classes[copy]).toMatchObject({ name: 'card-copy', styles: { base: { padding: '24px' } } });
+    expect(chips()).toEqual(['Local', 'card', 'card-copy*', 'big']);
+    expect(useHistoryStore.getState().entries.at(-1)?.label).toBe('Duplicate class .card on Title');
+
+    openMenu('card');
+    pick('Duplicate');
+    expect(nameOf(nodeClasses()[1])).toBe('card-copy-2');
+  });
+
+  it('opens from the keyboard and right-click; arrows move, Escape closes back to the chip', () => {
+    act(() => chip('card').focus());
+    key(chip('card'), 'F10', { shiftKey: true });
+    expect(menu()).not.toBeNull();
+
+    key(document.activeElement!, 'ArrowDown');
+    expect(document.activeElement?.textContent).toBe('Duplicate');
+    key(document.activeElement!, 'End');
+    expect(document.activeElement?.textContent).toBe('Active');
+    key(document.activeElement!, 'ArrowDown');
+    expect(document.activeElement?.textContent).toBe('Rename');
+
+    key(document.activeElement!, 'Escape');
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(chip('card'));
+
+    act(() => chip('big').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+    expect(menu()).not.toBeNull();
+  });
+
+  it('closes on a click elsewhere', () => {
+    openMenu('card');
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    });
+    expect(menu()).toBeNull();
+  });
+
+  it('the panel shows a badge for the state', () => {
     act(() => root.render(<SettingsPanel />));
     act(() => [...container.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((tab) => tab.textContent === 'Style')!.click());
     expect(container.querySelector('.cobalt-state-badge')).toBeNull();
+    expect(container.querySelector('.cobalt-classes [aria-haspopup="listbox"]')).toBeNull();
 
-    const button = container.querySelector<HTMLElement>('.cobalt-classes [aria-haspopup="listbox"]')!;
-    expect(button.textContent).toBe('Normal');
-    act(() => button.click());
-    act(() => [...document.querySelectorAll<HTMLElement>('body > [role="listbox"] [role="option"]')].find((option) => option.textContent === 'Hover')!.click());
-
-    expect(editor().activeState).toBe('hover');
+    openMenu('card');
+    pick('Hover');
     expect(container.querySelector('.cobalt-state-badge')!.textContent).toBe(':hover');
-    expect(container.querySelector('.cobalt-state-badge')!.className).toContain('cobalt-state-badge--hover');
-
-    // Edits now go to states.hover of the active target.
-    act(() => chip('card').click());
-    store().setStyle('n_title1', 'desktop', 'color', 'red');
-    expect(store().classes.classes['41'].styles).toEqual({ states: { hover: { base: { color: 'red' } } } });
   });
 });
 
@@ -364,7 +467,7 @@ describe('locked', () => {
       store().setNodeFlags('n_title1', { locked: true });
     });
     expect(input().disabled).toBe(true);
-    expect(chip('card').querySelector('.cobalt-chip__remove')).toBeNull();
+    expect(chip('card').querySelector('.cobalt-chip__menu')).toBeNull();
     click(chip('card'));
     key(chip('card'), 'Delete');
     expect(nodeClasses()).toEqual(['41', '42']);

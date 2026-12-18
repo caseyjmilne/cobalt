@@ -1,22 +1,13 @@
-import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { classByName, classNameError, cleanClassName, type EditorClass } from '../../document/classes';
 import { useDocumentStore } from '../../document/store';
-import type { EditState } from '../../document/styles';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
-import type { ControlOption } from '../../elements/types';
-import Select from './Select';
+import ChipMenu, { EllipsisVerticalIcon } from './ChipMenu';
 
 const NO_CLASSES: string[] = [];
 const MAX_SUGGESTIONS = 8;
 const LOCAL = 'local';
-
-export const STATE_OPTIONS: Array<ControlOption & { value: EditState }> = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'hover', label: 'Hover' },
-  { value: 'focus', label: 'Focus' },
-  { value: 'active', label: 'Active' },
-];
 
 /** A suggestion in the input's list: an existing class, or creating one with the typed name. */
 type Suggestion = { kind: 'class'; item: EditorClass } | { kind: 'create'; name: string };
@@ -25,12 +16,14 @@ type Suggestion = { kind: 'class'; item: EditorClass } | { kind: 'create'; name:
  * The top of the Style tab: what style edits apply to.
  *
  * - "Local" (the element's own styles) first, then the element's classes in order (later wins).
- *   Click a chip to edit it; double-click (or F2) a class to rename it everywhere; × (or Delete)
- *   takes it off this element; drag (or Alt+←/→) to reorder.
+ *   Click a chip to edit it; double-click (or F2) a class to rename it everywhere; Delete takes it
+ *   off this element; drag (or Alt+←/→) to reorder.
+ * - Each chip's ⋮ menu (also right-click, Shift+F10 or the Menu key): "Class" (Rename, Duplicate,
+ *   Remove; classes only), then "States" (Normal, Hover, Focus, Active). Picking a state makes the
+ *   chip the active target in that state; the active chip shows the state next to its name.
  * - Type in the input to add a class: an existing one from the list, or a new one (Enter).
  *   Backspace in the empty input selects the last class; Backspace again removes it.
  * - Arrow keys move between chips and the input.
- * - The state select chooses Normal or a pseudo-class (hover, focus, active).
  */
 export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
   const classIds = useDocumentStore((state) => state.document.nodes[nodeId]?.classes ?? NO_CLASSES);
@@ -51,6 +44,8 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   /** Roving tabindex: the chip that Tab lands on. */
   const [focusKey, setFocusKey] = useState(LOCAL);
+  /** The chip whose ⋮ menu is open. */
+  const [menuFor, setMenuFor] = useState<string | null>(null);
 
   const chipRefs = useRef(new Map<string, HTMLElement>());
   const inputRef = useRef<HTMLInputElement>(null);
@@ -215,6 +210,11 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
       focusChip(key);
       return;
     }
+    if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+      event.preventDefault();
+      openMenu(key);
+      return;
+    }
     switch (event.key) {
       case 'ArrowLeft':
         event.preventDefault();
@@ -277,6 +277,20 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
     if (dragging && dropIndex !== null) reorder(dragging, dropIndex);
     endDrag();
   };
+
+  const openMenu = (key: string) => {
+    if (!locked) setMenuFor(key);
+  };
+
+  const closeMenu = useCallback((refocus: boolean) => {
+    setMenuFor((key) => {
+      if (refocus && key) pendingFocus.current = key;
+      return null;
+    });
+  }, []);
+
+  const menuKey = menuFor && chips.includes(menuFor) ? menuFor : null;
+  const menuAnchor = menuKey ? chipRefs.current.get(menuKey) : undefined;
 
   return (
     <div className="cobalt-classes">
@@ -349,20 +363,28 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
                   onDragOver={(event) => isClass && onChipDragOver(event, key)}
                   onDrop={onDrop}
                   onDragEnd={endDrag}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    openMenu(key);
+                  }}
                 >
                   <span className="cobalt-chip__label">{isClass ? name(key) : 'Local'}</span>
-                  {isClass && !locked && (
+                  {activeTarget === key && activeState !== 'normal' && (
+                    <span className={`cobalt-chip__state cobalt-chip__state--${activeState}`}>{activeState}</span>
+                  )}
+                  {!locked && (
                     <span
-                      className="cobalt-chip__remove"
+                      className={`cobalt-chip__menu${menuKey === key ? ' cobalt-chip__menu--open' : ''}`}
                       role="presentation"
-                      title="Remove from this element"
+                      title={isClass ? 'Class options and states' : 'States'}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={(event) => {
                         event.stopPropagation();
-                        remove(key);
+                        if (menuKey === key) closeMenu(false);
+                        else openMenu(key);
                       }}
                     >
-                      ×
+                      <EllipsisVerticalIcon />
                     </span>
                   )}
                 </div>
@@ -423,15 +445,39 @@ export default function ClassChipInput({ nodeId }: { nodeId: NodeId }) {
           </div>
         </div>
 
-        <Select
-          label="State"
-          value={activeState}
-          options={STATE_OPTIONS}
-          clearable={false}
-          compact
-          onChange={(value) => editor().setActiveState(value as EditState)}
-        />
       </div>
+
+      {menuKey && menuAnchor && (
+        <ChipMenu
+          anchor={menuAnchor}
+          isClass={menuKey !== LOCAL}
+          checkedState={activeTarget === menuKey ? activeState : null}
+          onRename={() => {
+            setMenuFor(null);
+            setRenaming(menuKey);
+          }}
+          onDuplicate={() => {
+            setMenuFor(null);
+            const copy = store().duplicateClassOn(nodeId, menuKey);
+            if (copy) {
+              editor().setActiveTarget(copy);
+              focusChip(copy);
+            }
+          }}
+          onRemove={() => {
+            setMenuFor(null);
+            const previous = remove(menuKey) ?? LOCAL;
+            setFocusKey(previous);
+            pendingFocus.current = previous;
+          }}
+          onState={(state) => {
+            editor().setActiveTarget(menuKey);
+            editor().setActiveState(state);
+            closeMenu(true);
+          }}
+          onClose={closeMenu}
+        />
+      )}
 
       {error && (
         <p className="cobalt-classes__error" id={errorId} role="alert">

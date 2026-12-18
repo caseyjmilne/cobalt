@@ -1503,10 +1503,6 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   gap: 6px;
 }
 
-#cobalt-root .cobalt-classes__row .cobalt-select--compact {
-  width: 78px;
-}
-
 .cobalt-classes__field {
   display: flex;
   flex: 1;
@@ -1598,23 +1594,122 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   box-shadow: 3px 0 0 -1px #3b82f6;
 }
 
-.cobalt-chip__remove {
+.cobalt-chip__state {
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: #111;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.cobalt-chip__state--hover {
+  background: #f59e0b;
+}
+
+.cobalt-chip__state--focus {
+  background: #a78bfa;
+}
+
+.cobalt-chip__state--active {
+  background: #34d399;
+}
+
+/* The ⋮ menu button: on hover, focus, the active chip, and while its menu is open. */
+.cobalt-chip__menu {
   display: none;
-  width: 12px;
-  margin-right: -3px;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 16px;
+  margin-right: -4px;
+  border-radius: 3px;
   color: #a1a1aa;
-  font-size: 13px;
-  line-height: 1;
-  text-align: center;
 }
 
-.cobalt-chip:hover .cobalt-chip__remove,
-.cobalt-chip:focus-visible .cobalt-chip__remove {
-  display: inline-block;
+.cobalt-chip:hover .cobalt-chip__menu,
+.cobalt-chip:focus-visible .cobalt-chip__menu,
+.cobalt-chip--active .cobalt-chip__menu,
+.cobalt-chip__menu--open {
+  display: inline-flex;
 }
 
-.cobalt-chip__remove:hover {
+.cobalt-chip__menu:hover,
+.cobalt-chip__menu--open {
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
+}
+
+/* The chip menu (portaled to <body>, outside #cobalt-root). */
+.cobalt-chip-menu {
+  position: fixed;
+  z-index: 100000;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid #2e2e33;
+  border-radius: 6px;
+  background: #1f1f23;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.cobalt-chip-menu__section + .cobalt-chip-menu__section {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #2e2e33;
+}
+
+.cobalt-chip-menu__heading {
+  padding: 4px 8px 2px;
+  color: #71717a;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cobalt-chip-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #e4e4e7;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cobalt-chip-menu__item:focus {
+  outline: none;
+  background: #3b82f6;
+  color: #fff;
+}
+
+.cobalt-chip-menu__item--danger {
+  color: #f87171;
+}
+
+/* A radio mark before each state; filled for the checked one. */
+.cobalt-chip-menu__item--state::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
+.cobalt-chip-menu__item--state[aria-checked="true"]::before {
+  background: currentColor;
+  opacity: 1;
 }
 
 #cobalt-root .cobalt-chip--rename {

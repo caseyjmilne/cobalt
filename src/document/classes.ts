@@ -98,6 +98,22 @@ export function createClass(state: ClassState, name: string): { state: ClassStat
   };
 }
 
+/** "card" → "card-copy", then "card-copy-2", … (kept within the length limit). */
+export function copyName(state: ClassState, name: string): string {
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? '-copy' : `-copy-${n}`;
+    const candidate = name.slice(0, CLASS_NAME_MAX_LENGTH - suffix.length) + suffix;
+    if (!classByName(state, candidate)) return candidate;
+  }
+}
+
+/** A copy of a class (name "<name>-copy", same styles), at the end, with a temporary id. */
+export function duplicateClass(state: ClassState, id: string): { state: ClassState; id: string } {
+  const item = existing(state, id);
+  const created = createClass(state, copyName(state, item.name));
+  return { id: created.id, state: withClassStyles(created.state, created.id, structuredClone(item.styles)) };
+}
+
 export function renameClass(state: ClassState, id: string, name: string): ClassState {
   const item = existing(state, id);
   const cleaned = checkedName(state, name, id);
