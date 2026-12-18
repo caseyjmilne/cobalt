@@ -2,8 +2,8 @@ import type { Styles, ValidationError } from '../document/types';
 import { getConfig, restUrl } from './config';
 
 /**
- * Global classes REST client (cobalt/v1/classes). The editor reads and writes the draft
- * (preview) styles; publish() is the only call that changes what the front end shows.
+ * Global classes REST client (cobalt/v1/classes). Everything here is a draft: styles, names and
+ * deletions go live only when a page that uses the class is published (documentApi).
  */
 
 /** A class as listed: for the autocomplete and the Class Manager. */
@@ -30,6 +30,10 @@ export interface ClassBatchPayload {
   deleted?: number[];
   /** Delete classes even when documents use them. */
   force?: boolean;
+  /*
+   * A created item whose tempId is the id of a class deleted earlier (undo of a delete) brings
+   * that class back under the same id, if a published page still kept it.
+   */
 }
 
 export interface ClassBatchResult {
@@ -89,10 +93,4 @@ export function usage(): Promise<Record<string, Array<number | string>>> {
 /** Saves class changes as drafts in one request; all or nothing. Throws ClassValidationError on 422. */
 export function batch(payload: ClassBatchPayload): Promise<ClassBatchResult> {
   return request('PUT', 'classes', { body: payload });
-}
-
-/** Copies the classes' draft styles to their published styles. */
-export async function publish(ids: number[]): Promise<number[]> {
-  const data = await request<{ published: number[] }>('POST', 'classes/publish', { body: { ids } });
-  return data.published;
 }

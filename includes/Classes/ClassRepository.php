@@ -13,7 +13,13 @@ use WP_Post;
 /**
  * Global classes: one `cobalt_class` post per class.
  *
- * - post_title: the class name, without a leading dot: [a-z0-9-_], unique site-wide.
+ * - post_title: the published class name, without a leading dot: [a-z0-9-_], unique site-wide.
+ * - _cobalt_class_name_preview: the draft name, after a rename in the editor; Publish makes it
+ *   the post title. Names are reserved in both forms: no class may take another's draft name or
+ *   (once published) its published name.
+ * - _cobalt_class_deleted: deleted in the editor. Hidden from the editor (all(), find() in preview)
+ *   but kept, with its published styles, while a published page may use it; purgeDeleted()
+ *   removes it once none does. A class never published is deleted outright.
  * - menu_order: the class's position (0-based); lists are sorted by it, then by id. New
  *   classes go last.
  * - _cobalt_class_data_preview: the editor's draft styles; every editor write goes here.
@@ -25,8 +31,10 @@ use WP_Post;
  */
 class ClassRepository {
 
-	const DATA_META_KEY    = '_cobalt_class_data';
-	const PREVIEW_META_KEY = '_cobalt_class_data_preview';
+	const DATA_META_KEY         = '_cobalt_class_data';
+	const PREVIEW_META_KEY      = '_cobalt_class_data_preview';
+	const NAME_PREVIEW_META_KEY = '_cobalt_class_name_preview';
+	const DELETED_META_KEY      = '_cobalt_class_deleted';
 	const NAME_PATTERN     = '/^[a-z0-9_-]+$/';
 	const NAME_MAX_LENGTH  = 64;
 
@@ -38,20 +46,39 @@ class ClassRepository {
 	}
 
 	/**
-	 * Every class, in order.
+	 * Every class the editor sees (not deleted), in order, with its draft name.
 	 *
 	 * @return array<int, array{id: int, name: string, order: int}>
 	 */
 	public function all(): array {
 		$items = array();
 		foreach ( $this->query() as $post ) {
+			if ( $this->isDeleted( (int) $post->ID ) ) {
+				continue;
+			}
 			$items[] = array(
 				'id'    => (int) $post->ID,
-				'name'  => (string) $post->post_title,
+				'name'  => $this->previewName( $post ),
 				'order' => (int) $post->menu_order,
 			);
 		}
 		return $items;
+	}
+
+	/**
+	 * The published names that are live (classes with published styles), by id, deleted classes
+	 * included: they stay reserved while a published page may use them.
+	 *
+	 * @return array<int, string>
+	 */
+	public function publishedNames(): array {
+		$names = array();
+		foreach ( $this->query() as $post ) {
+			if ( $this->isPublished( (int) $post->ID ) ) {
+				$names[ (int) $post->ID ] = (string) $post->post_title;
+			}
+		}
+		return $names;
 	}
 
 	/**
@@ -64,13 +91,17 @@ class ClassRepository {
 	}
 
 	/**
-	 * A class with its styles (the draft by default, as the editor sees it), or null.
+	 * A class as the editor sees it (draft name and styles; null once deleted) or, with $preview
+	 * false, as published (published name and styles, deleted or not).
 	 *
 	 * @return array{id: int, name: string, order: int, styles: array}|null
 	 */
 	public function find( int $id, bool $preview = true ): ?array {
 		$post = $this->post( $id );
-		return $post ? $this->item( $post, $preview ) : null;
+		if ( ! $post || ( $preview && $this->isDeleted( $id ) ) ) {
+			return null;
+		}
+		return $this->item( $post, $preview );
 	}
 
 	/**
@@ -104,7 +135,7 @@ class ClassRepository {
 
 		$items = array();
 		foreach ( $ids as $id ) {
-			if ( isset( $posts[ $id ] ) ) {
+			if ( isset( $posts[ $id ] ) && ! ( $preview && $this->isDeleted( $id ) ) ) {
 				$items[] = $this->item( $posts[ $id ], $preview );
 			}
 		}
@@ -135,35 +166,27 @@ class ClassRepository {
 	}
 
 	/**
-	 * Renames the class everywhere: nodes refer to classes by id, so no document changes.
+	 * Renames the class in the draft: the published name (what live pages use) changes on Publish.
+	 * Nodes refer to classes by id, so no document changes.
 	 *
 	 * @throws ClassException When the class does not exist, or the name is invalid or taken.
 	 */
 	public function rename( int $id, string $name ): void {
-		$post = $this->requirePost( $id );
-		$name = $this->checkName( $name, $id );
-
-		if ( $name !== $post->post_title ) {
-			wp_update_post(
-				array(
-					'ID'         => $id,
-					'post_title' => $name,
-				)
-			);
-		}
+		$this->requireLive( $id );
+		$this->setName( $id, $this->checkName( $name, $id ) );
 	}
 
 	/**
-	 * Writes a name without checking it: for callers that validated the names of a whole batch
-	 * first (ClassBatch), where names may swap between classes.
+	 * Writes the draft name without checking it: for callers that validated the names of a whole
+	 * batch first (ClassBatch), where names may swap between classes.
 	 */
 	public function setName( int $id, string $name ): void {
-		wp_update_post(
-			array(
-				'ID'         => $id,
-				'post_title' => $name,
-			)
-		);
+		$post = $this->post( $id );
+		if ( $post && $name === $post->post_title ) {
+			delete_post_meta( $id, self::NAME_PREVIEW_META_KEY );
+		} else {
+			update_post_meta( $id, self::NAME_PREVIEW_META_KEY, $name );
+		}
 	}
 
 	/** Moves the class to this position (menu_order). */
@@ -183,7 +206,7 @@ class ClassRepository {
 	 * @throws ClassException When the class does not exist.
 	 */
 	public function updateStyles( int $id, array $styles, bool $preview = true ): array {
-		$this->requirePost( $id );
+		$this->requireLive( $id );
 
 		$errors = $this->checkStyles( $styles );
 		if ( $errors ) {
@@ -195,8 +218,11 @@ class ClassRepository {
 	}
 
 	/**
-	 * Copies each class's draft styles to its published styles. Classes without a draft keep their
-	 * published styles; unknown ids are skipped.
+	 * Makes each class's draft live: its draft styles become its published styles, and its draft
+	 * name its published name. A class without a draft keeps its published styles (and gets
+	 * published styles, empty, so it counts as published). Deleted and unknown ids are skipped.
+	 *
+	 * Only a document's Publish calls this, for the classes the document uses.
 	 *
 	 * @param int[] $ids
 	 * @return int[] The ids published.
@@ -204,27 +230,85 @@ class ClassRepository {
 	public function publish( array $ids ): array {
 		$published = array();
 		foreach ( array_unique( array_map( 'intval', $ids ) ) as $id ) {
-			if ( ! $this->post( $id ) ) {
+			$post = $this->post( $id );
+			if ( ! $post || $this->isDeleted( $id ) ) {
 				continue;
 			}
 			$raw = get_post_meta( $id, self::PREVIEW_META_KEY, true );
 			if ( is_string( $raw ) && '' !== $raw ) {
 				update_post_meta( $id, self::DATA_META_KEY, wp_slash( $raw ) );
+			} elseif ( ! $this->isPublished( $id ) ) {
+				update_post_meta( $id, self::DATA_META_KEY, '{}' );
 			}
+			$name = $this->previewName( $post );
+			if ( $name !== $post->post_title ) {
+				wp_update_post(
+					array(
+						'ID'         => $id,
+						'post_title' => $name,
+					)
+				);
+			}
+			delete_post_meta( $id, self::NAME_PREVIEW_META_KEY );
 			$published[] = $id;
 		}
 		return $published;
 	}
 
 	/**
-	 * Deletes the class (its meta goes with it). Documents that still list it keep the id until
-	 * they are saved again.
+	 * Deletes the class from the editor. A class never published is removed now; a published one
+	 * is only marked deleted, keeping its published styles and name for live pages, until
+	 * purgeDeleted() finds no published page using it.
 	 *
-	 * @throws ClassException When the class does not exist.
+	 * @throws ClassException When the class does not exist (or is already deleted).
 	 */
 	public function delete( int $id ): void {
-		$this->requirePost( $id );
-		wp_delete_post( $id, true );
+		$this->requireLive( $id );
+		// Kept while a published page may use it: published, and not known to be unused.
+		if ( $this->isPublished( $id ) && array() !== ClassUsageIndex::publishedDocumentsUsing( $id ) ) {
+			update_post_meta( $id, self::DELETED_META_KEY, '1' );
+		} else {
+			wp_delete_post( $id, true );
+		}
+	}
+
+	/** Brings back a class deleted in the editor but not yet removed (undo, or a revert to published). */
+	public function restore( int $id ): bool {
+		if ( ! $this->post( $id ) || ! $this->isDeleted( $id ) ) {
+			return false;
+		}
+		delete_post_meta( $id, self::DELETED_META_KEY );
+		return true;
+	}
+
+	/** Whether the class was deleted in the editor (and is kept only for live pages). */
+	public function isDeleted( int $id ): bool {
+		return '1' === get_post_meta( $id, self::DELETED_META_KEY, true );
+	}
+
+	/** Whether the class has published styles: a published page may use it. */
+	public function isPublished( int $id ): bool {
+		$raw = get_post_meta( $id, self::DATA_META_KEY, true );
+		return is_string( $raw ) && '' !== $raw;
+	}
+
+	/**
+	 * Removes the classes deleted in the editor that no published page uses any more: those whose
+	 * published usage is known (ClassUsageIndex::publishedDocumentsUsing) and empty. A class with no
+	 * published usage record (published before the record existed) is kept.
+	 *
+	 * @return int[] The ids removed.
+	 */
+	public function purgeDeleted(): array {
+		$removed = array();
+		foreach ( $this->query() as $post ) {
+			$id = (int) $post->ID;
+			if ( $this->isDeleted( $id ) && array() === ClassUsageIndex::publishedDocumentsUsing( $id ) ) {
+				wp_delete_post( $id, true );
+				$removed[] = $id;
+			}
+		}
+		return $removed;
 	}
 
 	/**
@@ -233,7 +317,7 @@ class ClassRepository {
 	 * @return array<int, int|string>
 	 */
 	public function usage( int $id ): array {
-		return $this->post( $id ) ? ClassUsageIndex::documentsUsing( $id ) : array();
+		return $this->post( $id ) && ! $this->isDeleted( $id ) ? ClassUsageIndex::documentsUsing( $id ) : array();
 	}
 
 	/**
@@ -241,17 +325,23 @@ class ClassRepository {
 	 * nothing to publish).
 	 */
 	public function hasUnpublishedChanges( int $id ): bool {
-		$preview = get_post_meta( $id, self::PREVIEW_META_KEY, true );
-		if ( ! $this->post( $id ) || ! is_string( $preview ) || '' === $preview ) {
+		$post = $this->post( $id );
+		if ( ! $post || $this->isDeleted( $id ) ) {
 			return false;
 		}
-		$published = get_post_meta( $id, self::DATA_META_KEY, true );
-		return ! is_string( $published ) || DocumentJson::decode( $preview ) !== DocumentJson::decode( $published );
+		if ( ! $this->isPublished( $id ) || $this->previewName( $post ) !== $post->post_title ) {
+			return true;
+		}
+		$preview = get_post_meta( $id, self::PREVIEW_META_KEY, true );
+		if ( ! is_string( $preview ) || '' === $preview ) {
+			return false;
+		}
+		return DocumentJson::decode( $preview ) !== DocumentJson::decode( (string) get_post_meta( $id, self::DATA_META_KEY, true ) );
 	}
 
-	/** Whether a class with this id exists. */
+	/** Whether a class with this id exists (and was not deleted in the editor). */
 	public function exists( int $id ): bool {
-		return null !== $this->post( $id );
+		return null !== $this->post( $id ) && ! $this->isDeleted( $id );
 	}
 
 	/** The name as stored: trimmed, without a leading dot. */
@@ -287,7 +377,13 @@ class ClassRepository {
 			throw new ClassException( 'name', $error );
 		}
 		foreach ( $this->query() as $post ) {
-			if ( $post->post_title === $name && (int) $post->ID !== $exceptId ) {
+			$other = (int) $post->ID;
+			if ( $other === $exceptId ) {
+				continue;
+			}
+			$draftTaken     = ! $this->isDeleted( $other ) && $this->previewName( $post ) === $name;
+			$publishedTaken = $this->isPublished( $other ) && $post->post_title === $name;
+			if ( $draftTaken || $publishedTaken ) {
 				throw new ClassException( 'name', sprintf( /* translators: %s: class name */ __( 'There is already a class named "%s".', 'cobalt' ), $name ) );
 			}
 		}
@@ -340,6 +436,21 @@ class ClassRepository {
 		return $post instanceof WP_Post && ClassPostType::POST_TYPE === $post->post_type ? $post : null;
 	}
 
+	/** The draft name: the name after a rename in the editor, else the published one. */
+	private function previewName( WP_Post $post ): string {
+		$name = get_post_meta( (int) $post->ID, self::NAME_PREVIEW_META_KEY, true );
+		return is_string( $name ) && '' !== $name ? $name : (string) $post->post_title;
+	}
+
+	/** A class the editor can change: it exists and was not deleted. */
+	private function requireLive( int $id ): WP_Post {
+		$post = $this->requirePost( $id );
+		if ( $this->isDeleted( $id ) ) {
+			throw new ClassException( 'id', sprintf( /* translators: %d: class id */ __( 'There is no class with the id %d.', 'cobalt' ), $id ) );
+		}
+		return $post;
+	}
+
 	private function requirePost( int $id ): WP_Post {
 		$post = $this->post( $id );
 		if ( ! $post ) {
@@ -357,7 +468,7 @@ class ClassRepository {
 
 		return array(
 			'id'     => (int) $post->ID,
-			'name'   => (string) $post->post_title,
+			'name'   => $preview ? $this->previewName( $post ) : (string) $post->post_title,
 			'order'  => (int) $post->menu_order,
 			'styles' => $styles,
 		);

@@ -56,7 +56,6 @@ class ClassesControllerTest extends TestCase {
 			'GET /classes/styles'   => array( 'GET', '/cobalt/v1/classes/styles?ids=1', null ),
 			'GET /classes/usage'    => array( 'GET', '/cobalt/v1/classes/usage', null ),
 			'PUT /classes'          => array( 'PUT', '/cobalt/v1/classes', array( 'created' => array( array( 'tempId' => 't', 'name' => 'x' ) ) ) ),
-			'POST /classes/publish' => array( 'POST', '/cobalt/v1/classes/publish', array( 'ids' => array() ) ),
 		);
 	}
 
@@ -402,32 +401,8 @@ class ClassesControllerTest extends TestCase {
 		$this->assertSame( array( self::PAGE_ID, OptionDocumentStorage::OPTION_KEY ), $this->classes->usage( $button ) );
 	}
 
-	public function testPublishCopiesPreviewToPublishedForTheGivenIdsOnly(): void {
-		$a = $this->classes->create( 'a' );
-		$b = $this->classes->create( 'b' );
-		$this->classes->updateStyles( $a, array( 'base' => array( 'color' => 'red' ) ) );
-		$this->classes->updateStyles( $b, array( 'base' => array( 'color' => 'blue' ) ) );
-
-		$response = RestDispatcher::dispatch( 'POST', '/cobalt/v1/classes/publish', array( 'ids' => array( $a ) ) );
-
-		$this->assertSame( array( 'status' => 200, 'body' => array( 'published' => array( $a ) ) ), $response );
-		$this->assertSame( array( 'base' => array( 'color' => 'red' ) ), json_decode( $this->published( $a ), true ) );
-		$this->assertNull( $this->published( $b ) );
-	}
-
-	public function testPublishingAnUnknownIdWritesNothing(): void {
-		$a = $this->classes->create( 'a' );
-		$this->classes->updateStyles( $a, array( 'base' => array( 'color' => 'red' ) ) );
-		$before = self::database();
-
-		$response = RestDispatcher::dispatch( 'POST', '/cobalt/v1/classes/publish', array( 'ids' => array( $a, 999 ) ) );
-
-		$this->assertSame( 422, $response['status'] );
-		$this->assertSame( array( array( 'path' => 'ids[1]', 'message' => 'Class not found' ) ), $response['body']['errors'] );
-		$this->assertSame( $before, self::database() );
-	}
-
-	public function testPublishNeedsAListOfIds(): void {
-		$this->assertSame( 422, RestDispatcher::dispatch( 'POST', '/cobalt/v1/classes/publish', array( 'ids' => '1' ) )['status'] );
+	public function testThereIsNoSeparateClassPublishRoute(): void {
+		// Class changes go live only with the Publish of a document that uses them.
+		$this->assertSame( 404, RestDispatcher::dispatch( 'POST', '/cobalt/v1/classes/publish', array( 'ids' => array() ) )['status'] );
 	}
 }

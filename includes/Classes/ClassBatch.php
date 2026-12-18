@@ -14,10 +14,14 @@ use Cobalt\Classes\ClassUsageIndex;
  * - created[i]: { tempId, name, styles? }
  * - updated[i]: { id, name?, styles?, order? }
  * - deleted[i]: class id. A class in use is only deleted with force, which also takes it out of
- *   the documents' usage index (their JSON keeps the id).
+ *   the documents' usage index (their JSON keeps the id). A published class is only marked
+ *   deleted (see ClassRepository::delete): live pages keep it until republished without it.
+ * - A created item whose tempId is the id of a class deleted in the editor but still kept (undo
+ *   of a delete) brings that class back, under the same id.
  *
- * Names must be unique among the classes as they will be after the batch: renames may swap
- * names, and a deleted class's name may be reused.
+ * Names are drafts (Publish makes them live) and must be unique among the classes as they will
+ * be after the batch, and must not take another class's published name: renames may swap names,
+ * and the name of a deleted, never published class may be reused.
  */
 final class ClassBatch {
 
@@ -165,28 +169,49 @@ final class ClassBatch {
 
 			$name   = $this->checkName( $item['name'] ?? null, "$path.name" );
 			$styles = array_key_exists( 'styles', $item ) ? $this->checkStyles( $item['styles'], "$path.styles" ) : array();
+			// Undo of a delete: the editor sends the class again under its old id.
+			$restore = is_string( $tempId ) && ctype_digit( $tempId ) && $this->classes->isDeleted( (int) $tempId ) ? (int) $tempId : null;
 			$created[ $i ] = array(
-				'tempId' => (string) $tempId,
-				'name'   => $name,
-				'styles' => $styles,
+				'tempId'    => (string) $tempId,
+				'name'      => $name,
+				'styles'    => $styles,
+				'restoreId' => $restore,
 			);
+			if ( null !== $restore && null !== $name ) {
+				$final[ $restore ] = $name;
+			}
 		}
 
-		// Uniqueness: renamed classes against all others, then each created name.
+		// Uniqueness of the draft names, and no other class's published name (still live).
+		$published = $this->classes->publishedNames();
+		$takenByPublished = static function ( string $name, ?int $ownId ) use ( $published ): bool {
+			foreach ( $published as $id => $publishedName ) {
+				if ( $publishedName === $name && $id !== $ownId ) {
+					return true;
+				}
+			}
+			return false;
+		};
 		foreach ( $plan['updated'] as $i => $change ) {
-			if ( isset( $change['name'] ) && count( array_keys( $final, $change['name'], true ) ) > 1 ) {
+			if ( isset( $change['name'] ) && ( count( array_keys( $final, $change['name'], true ) ) > 1 || $takenByPublished( $change['name'], $change['id'] ) ) ) {
 				$this->error( "updated[$i].name", 'Name already exists' );
 			}
 		}
-		$taken = array_flip( $final );
+		$taken = array();
+		foreach ( $final as $id => $name ) {
+			$taken[ $name ][] = $id;
+		}
 		foreach ( $created as $i => $item ) {
 			if ( null === $item['name'] ) {
 				continue;
 			}
-			if ( isset( $taken[ $item['name'] ] ) ) {
+			$others = array_diff( $taken[ $item['name'] ] ?? array(), array( $item['restoreId'] ) );
+			if ( $others || $takenByPublished( $item['name'], $item['restoreId'] ) ) {
 				$this->error( "created[$i].name", 'Name already exists' );
 			}
-			$taken[ $item['name'] ] = true;
+			if ( null === $item['restoreId'] ) {
+				$taken[ $item['name'] ][] = "created $i";
+			}
 		}
 		$plan['created'] = array_values( $created );
 
@@ -216,7 +241,13 @@ final class ClassBatch {
 
 		$idMap = array();
 		foreach ( $plan['created'] as $item ) {
-			$id = $this->classes->create( $item['name'] );
+			if ( null !== $item['restoreId'] ) {
+				$id = $item['restoreId'];
+				$this->classes->restore( $id );
+				$this->classes->setName( $id, $item['name'] );
+			} else {
+				$id = $this->classes->create( $item['name'] );
+			}
 			$this->classes->writePreview( $id, $item['styles'] );
 			$idMap[ $item['tempId'] ] = $id;
 		}

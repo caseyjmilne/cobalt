@@ -12,14 +12,14 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * Global classes (cobalt/v1/classes). The editor reads and writes the draft (preview) styles
- * only; POST /classes/publish is the one route that touches the published styles.
+ * Global classes (cobalt/v1/classes). These routes read and write drafts only (styles, names,
+ * deletions): a class change goes live only when a document using it is published
+ * (POST /documents/{id}/publish, see Publisher).
  *
  * GET  /classes                → [{ id, name, order }]
  * GET  /classes/styles?ids=1,2 → [{ id, name, order, styles }]   (draft, else published, else {})
  * GET  /classes/usage          → { classId: [documentId, ...] }
  * PUT  /classes                → { idMap, classes, deleted } or 422 { errors }  (see ClassBatch)
- * POST /classes/publish        → { published: [ids] } or 422 { errors }
  *
  * Every route needs manage_options; without a user (no X-WP-Nonce) it is 401.
  */
@@ -47,7 +47,6 @@ class ClassesController {
 			),
 			'/classes/styles'  => array( WP_REST_Server::READABLE => 'styles' ),
 			'/classes/usage'   => array( WP_REST_Server::READABLE => 'usage' ),
-			'/classes/publish' => array( WP_REST_Server::CREATABLE => 'publish' ),
 		);
 
 		foreach ( $routes as $path => $handlers ) {
@@ -113,27 +112,6 @@ class ClassesController {
 		return new WP_REST_Response( $result, 200 );
 	}
 
-	public function publish( WP_REST_Request $request ): WP_REST_Response {
-		$params = $request->get_json_params();
-		$ids    = is_array( $params ) ? ( $params['ids'] ?? null ) : null;
-
-		if ( ! is_array( $ids ) || ! array_is_list( $ids ) ) {
-			return self::errors( array( array( 'path' => 'ids', 'message' => 'must be an array of class ids' ) ) );
-		}
-
-		$errors = array();
-		foreach ( $ids as $i => $id ) {
-			if ( ! is_int( $id ) || ! $this->classes->exists( $id ) ) {
-				$errors[] = array( 'path' => "ids[$i]", 'message' => 'Class not found' );
-			}
-		}
-		if ( $errors ) {
-			return self::errors( $errors );
-		}
-
-		return new WP_REST_Response( array( 'published' => $this->classes->publish( $ids ) ), 200 );
-	}
-
 	/**
 	 * "12,15" → [12, 15]; null when missing, empty, not positive integers, or more than MAX_IDS.
 	 *
@@ -159,9 +137,5 @@ class ClassesController {
 	private static function itemForJson( array $item ): array {
 		$item['styles'] = DocumentJson::stylesForJson( $item['styles'] );
 		return $item;
-	}
-
-	private static function errors( array $errors ): WP_REST_Response {
-		return new WP_REST_Response( array( 'errors' => $errors ), 422 );
 	}
 }

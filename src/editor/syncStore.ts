@@ -208,8 +208,9 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
     try {
       await get().flush();
       const { document, history, status } = await revertDocument();
+      // Classes too: the live page's classes come back if they were deleted in the editor.
+      const classes = await fetchClasses();
       // As loaded: the reverted document is the saved one, with its history (undo returns to the draft).
-      const { classes } = useDocumentStore.getState();
       useDocumentStore.getState().setDocument(document, classes);
       useHistoryStore.getState().hydrate(history, document, classes);
       useLayersStore.getState().reinitialize(document);

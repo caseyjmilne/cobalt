@@ -14,7 +14,9 @@ function respond(status: number, body: unknown) {
 }
 
 /** What the mock server holds and what it was sent. */
-let server: { classes: Array<{ id: number; name: string; order: number; styles: object }>; nextId: number; batchStatus: number };
+type ServerClass = { id: number; name: string; order: number; styles: object };
+/** classes: what the editor sees; deleted: classes deleted in the editor but kept for live pages. */
+let server: { classes: ServerClass[]; deleted: ServerClass[]; nextId: number; batchStatus: number };
 let fetchMock: ReturnType<typeof vi.fn>;
 const requests = () => fetchMock.mock.calls.map(([url, init]) => ({ url: String(url), method: init.method as string, body: init.body ? JSON.parse(init.body) : undefined }));
 const batches = () => requests().filter((request) => request.method === 'PUT');
@@ -35,7 +37,10 @@ function handle(url: string, init: RequestInit) {
     const idMap: Record<string, number> = {};
     const changed = [];
     for (const item of body.created ?? []) {
-      const stored = { id: server.nextId++, name: item.name, order: server.classes.length, styles: item.styles ?? {} };
+      // Undo of a delete: a kept class comes back under its id.
+      const kept = server.deleted.find((deleted) => String(deleted.id) === item.tempId);
+      const stored = kept ? { ...kept, name: item.name, styles: item.styles ?? {} } : { id: server.nextId++, name: item.name, order: server.classes.length, styles: item.styles ?? {} };
+      server.deleted = server.deleted.filter((deleted) => deleted !== kept);
       server.classes.push(stored);
       idMap[item.tempId] = stored.id;
       changed.push(stored);
@@ -45,6 +50,7 @@ function handle(url: string, init: RequestInit) {
       Object.assign(stored, update.name !== undefined && { name: update.name }, update.styles !== undefined && { styles: update.styles });
       changed.push(stored);
     }
+    server.deleted.push(...server.classes.filter((item) => (body.deleted ?? []).includes(item.id)));
     server.classes = server.classes.filter((item) => !(body.deleted ?? []).includes(item.id));
     return respond(200, { idMap, classes: structuredClone(changed), deleted: body.deleted ?? [] });
   }
@@ -55,7 +61,7 @@ function handle(url: string, init: RequestInit) {
 beforeEach(async () => {
   vi.useFakeTimers();
   window.cobaltConfig = { documentUrl: 'https://example.test/wp-json/cobalt/v1/test-document', nonce: 'abc123', dev: true, restRoot: 'https://example.test/wp-json/' };
-  server = { classes: [{ id: 41, name: 'card', order: 0, styles: { base: { padding: '24px' } } }], nextId: 50, batchStatus: 200 };
+  server = { classes: [{ id: 41, name: 'card', order: 0, styles: { base: { padding: '24px' } } }], deleted: [], nextId: 50, batchStatus: 200 };
   fetchMock = vi.fn(handle);
   vi.stubGlobal('fetch', fetchMock);
   resetAutosave();
@@ -161,5 +167,23 @@ describe('class autosave', () => {
     expect(useSyncStore.getState()).toMatchObject({ saveStatus: 'error', saveErrors: [{ path: 'created[0].name', message: 'Name already exists' }] });
     expect(store().document.nodes.n_title1.classes).toEqual([tempId]);
     expect(store().isDirty).toBe(true);
+  });
+
+  it('undoing a delete brings the same class back, under its id', async () => {
+    store().addClass('n_title1', '41');
+    await settle();
+    store().deleteClass('41');
+    await settle();
+    expect(server.deleted.map((item) => item.id)).toEqual([41]);
+    fetchMock.mockClear();
+
+    store().undo();
+    await settle();
+
+    expect(batches()[0].body).toEqual({ created: [{ tempId: '41', name: 'card', styles: { base: { padding: '24px' } } }], updated: [] });
+    expect(store().classes.order).toEqual(['41']);
+    expect(store().document.nodes.n_title1.classes).toEqual(['41']);
+    expect(server.classes.map((item) => item.id)).toEqual([41]);
+    expect(store().isDirty).toBe(false);
   });
 });

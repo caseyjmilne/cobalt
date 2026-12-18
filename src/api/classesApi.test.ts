@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { batch, ClassValidationError, list, publish, styles, usage } from './classesApi';
+import { batch, ClassValidationError, list, styles, usage } from './classesApi';
 import { restUrl } from './config';
 
 function respond(status: number, body: unknown) {
@@ -93,11 +93,5 @@ describe('classesApi', () => {
     await expect(list()).rejects.toThrow('You are not allowed to manage Cobalt classes.');
   });
 
-  it('publishes ids', async () => {
-    stub(200, { published: [12, 31] });
 
-    expect(await publish([12, 31])).toEqual([12, 31]);
-    expect(call().url).toBe('https://site.test/wp-json/cobalt/v1/classes/publish');
-    expect(JSON.parse(call().init.body as string)).toEqual({ ids: [12, 31] });
-  });
 });

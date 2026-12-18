@@ -51,7 +51,12 @@ class Publisher {
 		$repository->publish();
 		$publishedClasses = $this->classes->publish( ClassUsageIndex::classesUsedBy( $repository->documentId() ) );
 
-		$document    = $repository->loadPublished();
+		// What is live now uses these classes; classes deleted in the editor that no live page uses
+		// any more are removed.
+		$document = $repository->loadPublished();
+		( new ClassUsageIndex() )->syncPublished( $repository->documentId(), $document );
+		$this->classes->purgeDeleted();
+
 		$publishedAt = (int) $repository->status()['publishedAt'];
 		$repository->saveCompiled(
 			array(
@@ -128,7 +133,11 @@ class Publisher {
 	 */
 	public function revert( DocumentRepository $repository, HistoryStorage $historyStorage, int $at ): array {
 		$document = $repository->revertToPublished();
-		$history  = DocumentHistory::append(
+		// The live page's classes come back if they were deleted in the editor since.
+		foreach ( ClassUsageIndex::classIdsIn( $document ) as $classId ) {
+			$this->classes->restore( $classId );
+		}
+		$history = DocumentHistory::append(
 			DocumentHistory::sanitize( $historyStorage->load(), array( $repository, 'check' ) ),
 			$document,
 			'Revert to published',
