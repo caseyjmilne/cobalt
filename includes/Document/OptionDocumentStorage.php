@@ -22,6 +22,10 @@ class OptionDocumentStorage implements DocumentStorage {
 		$this->optionKey = $optionKey;
 	}
 
+	public function documentId() {
+		return $this->optionKey;
+	}
+
 	public function load(): array {
 		$raw = get_option( $this->optionKey, null );
 

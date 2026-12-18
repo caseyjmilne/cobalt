@@ -10,6 +10,9 @@
 namespace Cobalt;
 
 use Cobalt\AdminPage;
+use Cobalt\Classes\ClassPostType;
+use Cobalt\Classes\ClassRepository;
+use Cobalt\Classes\ClassUsageIndex;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentRepository;
@@ -72,8 +75,14 @@ function repository_for( DocumentStorage $storage ): DocumentRepository {
 		$storage,
 		new DocumentValidator( $registry ),
 		new DocumentMigrator(),
-		new DocumentNormalizer( $registry )
+		new DocumentNormalizer( $registry ),
+		new ClassUsageIndex()
 	);
+}
+
+/** Global classes (cobalt_class posts). */
+function class_repository(): ClassRepository {
+	return new ClassRepository( new DocumentNormalizer( DefaultElements::registry() ) );
 }
 
 function document_repository(): DocumentRepository {
@@ -102,6 +111,9 @@ add_action(
 
 // Test mode: the page with the slug "test" shows the test document.
 ( new TestPage( document_repository(), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+
+// Global classes: a hidden post type, one post per class.
+( new ClassPostType() )->register();
 
 // "Edit with Cobalt" in the pages list, the admin bar and the post editors.
 ( new EditLinks() )->register();

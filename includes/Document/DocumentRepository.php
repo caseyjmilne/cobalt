@@ -2,6 +2,7 @@
 
 namespace Cobalt\Document;
 
+use Cobalt\Classes\ClassUsageIndex;
 use Cobalt\Document\DocumentMigrator;
 use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentStorage;
@@ -26,11 +27,18 @@ class DocumentRepository {
 	/** @var DocumentNormalizer */
 	private $normalizer;
 
-	public function __construct( DocumentStorage $storage, DocumentValidator $validator, DocumentMigrator $migrator, DocumentNormalizer $normalizer ) {
+	/** @var ClassUsageIndex|null */
+	private $classUsage;
+
+	/**
+	 * @param ClassUsageIndex|null $classUsage Updated after each save with the classes the document uses.
+	 */
+	public function __construct( DocumentStorage $storage, DocumentValidator $validator, DocumentMigrator $migrator, DocumentNormalizer $normalizer, ?ClassUsageIndex $classUsage = null ) {
 		$this->storage    = $storage;
 		$this->validator  = $validator;
 		$this->migrator   = $migrator;
 		$this->normalizer = $normalizer;
+		$this->classUsage = $classUsage;
 	}
 
 	/**
@@ -66,6 +74,9 @@ class DocumentRepository {
 
 		try {
 			$this->storage->save( $document );
+			if ( $this->classUsage ) {
+				$this->classUsage->sync( $this->storage->documentId(), $document );
+			}
 		} catch ( RuntimeException $exception ) {
 			return array(
 				array(

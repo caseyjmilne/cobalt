@@ -56,7 +56,7 @@ class DocumentNormalizer {
 			}
 
 			if ( isset( $node['styles'] ) && is_array( $node['styles'] ) ) {
-				$node['styles'] = $this->normalizeStyles( (string) $id, $node['styles'] );
+				$node['styles'] = $this->normalizeStyles( "node $id", $node['styles'] );
 			}
 
 			$document['nodes'][ $id ] = $node;
@@ -112,7 +112,14 @@ class DocumentNormalizer {
 		return $props;
 	}
 
-	private function normalizeStyles( string $id, array $styles ): array {
+	/**
+	 * Drops style properties off the allowlist and unsafe values from a styles object (base,
+	 * breakpoints, states). Shared by node styles and global class styles.
+	 *
+	 * @param string $owner What the styles belong to, for warnings: "node n_abc123", "class 12".
+	 */
+	public function normalizeStyles( string $owner, array $styles ): array {
+		$id = $owner;
 		foreach ( $styles as $bucket => $values ) {
 			if ( 'states' === $bucket ) {
 				if ( ! is_array( $values ) ) {
@@ -143,10 +150,10 @@ class DocumentNormalizer {
 		foreach ( $values as $property => $value ) {
 			if ( ! in_array( (string) $property, StyleProperties::ALLOWED, true ) ) {
 				unset( $values[ $property ] );
-				$this->warnings[] = sprintf( 'Dropped style "%s" on node %s (%s): not on the allowlist.', $property, $id, $bucket );
+				$this->warnings[] = sprintf( 'Dropped style "%s" on %s (%s): not on the allowlist.', $property, $id, $bucket );
 			} elseif ( ! $this->isSafeStyleValue( $value ) ) {
 				unset( $values[ $property ] );
-				$this->warnings[] = sprintf( 'Dropped style "%s" on node %s (%s): unsafe value.', $property, $id, $bucket );
+				$this->warnings[] = sprintf( 'Dropped style "%s" on %s (%s): unsafe value.', $property, $id, $bucket );
 			}
 		}
 

@@ -16,6 +16,13 @@ interface DocumentStorage {
 	public function load(): array;
 
 	/**
+	 * The document's id in the class usage index: a post id, or the test document's option key.
+	 *
+	 * @return int|string
+	 */
+	public function documentId();
+
+	/**
 	 * @throws RuntimeException When the document cannot be encoded or stored.
 	 */
 	public function save( array $document ): void;

@@ -90,6 +90,7 @@ class WP_Post {
 	public $post_type   = 'page';
 	public $post_status = 'publish';
 	public $post_title  = '';
+	public $menu_order  = 0;
 
 	public function __construct( array $fields ) {
 		foreach ( $fields as $key => $value ) {
@@ -124,6 +125,47 @@ function wp_update_post( $postarr ) {
 		$post->$key = $value;
 	}
 	return $post->ID;
+}
+
+$GLOBALS['cobalt_test_post_types'] = array();
+$GLOBALS['cobalt_test_next_post_id'] = 1000;
+
+function register_post_type( $post_type, $args = array() ) {
+	$GLOBALS['cobalt_test_post_types'][ $post_type ] = $args;
+	return (object) $args;
+}
+
+function wp_insert_post( $postarr, $wp_error = false, $fire_after_hooks = true ) {
+	$id = $GLOBALS['cobalt_test_next_post_id']++;
+	$GLOBALS['cobalt_test_posts'][ $id ] = new WP_Post( array( 'ID' => $id, 'menu_order' => 0 ) + $postarr );
+	return $id;
+}
+
+function wp_delete_post( $post_id = 0, $force_delete = false ) {
+	$post = get_post( $post_id );
+	unset( $GLOBALS['cobalt_test_posts'][ (int) $post_id ], $GLOBALS['cobalt_test_post_meta'][ (int) $post_id ] );
+	return $post;
+}
+
+/** Supports post_type, post_status and ordering by menu_order then ID. */
+function get_posts( $args = array() ) {
+	$types    = (array) ( $args['post_type'] ?? 'post' );
+	$statuses = (array) ( $args['post_status'] ?? 'publish' );
+	$posts    = array_values(
+		array_filter(
+			$GLOBALS['cobalt_test_posts'],
+			static function ( $post ) use ( $types, $statuses ) {
+				return in_array( $post->post_type, $types, true ) && in_array( $post->post_status, $statuses, true );
+			}
+		)
+	);
+	usort(
+		$posts,
+		static function ( $a, $b ) {
+			return array( $a->menu_order ?? 0, $a->ID ) <=> array( $b->menu_order ?? 0, $b->ID );
+		}
+	);
+	return $posts;
 }
 
 function rest_url( $path = '' ) {

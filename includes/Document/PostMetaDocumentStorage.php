@@ -22,6 +22,10 @@ class PostMetaDocumentStorage implements DocumentStorage {
 		$this->postId = $postId;
 	}
 
+	public function documentId() {
+		return $this->postId;
+	}
+
 	public function load(): array {
 		$raw = get_post_meta( $this->postId, self::META_KEY, true );
 
