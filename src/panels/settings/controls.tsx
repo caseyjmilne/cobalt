@@ -63,16 +63,22 @@ declare global {
   }
 }
 
+/** A plugin's control type: namespaced (vendor/name) and not taken. Returns false (with a warning) otherwise. */
+export function registerPluginControl(item: QueuedControl): boolean {
+  if (!item || typeof item.render !== 'function' || typeof item.type !== 'string') {
+    console.warn('[cobalt] A control needs a type and a render function.');
+    return false;
+  }
+  if (!/^[a-z][a-z0-9_-]*\/[a-z][a-z0-9_-]*$/.test(item.type)) {
+    console.warn(`[cobalt] Control "${item.type}" must be namespaced (vendor/name).`);
+    return false;
+  }
+  return registerControl(item.type, item.render);
+}
+
 /** Registers the controls plugins' editor scripts queued on window.cobaltControls; later pushes register directly. */
 export function registerPluginControls(): void {
-  const register = (item: QueuedControl) => {
-    if (!item || typeof item.render !== 'function' || typeof item.type !== 'string') return;
-    if (!/^[a-z][a-z0-9_-]*\/[a-z][a-z0-9_-]*$/.test(item.type)) {
-      console.warn(`[cobalt] Control "${item.type}" must be namespaced (vendor/name).`);
-      return;
-    }
-    registerControl(item.type, item.render);
-  };
+  const register = registerPluginControl;
   if (Array.isArray(window.cobaltControls)) window.cobaltControls.forEach(register);
   window.cobaltControls = {
     push: (...items: QueuedControl[]) => {

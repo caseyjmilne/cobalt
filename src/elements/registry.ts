@@ -67,11 +67,26 @@ export function registerPluginElements(manifests: ElementManifest[] = []): void 
   // From now on, a push attaches the renderer to its already registered element.
   window.cobaltElements = {
     push: (...items: QueuedElement[]) => {
-      for (const item of items) {
-        const element = elements.get(item.name);
-        if (element && typeof item.render === 'function') elements.set(item.name, { ...element, render: item.render });
-      }
+      for (const item of items) attachRender(item.name, item.render);
       return items.length;
     },
   };
+}
+
+/**
+ * Gives a plugin element (registered in PHP, so its manifest is in the editor config) its canvas
+ * renderer. Cobalt's own elements keep theirs. Returns false (with a warning) otherwise.
+ */
+export function attachRender(name: string, render: ElementBehaviour['render']): boolean {
+  const element = elements.get(name);
+  if (typeof render !== 'function') {
+    console.warn(`[cobalt] The renderer of "${name}" must be a function.`);
+    return false;
+  }
+  if (!element || !name.includes('/')) {
+    console.warn(`[cobalt] "${name}" is not a plugin element: register its element.json in PHP with cobalt_register_element().`);
+    return false;
+  }
+  elements.set(name, { ...element, render });
+  return true;
 }
