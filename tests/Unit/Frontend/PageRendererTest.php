@@ -65,6 +65,26 @@ class PageRendererTest extends TestCase {
 		$this->assertStringStartsWith( '<style id="cobalt-document-css">', $this->head() );
 	}
 
+	public function testInBufferedPagesTheOutputGoesInAfterThePagesFilters(): void {
+		cobalt_test_set_request( 'about', self::PAGE_ID, self::PAGE_ID );
+		foreach ( $GLOBALS['cobalt_test_hooks']['template_redirect'] as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				call_user_func( $callback );
+			}
+		}
+
+		ob_start();
+		ob_start( 'wp_finalize_template_enhancement_output_buffer' );
+		$content = $this->content();
+		// What a block theme's template pass does, e.g. wptexturize: it must not reach the output.
+		echo str_replace( 'Welcome', 'Changed', $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		ob_end_flush();
+		$page = (string) ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '/^<div class="cobalt-document alignfull"><!--cobalt-document:[0-9a-f]{16}--><\/div>$/', $content );
+		$this->assertSame( '<div class="cobalt-document alignfull"><div class="co-root"><section class="co-n_hero01"><h1 class="co-n_title1">Welcome</h1></section></div></div>', $page );
+	}
+
 	public function testLeavesPagesWithoutBuilderModeAlone(): void {
 		cobalt_test_add_post( 6 );
 		self::repository( 6 )->savePreview( TestElements::fixture( 'minimal' ) );

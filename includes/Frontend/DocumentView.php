@@ -19,6 +19,11 @@ use Cobalt\Render\DocumentRenderer;
  * Subclasses say which document, if any, the request shows. The output is full width: its
  * wrapper has WordPress's `alignfull` class, which block themes' post-content layout lets span the
  * whole viewport, as the editor canvas does.
+ *
+ * The output is exactly what the editor canvas shows. Block themes run wptexturize,
+ * convert_smilies and wp_filter_content_tags over the whole page after the_content (curling
+ * quotes, turning :) into images); so when WordPress buffers the page (6.9+), the content holds a
+ * placeholder and the output goes in after those have run.
  */
 abstract class DocumentView {
 
@@ -33,6 +38,12 @@ abstract class DocumentView {
 
 	/** @var array<string, array{html: string, css: string}|null> Output by request (queried post and mode). */
 	private $outputs = array();
+
+	/** @var string|null The placeholder that stands for the output in the buffered page. */
+	private $placeholder = null;
+
+	/** The handler WordPress's template enhancement output buffer runs. */
+	private const PAGE_BUFFER = 'wp_finalize_template_enhancement_output_buffer';
 
 	/**
 	 * @param ClassRepository|null $classes The class styles: drafts in preview mode, published ones
@@ -68,9 +79,27 @@ abstract class DocumentView {
 	}
 
 	public function prepare(): void {
-		if ( PreviewMode::PREVIEW === $this->mode() ) {
+		$mode = $this->mode();
+		if ( PreviewMode::PREVIEW === $mode ) {
 			PreviewMode::preventCaching();
 		}
+		if ( null !== $mode ) {
+			// Has WordPress buffer this page (6.9+), so the output can go in after the page's filters.
+			add_filter( 'wp_template_enhancement_output_buffer', array( $this, 'insert_output' ) );
+		}
+	}
+
+	/**
+	 * Puts the output in place of its placeholder in the finished page.
+	 *
+	 * @param string $page
+	 */
+	public function insert_output( $page ) {
+		$output = $this->output();
+		if ( null === $this->placeholder || null === $output ) {
+			return $page;
+		}
+		return str_replace( $this->placeholder, $output['html'], (string) $page );
 	}
 
 	/**
@@ -84,7 +113,26 @@ abstract class DocumentView {
 			return $content;
 		}
 		$output = $this->output();
-		return null === $output ? $content : '<div class="cobalt-document alignfull">' . $output['html'] . '</div>';
+		if ( null === $output ) {
+			return $content;
+		}
+		$html = $output['html'];
+		if ( $this->pageIsBuffered() ) {
+			// A comment: the page's filters leave it alone. Unique, so no content can forge it.
+			$this->placeholder = $this->placeholder ?? '<!--cobalt-document:' . bin2hex( random_bytes( 8 ) ) . '-->';
+			$html              = $this->placeholder;
+		}
+		return '<div class="cobalt-document alignfull">' . $html . '</div>';
+	}
+
+	/** Whether WordPress's page buffer is open, so insert_output() will run on the finished page. */
+	private function pageIsBuffered(): bool {
+		foreach ( ob_get_status( true ) as $buffer ) {
+			if ( self::PAGE_BUFFER === ( $buffer['name'] ?? '' ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function print_styles(): void {

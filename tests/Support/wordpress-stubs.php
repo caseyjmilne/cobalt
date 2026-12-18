@@ -323,6 +323,11 @@ function add_action( $hook_name, $callback, $priority = 10, $accepted_args = 1 )
 	return add_filter( $hook_name, $callback, $priority, $accepted_args );
 }
 
+// WordPress 6.9's page buffer handler: runs the template enhancement filters on the page.
+function wp_finalize_template_enhancement_output_buffer( $output ) {
+	return apply_filters( 'wp_template_enhancement_output_buffer', $output, $output );
+}
+
 function apply_filters( $hook_name, $value, ...$args ) {
 	$hooks = $GLOBALS['cobalt_test_hooks'][ $hook_name ] ?? array();
 	ksort( $hooks );
