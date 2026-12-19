@@ -62,8 +62,8 @@ export interface ControlDef {
   /**
    * Whether the setting can differ per breakpoint (be overridden on tablet or mobile). Defaults to
    * true for style controls and false for content controls: there is one HTML structure, so a tag
-   * or text is the same at every breakpoint. Off, the control is disabled except on the base
-   * breakpoint (desktop).
+   * or text is the same at every breakpoint. Off, the control still edits from any breakpoint, and
+   * the change shows at all of them.
    */
   responsive?: boolean;
   /** Content controls: the prop's value type (manifest prop type); edits are stored as that type. */

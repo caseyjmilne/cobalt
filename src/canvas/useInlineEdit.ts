@@ -23,14 +23,12 @@ export function editableElement(root: HTMLElement, prop: string): HTMLElement {
 }
 
 /**
- * Whether a click on this node in the `breakpointId` artboard should start typing into it. Text is
- * the same at every breakpoint, so it is typed in on the base (desktop) artboard only; elsewhere a
- * click just selects.
+ * Whether a click on this node should start typing into it, in whichever artboard it was clicked:
+ * text is the same at every breakpoint, so typing in any artboard changes them all.
  */
-export function canEditInline(id: NodeId, breakpointId: BreakpointId): boolean {
+export function canEditInline(id: NodeId, _breakpointId: BreakpointId): boolean {
   const { document } = useDocumentStore.getState();
   const node = document.nodes[id];
-  if (document.breakpoints[0]?.id !== breakpointId) return false;
   return node !== undefined && id !== document.rootId && !node.flags.locked && inlineEditProp(node.type) !== undefined;
 }
 

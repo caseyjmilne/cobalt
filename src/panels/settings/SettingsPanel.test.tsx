@@ -501,29 +501,18 @@ describe('settings that are the same at every breakpoint', () => {
   const tag = () => field('HTML tag').querySelector<HTMLButtonElement>('[aria-haspopup="listbox"]')!;
   const text = () => field('Text').querySelector<HTMLElement>('[role="textbox"]')!;
 
-  it('are editable on desktop', () => {
-    expect(tag().matches(':disabled')).toBe(false);
-    expect(text().getAttribute('contenteditable')).toBe('true');
-    expect(container.querySelector('.cobalt-settings__shared')).toBeNull();
-  });
+  it('are editable on every breakpoint, with no notice, and change them all', () => {
+    for (const breakpoint of ['desktop', 'tablet', 'mobile']) {
+      act(() => useEditorStore.getState().setActiveBreakpoint(breakpoint));
+      expect(tag().matches(':disabled')).toBe(false);
+      expect(text().getAttribute('contenteditable')).toBe('true');
+      expect(container.textContent).not.toContain('breakpoint');
+    }
 
-  it('show their value but cannot be changed on tablet or mobile, which says so', () => {
-    act(() => useEditorStore.getState().setActiveBreakpoint('tablet'));
-
-    expect(tag().matches(':disabled')).toBe(true);
-    expect(tag().textContent).toContain('h1');
-    expect(text().getAttribute('contenteditable')).toBe('false');
-    expect(text().innerHTML).toBe('Welcome');
-    expect(container.querySelector('.cobalt-settings__shared')!.textContent).toContain('Content is the same at every breakpoint');
-    expect(field('HTML tag').parentElement!.textContent).toContain('Same on all breakpoints');
-  });
-
-  it('offers a way back to desktop to edit them', () => {
     act(() => useEditorStore.getState().setActiveBreakpoint('mobile'));
-    act(() => container.querySelector<HTMLButtonElement>('.cobalt-settings__shared-button')!.click());
-
-    expect(useEditorStore.getState().activeBreakpointId).toBe('desktop');
-    expect(tag().matches(':disabled')).toBe(false);
+    act(() => useDocumentStore.getState().updateProps('n_title1', { tag: 'h2' }));
+    expect(useDocumentStore.getState().document.nodes.n_title1.props.tag).toBe('h2');
+    expect(tag().textContent).toContain('h2');
   });
 
   it('style settings stay editable per breakpoint', () => {

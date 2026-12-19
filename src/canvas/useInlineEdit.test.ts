@@ -7,10 +7,10 @@ import { canEditInline } from './useInlineEdit';
 beforeEach(() => useDocumentStore.getState().setDocument(structuredClone(minimal) as Document));
 
 describe('canEditInline', () => {
-  it('lets text be typed in on the desktop artboard only, since text is the same everywhere', () => {
+  it('lets text be typed in on any artboard (it changes every breakpoint)', () => {
     expect(canEditInline('n_title1', 'desktop')).toBe(true);
-    expect(canEditInline('n_title1', 'tablet')).toBe(false);
-    expect(canEditInline('n_title1', 'mobile')).toBe(false);
+    expect(canEditInline('n_title1', 'tablet')).toBe(true);
+    expect(canEditInline('n_title1', 'mobile')).toBe(true);
   });
 
   it('never for boxes, the page or locked text', () => {
