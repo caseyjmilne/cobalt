@@ -15,6 +15,18 @@ const options = (values: string[], labels: Record<string, string> = {}): Control
 const capitalized = (values: string[]) => options(values, Object.fromEntries(values.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)])));
 
 export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
+  flexChild: [
+    { key: 'flexGrow', label: 'Grow', control: 'text', placeholder: '0', presets: [{ value: '0', label: 'No' }, { value: '1', label: 'Fill' }] },
+    { key: 'flexShrink', label: 'Shrink', control: 'text', placeholder: '1', presets: [{ value: '0', label: 'No' }, { value: '1', label: 'Yes' }] },
+    { key: 'flexBasis', label: 'Basis', control: 'number+unit', units: SIZE_UNITS },
+    {
+      key: 'alignSelf',
+      label: 'Align self',
+      control: 'select',
+      options: options(['auto', 'flex-start', 'center', 'flex-end', 'stretch', 'baseline'], { auto: 'Auto (the parent’s)', 'flex-start': 'Start', center: 'Center', 'flex-end': 'End', stretch: 'Stretch', baseline: 'Baseline' }),
+    },
+    { key: 'order', label: 'Order', control: 'text', placeholder: '0' },
+  ],
   typography: [
     { key: 'fontFamily', label: 'Font', control: 'text', placeholder: 'Inherited from the theme' },
     { key: 'fontSize', label: 'Size', control: 'number+unit', units: LENGTH_UNITS },

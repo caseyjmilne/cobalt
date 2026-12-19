@@ -27,6 +27,27 @@ final class StyleFeatures {
 		return self::$data;
 	}
 
+	/**
+	 * An element's features (resolve()) with the implicit ones every element supports (flexChild:
+	 * any element can sit in a flex container), unless its styles turn them off. Parts have none.
+	 *
+	 * @param mixed $styles A valid element.json `styles` value (or null: none).
+	 * @return array<string, string[]>
+	 */
+	public static function resolveForElement( $styles ): array {
+		$features = self::resolve( $styles );
+		$declared = is_array( $styles ) ? $styles : array();
+		$ordered  = array();
+		foreach ( self::data()['features'] as $id => $feature ) {
+			if ( isset( $features[ $id ] ) ) {
+				$ordered[ $id ] = $features[ $id ];
+			} elseif ( ! empty( $feature['implicit'] ) && false !== ( $declared[ $id ] ?? null ) ) {
+				$ordered[ $id ] = $feature['properties'];
+			}
+		}
+		return $ordered;
+	}
+
 	/** @return string[] Feature ids, in the Style tab's order. */
 	public static function ids(): array {
 		return array_keys( self::data()['features'] );

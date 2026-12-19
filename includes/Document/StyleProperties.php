@@ -57,5 +57,10 @@ final class StyleProperties {
 		'transition',
 		'filter',
 		'cursor',
+		'flexGrow',
+		'flexShrink',
+		'flexBasis',
+		'alignSelf',
+		'order',
 	);
 }

@@ -55,6 +55,11 @@ class DocumentNormalizer {
 				$node['props'] = $this->normalizeProps( (string) $id, $node['type'], $node['props'] );
 			}
 
+			$mode = isset( $node['type'] ) && is_string( $node['type'] ) ? $this->registry->layoutMode( $node['type'] ) : null;
+			if ( null !== $mode ) {
+				$node['layout'] = $this->keepLayoutMode( (string) $id, $mode, $node['layout'] ?? array() );
+			}
+
 			if ( isset( $node['styles'] ) && is_array( $node['styles'] ) ) {
 				$parts = $node['styles']['parts'] ?? null;
 				unset( $node['styles']['parts'] );
@@ -161,6 +166,28 @@ class DocumentNormalizer {
 		}
 
 		return $styles;
+	}
+
+	/**
+	 * The layout of a node whose element always has one mode (e.g. a Flexbox is always flex): the
+	 * mode is set on the base and taken off every breakpoint.
+	 *
+	 * @param mixed $layout
+	 */
+	private function keepLayoutMode( string $id, string $mode, $layout ): array {
+		$layout = is_array( $layout ) ? $layout : array();
+		foreach ( $layout as $bucket => $values ) {
+			if ( 'base' !== $bucket && is_array( $values ) && isset( $values['mode'] ) ) {
+				unset( $layout[ $bucket ]['mode'] );
+				$this->warnings[] = sprintf( 'Dropped the layout mode of node %s at %s: it is always %s.', $id, $bucket, $mode );
+			}
+		}
+		$base = isset( $layout['base'] ) && is_array( $layout['base'] ) ? $layout['base'] : array();
+		if ( ( $base['mode'] ?? null ) !== $mode ) {
+			$this->warnings[] = sprintf( 'Set the layout mode of node %s to %s.', $id, $mode );
+		}
+		$layout['base'] = array( 'mode' => $mode ) + $base;
+		return $layout;
 	}
 
 	/**

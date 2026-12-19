@@ -6,6 +6,7 @@ use Cobalt\Document\DocumentNormalizer;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Elements\ElementManifest;
 use Cobalt\Elements\ElementTypes;
+use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
 use Cobalt\Tests\Support\TestElements;
 use InvalidArgumentException;
@@ -51,7 +52,7 @@ class ElementTypesTest extends TestCase {
 	public function testTheBuiltInElementsComeFromTheirManifests(): void {
 		$types = ElementTypes::builtIn();
 
-		$this->assertSame( array( 'root', 'box', 'text' ), array_keys( $types->manifests() ) );
+		$this->assertSame( array( 'root', 'box', 'flex', 'text' ), array_keys( $types->manifests() ) );
 		$this->assertSame( array( 'tag', 'content' ), $types->propNames( 'text' ) );
 		$this->assertSame( array(), $types->allowedChildren( 'text' ) );
 		$this->assertNull( $types->allowedChildren( 'box' ) );
@@ -110,6 +111,10 @@ class ElementTypesTest extends TestCase {
 			'part bad styles'      => array( array( 'parts' => array( 'icon' => array( 'title' => 'Icon', 'styles' => array( 'shadow' => true ) ) ) ), 'parts.icon.styles.shadow: unknown style feature' ),
 			'template part unknown' => array( array( 'template' => array( 'tag' => 'a', 'children' => array( array( 'tag' => 'span', 'part' => 'icon' ) ) ) ), 'template.children[0].part: must name a part' ),
 			'template root part'   => array( array( 'parts' => array( 'icon' => array( 'title' => 'Icon', 'styles' => 'text' ) ), 'template' => array( 'tag' => 'a', 'part' => 'icon' ) ), 'template.part: the root is the element itself' ),
+			'layout mode'          => array( array( 'children' => array( 'allowed' => null ), 'layout' => array( 'mode' => 'grid' ) ), 'layout.mode: must be one of flex' ),
+			'layout no children'   => array( array( 'layout' => array( 'mode' => 'flex' ) ), 'layout: the element takes no children' ),
+			'layout direction'     => array( array( 'children' => array( 'allowed' => null ), 'layout' => array( 'mode' => 'flex', 'default' => array( 'direction' => 'diagonal' ) ) ), 'layout.default.direction:' ),
+			'layout setting'       => array( array( 'children' => array( 'allowed' => null ), 'layout' => array( 'mode' => 'flex', 'default' => array( 'wrap' => true ) ) ), 'layout.default.wrap: not a flex setting' ),
 			'negative position'    => array( array( 'position' => -1 ), 'position: must be an integer of 0 or more' ),
 			'position not a number' => array( array( 'position' => '10' ), 'position:' ),
 			'unknown children key' => array( array( 'children' => array( 'min' => 1 ) ), 'children.min: unknown key' ),
@@ -262,9 +267,32 @@ class ElementTypesTest extends TestCase {
 		$this->assertStringContainsString( '<a class="co-n_button1"><span class="co-n_button1__icon">→</span>Click me</a>', DocumentRenderer::forTypes( $types )->render( $normalized ) );
 	}
 
+	public function testAFlexboxIsAlwaysFlex(): void {
+		$types = ElementTypes::builtIn();
+		$this->assertSame( 'flex', $types->layoutMode( 'flex' ) );
+		$this->assertNull( $types->layoutMode( 'box' ) );
+
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['type']   = 'flex';
+		$document['nodes']['n_hero01']['layout'] = array(
+			'base'   => array( 'mode' => 'flow', 'direction' => 'row' ),
+			'mobile' => array( 'mode' => 'grid', 'direction' => 'column' ),
+		);
+		$normalized = ( new DocumentNormalizer( $types ) )->normalize( $document );
+
+		$this->assertSame(
+			array(
+				'base'   => array( 'mode' => 'flex', 'direction' => 'row' ),
+				'mobile' => array( 'direction' => 'column' ),
+			),
+			$normalized['nodes']['n_hero01']['layout']
+		);
+		$this->assertStringContainsString( "flex-direction: column;", ( new CssCompiler() )->compile( $normalized ) );
+	}
+
 	public function testBuiltInsAreFoundByFolderInPositionOrder(): void {
-		$this->assertSame( array( 'root', 'box', 'text' ), ElementTypes::builtInNames() );
-		$this->assertSame( array( 0, 10, 20 ), array_map( static fn( $manifest ) => $manifest->position(), array_values( ElementTypes::builtIn()->manifests() ) ) );
+		$this->assertSame( array( 'root', 'box', 'flex', 'text' ), ElementTypes::builtInNames() );
+		$this->assertSame( array( 0, 10, 15, 20 ), array_map( static fn( $manifest ) => $manifest->position(), array_values( ElementTypes::builtIn()->manifests() ) ) );
 	}
 
 	public function testElementsWithoutAPositionComeAfterThoseWithOne(): void {

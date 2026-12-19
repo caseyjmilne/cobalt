@@ -28,6 +28,8 @@ import {
   insertNode,
   insertTree,
   moveNode,
+  setLayout,
+  type LayoutSetting,
   MutationError,
   removeClass,
   removeNode,
@@ -128,6 +130,8 @@ interface DocumentState {
    * classes and its own styles, and where it comes from.
    */
   resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string, state?: EditState, part?: string) => ResolvedStyle;
+  /** Sets a layout setting (a Flexbox's direction or gap) at a breakpoint; null inherits again. Returns false when not allowed. */
+  setLayout: (id: NodeId, breakpointId: BreakpointId, key: LayoutSetting, value: string | null) => boolean;
   /** Hides or shows a node at a breakpoint; null goes back to inheriting. Returns false when not allowed. */
   setVisibility: (id: NodeId, breakpointId: BreakpointId, hidden: boolean | null) => boolean;
   /** Assigns a global class (at `index`, default last). A class the node already has is ignored. Returns false when not allowed. */
@@ -453,6 +457,15 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
       ),
     resolveStyle: (id, breakpointId, property, state = useEditorStore.getState().activeState, part = useEditorStore.getState().activePart ?? undefined) =>
       resolveStyle(get().document, id, breakpointId, property, { classes: get().classes, state, part }),
+    setLayout: (id, breakpointId, key, value) =>
+      apply(
+        (document) => ({ document: setLayout(document, id, breakpointId, key, value), result: true }),
+        (before) => ({
+          label: `${value === null || value.trim() === '' ? 'Reset' : 'Set'} ${key} on ${nodeLabel(before, id)}${breakpointSuffix(before, breakpointId)}`,
+          mergeKey: `layout:${id}:${breakpointId}:${key}`,
+        }),
+        false,
+      ),
     setVisibility: (id, breakpointId, hidden) =>
       apply(
         (document) => ({ document: setVisibility(document, id, breakpointId, hidden), result: true }),

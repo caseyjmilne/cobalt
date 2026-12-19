@@ -9,15 +9,31 @@ import featuresJson from '../../schema/style-features.json';
  *     "styles": { "spacing": ["padding"], "typography": true } features, or some of their properties
  */
 
-export type StyleFeatureId = 'typography' | 'spacing' | 'background' | 'border' | 'size' | 'effects' | 'media';
+export type StyleFeatureId = 'typography' | 'spacing' | 'background' | 'border' | 'size' | 'effects' | 'media' | 'flexChild';
 export type StylePreset = 'none' | 'text' | 'container' | 'media';
 export type StylesDeclaration = StylePreset | ({ preset?: StylePreset } & Partial<Record<StyleFeatureId, boolean | string[]>>);
 
 const data = featuresJson as unknown as {
-  features: Record<StyleFeatureId, { label: string; properties: string[] }>;
+  features: Record<StyleFeatureId, { label: string; properties: string[]; implicit?: boolean }>;
   expand: Record<string, string[]>;
   presets: Record<StylePreset, StyleFeatureId[]>;
 };
+
+/**
+ * An element's features with the implicit ones every element supports (flexChild: any element can
+ * sit in a flex container), unless its styles turn them off. Parts have none. Mirrors
+ * StyleFeatures::resolveForElement().
+ */
+export function resolveElementStyleFeatures(styles: StylesDeclaration | undefined): Partial<Record<StyleFeatureId, string[]>> {
+  const features = resolveStyleFeatures(styles);
+  const declared = typeof styles === 'object' ? (styles as Record<string, unknown>) : {};
+  const ordered: Partial<Record<StyleFeatureId, string[]>> = {};
+  for (const id of Object.keys(data.features) as StyleFeatureId[]) {
+    if (features[id]) ordered[id] = features[id];
+    else if (data.features[id].implicit && declared[id] !== false) ordered[id] = data.features[id].properties;
+  }
+  return ordered;
+}
 
 /** Feature ids, in the Style tab's order. */
 export const STYLE_FEATURE_IDS = Object.keys(data.features) as StyleFeatureId[];

@@ -1,6 +1,6 @@
 import type { Styles } from '../document/types';
 import { FEATURE_CONTROLS } from './controlGroups';
-import { featureLabel, resolveStyleFeatures, styleErrors, type StyleFeatureId, type StylesDeclaration } from './styleFeatures';
+import { featureLabel, resolveElementStyleFeatures, resolveStyleFeatures, styleErrors, type StyleFeatureId, type StylesDeclaration } from './styleFeatures';
 import { templateErrors, templateHtmlProps, type TemplateTag } from './template';
 import type { ControlCondition, ControlDef, ControlGroup, ControlType, ElementDefinition, ElementRenderProps } from './types';
 
@@ -29,6 +29,8 @@ export interface ElementManifest {
   /** The element's markup (template.ts): rendered on the canvas and the front end alike, no renderer code needed. */
   template?: TemplateTag;
   defaultStyles?: Styles;
+  /** A container always laid out in this mode; users set its settings (flex: direction, gap) per breakpoint. */
+  layout?: { mode: LayoutModeName; default?: Partial<Record<'direction' | 'gap', string>> };
   /** Inner pieces of the element styled on their own (a template tag names one with `part`). */
   parts?: Record<string, { title: string; styles: StylesDeclaration }>;
 }
@@ -112,7 +114,29 @@ export function manifestErrors(manifest: ElementManifest): string[] {
   if (manifest?.position != null && (!Number.isInteger(manifest.position) || manifest.position < 0)) errors.push('position: must be an integer of 0 or more');
   if (manifest?.styles !== undefined) errors.push(...styleErrors(manifest.styles));
   if (manifest?.parts !== undefined) errors.push(...partsErrors(manifest.parts));
+  if (manifest?.layout != null) errors.push(...layoutErrors(manifest.layout, manifest.children?.allowed === undefined ? [] : manifest.children.allowed));
   if (manifest?.template !== undefined && manifest.props && typeof manifest.props === 'object') errors.push(...templateErrors(manifest.template, manifest.props, Object.keys(manifest.parts ?? {})));
+  return errors;
+}
+
+/** The layouts an element can have, and the settings users edit in each (as ElementManifest.php). */
+export const LAYOUT_MODES = { flex: ['direction', 'gap'] } as const;
+export type LayoutModeName = keyof typeof LAYOUT_MODES;
+export const FLEX_DIRECTIONS = ['row', 'column', 'row-reverse', 'column-reverse'] as const;
+
+function layoutErrors(layout: unknown, allowed: string[] | null): string[] {
+  if (!layout || typeof layout !== 'object' || Array.isArray(layout)) return ['layout: must be { mode, default? }'];
+  const { mode, default: defaults = {}, ...rest } = layout as Record<string, unknown>;
+  const errors = Object.keys(rest).map((key) => `layout.${key}: unknown key`);
+  if (typeof mode !== 'string' || !(mode in LAYOUT_MODES)) return [...errors, `layout.mode: must be one of ${Object.keys(LAYOUT_MODES).join(', ')}`];
+  if (Array.isArray(allowed) && allowed.length === 0) errors.push('layout: the element takes no children (see children.allowed)');
+  if (!defaults || typeof defaults !== 'object' || Array.isArray(defaults)) return [...errors, 'layout.default: must be an object'];
+  const settings: readonly string[] = LAYOUT_MODES[mode as LayoutModeName];
+  for (const [key, value] of Object.entries(defaults)) {
+    if (!settings.includes(key)) errors.push(`layout.default.${key}: not a ${mode} setting (${settings.join(', ')})`);
+    else if (key === 'direction' && !(FLEX_DIRECTIONS as readonly unknown[]).includes(value)) errors.push(`layout.default.direction: must be one of ${FLEX_DIRECTIONS.join(', ')}`);
+    else if (key === 'gap' && (typeof value !== 'string' || /[;{}<]|url\(|expression\(/i.test(value))) errors.push('layout.default.gap: must be a CSS length, e.g. "16px"');
+  }
   return errors;
 }
 
@@ -165,7 +189,7 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     if (control) content.push(control);
   }
 
-  const features = resolveStyleFeatures(manifest.styles);
+  const features = resolveElementStyleFeatures(manifest.styles);
 
   return {
     type: manifest.name,
@@ -184,6 +208,7 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     controls: { content, style: styleGroups(features) },
     // Typed in place: the template's first inline HTML prop, or (code-rendered) the first rich-text prop.
     inlineEdit: manifest.template ? templateHtmlProps(manifest.template)[0] : content.find((control) => control.control === 'rich-text')?.key,
+    layout: manifest.layout ? { mode: manifest.layout.mode, settings: [...LAYOUT_MODES[manifest.layout.mode]], default: { ...manifest.layout.default } } : null,
     parts: Object.entries(manifest.parts ?? {}).map(([name, part]) => {
       const partFeatures = resolveStyleFeatures(part.styles);
       return { name, title: part.title, styleProperties: [...new Set(Object.values(partFeatures).flat())], style: styleGroups(partFeatures) };

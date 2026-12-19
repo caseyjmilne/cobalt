@@ -77,8 +77,19 @@ export function computeDropTarget(
     .map((id) => rects[id])
     .filter((rect): rect is NodeRect => rect !== undefined);
 
-  const { index, line } = flowDrop(siblings, container, point, axisOf(layout));
+  const { index, line } = dropInFlow(siblings, container, point, layout);
   return { breakpointId, parentId, index, indicator: { container, line } };
+}
+
+/**
+ * Where a drop goes among `siblings` (in document order) of a flow or flex parent: the index in
+ * the children, and the line to draw. A reversed flex shows its children in the opposite order,
+ * so the spot is found among them as shown.
+ */
+export function dropInFlow(siblings: Rect[], container: Rect, point: Point, layout: LayoutValues): { index: number; line: DropLine } {
+  const reversed = layout.mode === 'flex' && (layout.direction === 'row-reverse' || layout.direction === 'column-reverse');
+  const { index, line } = flowDrop(reversed ? [...siblings].reverse() : siblings, container, point, axisOf(layout));
+  return { index: reversed ? siblings.length - index : index, line };
 }
 
 function axisOf(layout: LayoutValues): Axis {

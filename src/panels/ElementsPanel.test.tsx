@@ -14,7 +14,7 @@ describe('Elements panel order', () => {
     const container = document.createElement('div');
     const root = createRoot(container);
     act(() => root.render(<ElementsPanel />));
-    expect([...container.querySelectorAll('.cobalt-elements__item')].map((item) => item.textContent)).toEqual(['First', 'Box', 'Between', 'Text', 'Alpha', 'Zeta']);
+    expect([...container.querySelectorAll('.cobalt-elements__item')].map((item) => item.textContent)).toEqual(['First', 'Box', 'Between', 'Flexbox', 'Text', 'Alpha', 'Zeta']);
     act(() => root.unmount());
   });
 });

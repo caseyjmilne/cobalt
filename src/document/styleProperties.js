@@ -51,5 +51,10 @@ export const STYLE_PROPERTIES = Object.freeze([
   "transform",
   "transition",
   "filter",
-  "cursor"
+  "cursor",
+  "flexGrow",
+  "flexShrink",
+  "flexBasis",
+  "alignSelf",
+  "order"
 ]);

@@ -51,6 +51,11 @@
     "transform",
     "transition",
     "filter",
-    "cursor"
+    "cursor",
+    "flexGrow",
+    "flexShrink",
+    "flexBasis",
+    "alignSelf",
+    "order"
   ]
 }

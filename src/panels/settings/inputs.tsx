@@ -46,6 +46,7 @@ export function SegmentedInput({ value, commit, muted, label, options }: InputPr
           role="radio"
           aria-checked={option.value === value}
           className={`cobalt-segmented__option${option.value === value ? ' cobalt-segmented__option--on' : ''}`}
+          title={option.title}
           onClick={() => commit(option.value)}
         >
           {option.label}

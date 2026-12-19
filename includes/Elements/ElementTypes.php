@@ -155,6 +155,10 @@ final class ElementTypes implements ElementRegistry {
 		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->parts() : array();
 	}
 
+	public function layoutMode( string $type ): ?string {
+		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->layoutMode() : null;
+	}
+
 	public function propNames( string $type ): array {
 		return isset( $this->manifests[ $type ] ) ? $this->manifests[ $type ]->propNames() : array();
 	}

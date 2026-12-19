@@ -49,6 +49,11 @@ class ArrayElementRegistry implements ElementRegistry {
 		return $this->definitions[ $type ]['parts'] ?? array();
 	}
 
+	/** A definition's 'layout' (a mode), or null. */
+	public function layoutMode( string $type ): ?string {
+		return $this->definitions[ $type ]['layout'] ?? null;
+	}
+
 	public function propNames( string $type ): array {
 		return $this->definitions[ $type ]['props'] ?? array();
 	}

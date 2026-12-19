@@ -44,6 +44,8 @@ export interface ControlCondition {
 export interface ControlOption {
   value: string;
   label: string;
+  /** A tooltip, e.g. when the label is a symbol. */
+  title?: string;
 }
 
 export interface ControlDef {
@@ -94,6 +96,13 @@ export interface ElementControls {
  * An element type as the editor uses it, built from its manifest (element.json, see manifest.ts)
  * and its behaviour (render).
  */
+/** An element's fixed layout: its mode, the settings users edit, and new nodes' values. */
+export interface ElementLayout {
+  mode: 'flex';
+  settings: Array<'direction' | 'gap'>;
+  default: Partial<Record<'direction' | 'gap', string>>;
+}
+
 /** A part of an element: its style properties and Style tab groups. */
 export interface ElementPart {
   name: string;
@@ -130,4 +139,6 @@ export interface ElementDefinition<P extends Props = Props> {
   parts: ElementPart[];
   /** The rich-text prop typed in place on the canvas, if any. */
   inlineEdit?: string;
+  /** A container always laid out in one mode (element.json layout), or null: plain flow. */
+  layout: ElementLayout | null;
 }

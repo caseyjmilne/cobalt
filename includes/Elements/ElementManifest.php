@@ -19,7 +19,7 @@ final class ElementManifest {
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
 	/** Cobalt's controls a prop can use (plugins' are namespaced: vendor/name), and "none" to hide it. */
 	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'none' );
-	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'position', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'template' );
+	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'position', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'layout', 'template' );
 
 	/** @var array The manifest with defaults filled in. */
 	private $data;
@@ -67,6 +67,7 @@ final class ElementManifest {
 			'styles'        => array(),
 			'defaultStyles' => array(),
 			'parts'         => array(),
+			'layout'        => null,
 		);
 		$data['children'] += array(
 			'allowed' => array(),
@@ -133,6 +134,10 @@ final class ElementManifest {
 		if ( isset( $data['parts'] ) ) {
 			array_push( $errors, ...self::partsErrors( $data['parts'] ) );
 		}
+		if ( isset( $data['layout'] ) ) {
+			$allowed = is_array( $data['children'] ?? null ) && array_key_exists( 'allowed', $data['children'] ) ? $data['children']['allowed'] : array();
+			array_push( $errors, ...self::layoutErrors( $data['layout'], $allowed ) );
+		}
 
 		$styleErrors = isset( $data['styles'] ) ? StyleFeatures::errors( $data['styles'] ) : array();
 		array_push( $errors, ...$styleErrors );
@@ -178,6 +183,51 @@ final class ElementManifest {
 	 * @param mixed $definition
 	 * @return string[]
 	 */
+	/** The layouts an element can have (`layout.mode`), and the settings users edit in each. */
+	const LAYOUT_MODES = array( 'flex' => array( 'direction', 'gap' ) );
+
+	const FLEX_DIRECTIONS = array( 'row', 'column', 'row-reverse', 'column-reverse' );
+
+	/**
+	 * Problems with `layout`: { mode, default? }, a container always laid out that way.
+	 *
+	 * @param mixed      $layout
+	 * @param array|null $allowed The element's children.allowed.
+	 * @return string[]
+	 */
+	private static function layoutErrors( $layout, $allowed ): array {
+		if ( ! is_array( $layout ) || ( $layout && array_is_list( $layout ) ) ) {
+			return array( 'layout: must be { mode, default? }' );
+		}
+		$errors = array();
+		foreach ( array_diff( array_keys( $layout ), array( 'mode', 'default' ) ) as $key ) {
+			$errors[] = "layout.$key: unknown key";
+		}
+		$mode = $layout['mode'] ?? null;
+		if ( ! is_string( $mode ) || ! isset( self::LAYOUT_MODES[ $mode ] ) ) {
+			$errors[] = sprintf( 'layout.mode: must be one of %s', implode( ', ', array_keys( self::LAYOUT_MODES ) ) );
+			return $errors;
+		}
+		if ( array() === $allowed ) {
+			$errors[] = 'layout: the element takes no children (see children.allowed)';
+		}
+		$default = $layout['default'] ?? array();
+		if ( ! is_array( $default ) || ( $default && array_is_list( $default ) ) ) {
+			$errors[] = 'layout.default: must be an object';
+			return $errors;
+		}
+		foreach ( $default as $key => $value ) {
+			if ( ! in_array( $key, self::LAYOUT_MODES[ $mode ], true ) ) {
+				$errors[] = sprintf( 'layout.default.%s: not a %s setting (%s)', $key, $mode, implode( ', ', self::LAYOUT_MODES[ $mode ] ) );
+			} elseif ( 'direction' === $key && ! in_array( $value, self::FLEX_DIRECTIONS, true ) ) {
+				$errors[] = sprintf( 'layout.default.direction: must be one of %s', implode( ', ', self::FLEX_DIRECTIONS ) );
+			} elseif ( 'gap' === $key && ( ! is_string( $value ) || preg_match( '/[;{}<]|url\(|expression\(/i', $value ) ) ) {
+				$errors[] = 'layout.default.gap: must be a CSS length, e.g. "16px"';
+			}
+		}
+		return $errors;
+	}
+
 	/**
 	 * Problems with `parts`: { <name>: { title, styles } }, each part styled on its own.
 	 *
@@ -353,7 +403,7 @@ final class ElementManifest {
 	 * @return array<string, string[]>
 	 */
 	public function styleFeatures(): array {
-		return StyleFeatures::resolve( $this->data['styles'] ?: null );
+		return StyleFeatures::resolveForElement( $this->data['styles'] ?: null );
 	}
 
 	/** @return string[] The style properties a node of this type may set on itself. */
@@ -382,6 +432,13 @@ final class ElementManifest {
 	/** Orders by position (none last), then by name. */
 	public static function compareByPosition( self $a, self $b ): int {
 		return array( null === $a->position(), $a->position(), $a->name() ) <=> array( null === $b->position(), $b->position(), $b->name() );
+	}
+
+	/**
+	 * The layout mode the element always has (e.g. "flex"), or null: its nodes' layout is free.
+	 */
+	public function layoutMode(): ?string {
+		return $this->data['layout']['mode'] ?? null;
 	}
 
 	/** Whether the element's markup comes from its template (no renderer code needed). */

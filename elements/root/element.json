@@ -11,6 +11,9 @@
   "children": {
     "allowed": null
   },
+  "styles": {
+    "flexChild": false
+  },
   "template": {
     "tag": "div",
     "children": [

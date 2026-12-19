@@ -1,8 +1,9 @@
 import { getElement } from '../elements/registry';
 import { isAllowedStyleProperty, isSafeStyleValue } from './styleSafety';
 import { bucketFor, writeStyleValue, type EditState } from './styles';
+import { FLEX_DIRECTIONS } from '../elements/manifest';
 import type { PatternNode } from '../elements/patterns';
-import type { BreakpointId, Document, FrameValues, LayoutMode, Node, NodeId, Props, Styles } from './types';
+import type { BreakpointId, Document, FrameValues, LayoutMode, LayoutValues, Node, NodeId, Props, Styles } from './types';
 
 /** Thrown when a mutation would break a spec §10 invariant. The document is left unchanged. */
 export class MutationError extends Error {}
@@ -95,7 +96,9 @@ export function insertNode(document: Document, input: InsertNodeInput): { docume
     flags: { hidden: false, locked: false },
   };
 
-  if (element.allowedChildren === null || element.allowedChildren.length > 0) {
+  if (element.layout) {
+    node.layout = { base: { mode: element.layout.mode, ...element.layout.default } as LayoutValues };
+  } else if (element.allowedChildren === null || element.allowedChildren.length > 0) {
     node.layout = { base: { mode: 'flow' } };
   }
   if (layoutModeOf(parent) === 'freeform' || input.frame) {
@@ -325,6 +328,45 @@ export function setStyle(
   const styles: Styles = { ...node.styles, parts };
   if (Object.keys(parts).length === 0) delete styles.parts;
   return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
+}
+
+export type LayoutSetting = 'direction' | 'gap';
+
+/**
+ * Sets (or with null removes, to inherit again) a layout setting of a node at a breakpoint. Only
+ * the settings its element's layout offers (a Flexbox: direction, gap); the mode stays fixed.
+ */
+export function setLayout(document: Document, id: NodeId, breakpointId: BreakpointId, key: LayoutSetting, value: string | null): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  const layout = getElement(node.type)?.layout;
+  if (!layout || !layout.settings.includes(key)) throw new MutationError(`"${node.type}" has no layout setting "${key}".`);
+  if (!document.breakpoints.some((breakpoint) => breakpoint.id === breakpointId)) throw new MutationError(`Unknown breakpoint "${breakpointId}".`);
+
+  const trimmed = value?.trim() ?? '';
+  if (trimmed !== '' && key === 'direction' && !(FLEX_DIRECTIONS as readonly string[]).includes(trimmed)) throw new MutationError(`"${trimmed}" is not a flex direction.`);
+  if (trimmed !== '' && key === 'gap' && !isSafeStyleValue(trimmed)) throw new MutationError('Unsafe value for "gap".');
+
+  const bucket = bucketFor(document, breakpointId);
+  const values: Record<string, unknown> = { ...node.layout?.[bucket] };
+  if (trimmed === '') delete values[key];
+  else values[key] = trimmed;
+  const next = { ...node.layout } as Record<string, LayoutValues>;
+  if (bucket === 'base' || Object.keys(values).length > 0) next[bucket] = values as LayoutValues;
+  else delete next[bucket];
+  return { ...document, nodes: { ...document.nodes, [id]: { ...node, layout: next as Node['layout'] } } };
+}
+
+/** A layout setting as it applies at a breakpoint, and the breakpoint it is set on (desktop-first). */
+export function resolveLayout(document: Document, id: NodeId, breakpointId: BreakpointId, key: LayoutSetting): { value: string | undefined; sourceBreakpointId: BreakpointId | undefined } {
+  const node = document.nodes[id];
+  const index = document.breakpoints.findIndex((breakpoint) => breakpoint.id === breakpointId);
+  for (let i = index; i >= 0 && node; i--) {
+    const breakpoint = document.breakpoints[i];
+    const value = node.layout?.[bucketFor(document, breakpoint.id)]?.[key];
+    if (typeof value === 'string') return { value, sourceBreakpointId: breakpoint.id };
+  }
+  return { value: undefined, sourceBreakpointId: undefined };
 }
 
 /**

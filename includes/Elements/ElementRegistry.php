@@ -41,6 +41,11 @@ interface ElementRegistry {
 	public function parts( string $type ): array;
 
 	/**
+	 * The layout mode the element always has (element.json layout.mode, e.g. "flex"), or null.
+	 */
+	public function layoutMode( string $type ): ?string;
+
+	/**
 	 * Prop names declared in the element's props schema.
 	 *
 	 * @return string[]

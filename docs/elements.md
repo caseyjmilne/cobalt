@@ -34,6 +34,7 @@ An element type is declared once, in `element.json`. PHP reads it to validate, n
 | `styles` | none | The Style tab groups it supports, below |
 | `defaultStyles` | none | Styles a new node starts with; only properties it supports |
 | `parts` | none | Inner pieces styled on their own, below |
+| `layout` | none | A container always laid out one way, below |
 | `template` | none | Its markup, below |
 
 ## Props
@@ -86,6 +87,7 @@ Optional keys on a prop:
 | `size` | width, height, min/max width and height, aspectRatio, overflow |
 | `effects` | opacity, boxShadow, transform, transition, filter, cursor |
 | `media` | objectFit, objectPosition |
+| `flexChild` | flexGrow, flexShrink, flexBasis, alignSelf, order. Every element has it unless its styles turn it off (`"flexChild": false`). The Style tab shows it only inside a flex container |
 
 Presets: `none`, `text` (typography, spacing, background, border, effects), `container` (spacing, background, border, size, effects), `media` (spacing, border, size, media, effects).
 
@@ -138,6 +140,17 @@ cobalt_register_element( __DIR__ . '/elements/countdown', function ( array $node
 `$class` must go on the root tag. `$children` is safe HTML. A part's class is `co-{$node['id']}__<part>`. Prove the two match with the [parity kit](testing.md).
 
 Cobalt's own elements are built this way: each is a folder under `elements/` with only an `element.json`, found automatically by PHP and bundled into the editor as data. Text is typed in place on the canvas because its template renders `{ "html": "content" }`, with no element-specific code.
+
+## Layout
+
+A container that is always laid out one way, like Cobalt's Flexbox:
+
+```json
+"children": { "allowed": null },
+"layout": { "mode": "flex", "default": { "direction": "row", "gap": "16px" } }
+```
+
+New nodes start with `default`. Users set its settings per breakpoint in the Style tab's Layout section, for example a row on desktop and a column on mobile. The settings are the node's own: classes don't set them. The mode can't be changed. For `flex` the settings are `direction` (`row`, `column`, `row-reverse`, `column-reverse`) and `gap`. The element's children get the Flex child style group (grow, shrink, basis, align self, order), which works with classes and states like any style.
 
 ## Parts
 

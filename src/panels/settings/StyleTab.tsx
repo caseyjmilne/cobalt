@@ -4,7 +4,10 @@ import type { ClassState } from '../../document/classes';
 import { resolveStyle, type ResolvedStyle, type StyleTargetId } from '../../document/styles';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
-import { isResponsiveControl, type ControlDef, type ControlGroup, type ElementPart } from '../../elements/types';
+import { isResponsiveControl, type ControlDef, type ControlGroup, type ElementLayout, type ElementPart } from '../../elements/types';
+import { resolveLayout, type LayoutSetting } from '../../document/mutations';
+import { breakpointIndex, layoutModeAt } from '../../document/responsive';
+import { NumberUnitInput, SegmentedInput } from './inputs';
 import Select from './Select';
 import { splitCssValue } from '../../renderer/generateCss';
 import Section from '../Section';
@@ -13,14 +16,21 @@ import ClassChipInput from './ClassChipInput';
 import Field from './Field';
 import { useBaseBreakpoint } from './useBaseBreakpoint';
 import { Control, Presets } from './controls';
-import { NumberUnitInput } from './inputs';
 
-export default function StyleTab({ nodeId, groups, parts = [] }: { nodeId: NodeId; groups: ControlGroup[]; parts?: ElementPart[] }) {
+export default function StyleTab({ nodeId, groups, parts = [], layout = null }: { nodeId: NodeId; groups: ControlGroup[]; parts?: ElementPart[]; layout?: ElementLayout | null }) {
   const activePart = useEditorStore((state) => state.activePart);
   const part = parts.find((candidate) => candidate.name === activePart);
-  const shown = part ? part.style : groups;
+  // Flex child settings only where they apply: inside a flex container (at this breakpoint).
+  const breakpointId = useEditorStore((state) => state.activeBreakpointId);
+  const inFlex = useDocumentStore((state) => {
+    const parentId = state.document.nodes[nodeId]?.parent;
+    const parent = parentId ? state.document.nodes[parentId] : undefined;
+    return parent !== undefined && layoutModeAt(state.document, parent, Math.max(0, breakpointIndex(state.document, breakpointId))) === 'flex';
+  });
+  const elementGroups = groups.filter((group) => group.id !== 'flexChild' || inFlex);
+  const shown = part ? part.style : elementGroups;
 
-  if (groups.length === 0 && parts.length === 0) return <p className="cobalt-settings__empty">No style settings for this element.</p>;
+  if (elementGroups.length === 0 && parts.length === 0 && !layout) return <p className="cobalt-settings__empty">No style settings for this element.</p>;
 
   return (
     <>
@@ -28,6 +38,7 @@ export default function StyleTab({ nodeId, groups, parts = [] }: { nodeId: NodeI
       <ClassChipInput nodeId={nodeId} />
       {part && <p className="cobalt-settings__hint">Classes style the whole element; {part.title} is styled here only.</p>}
       <BreakpointBanner />
+      {layout && !part && <LayoutSection nodeId={nodeId} layout={layout} />}
       {shown.length === 0 && <p className="cobalt-settings__empty">No style settings for this {part ? 'part' : 'element'}.</p>}
       {shown.map((group) => (
         <Section key={group.id} id={`style:${group.id}`} title={group.label}>
@@ -39,6 +50,44 @@ export default function StyleTab({ nodeId, groups, parts = [] }: { nodeId: NodeI
         </Section>
       ))}
     </>
+  );
+}
+
+const DIRECTIONS = [
+  { value: 'row', label: '→ Row', title: 'Row: side by side' },
+  { value: 'column', label: '↓ Column', title: 'Column: stacked' },
+  { value: 'row-reverse', label: '←', title: 'Row, reversed' },
+  { value: 'column-reverse', label: '↑', title: 'Column, reversed' },
+];
+
+/** A Flexbox's direction and gap, per breakpoint (they are the node's own, not its classes'). */
+function LayoutSection({ nodeId, layout }: { nodeId: NodeId; layout: ElementLayout }) {
+  return (
+    <Section id="style:layout" title="Layout">
+      {layout.settings.includes('direction') && <LayoutField nodeId={nodeId} setting="direction" label="Direction" />}
+      {layout.settings.includes('gap') && <LayoutField nodeId={nodeId} setting="gap" label="Gap" />}
+    </Section>
+  );
+}
+
+function LayoutField({ nodeId, setting, label }: { nodeId: NodeId; setting: LayoutSetting; label: string }) {
+  const id = useId();
+  const breakpointId = useEditorStore((state) => state.activeBreakpointId);
+  const value = useDocumentStore((state) => resolveLayout(state.document, nodeId, breakpointId, setting).value);
+  const source = useDocumentStore((state) => resolveLayout(state.document, nodeId, breakpointId, setting).sourceBreakpointId);
+  const sourceLabel = useDocumentStore((state) => state.document.breakpoints.find((breakpoint) => breakpoint.id === source)?.label);
+  const [invalid, setInvalid] = useState(false);
+  const setHere = source === breakpointId;
+  const commit = (next: string) => setInvalid(!useDocumentStore.getState().setLayout(nodeId, breakpointId, setting, next === '' ? null : next));
+
+  return (
+    <Field label={label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid}>
+      {setting === 'direction' ? (
+        <SegmentedInput id={id} label={label} value={value ?? 'row'} commit={commit} muted={!setHere} options={DIRECTIONS} />
+      ) : (
+        <NumberUnitInput id={id} label={label} value={value ?? ''} commit={commit} muted={!setHere} units={['px', 'rem', 'em', '%']} />
+      )}
+    </Field>
   );
 }
 

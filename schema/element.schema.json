@@ -320,6 +320,38 @@
         }
       }
     },
+    "layout": {
+      "description": "A container always laid out in this mode. Users set its settings per breakpoint in the Style tab's Layout section (flex: direction, gap); new nodes start with default.",
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "flex"
+          ]
+        },
+        "default": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "direction": {
+              "enum": [
+                "row",
+                "column",
+                "row-reverse",
+                "column-reverse"
+              ]
+            },
+            "gap": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "template": {
       "description": "The element's markup, rendered identically on the canvas and the front end (no renderer code needed). The root is a tag node; it gets the node's class.",
       "$ref": "#/$defs/templateTag"
