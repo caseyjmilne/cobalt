@@ -80,12 +80,14 @@ final class ElementTypes implements ElementRegistry {
 	/** @return array<string, ElementManifest> */
 	private static function builtInManifests(): array {
 		if ( null === self::$builtInManifests ) {
-			// Every elements/<name>/element.json, the page root first (as src/elements/registry.ts).
-			$names = array_map( 'basename', glob( dirname( __DIR__, 2 ) . '/elements/*', GLOB_ONLYDIR ) ?: array() );
-			usort( $names, static fn( string $a, string $b ): int => ( 'root' === $b ) <=> ( 'root' === $a ) ?: strcmp( $a, $b ) );
+			// Every elements/<name>/element.json, by position (as src/elements/registry.ts).
+			$manifests = array();
+			foreach ( glob( dirname( __DIR__, 2 ) . '/elements/*', GLOB_ONLYDIR ) ?: array() as $directory ) {
+				$manifests[] = ElementManifest::fromFile( $directory );
+			}
+			usort( $manifests, array( ElementManifest::class, 'compareByPosition' ) );
 			self::$builtInManifests = array();
-			foreach ( $names as $name ) {
-				$manifest = ElementManifest::fromFile( dirname( __DIR__, 2 ) . '/elements/' . $name );
+			foreach ( $manifests as $manifest ) {
 				self::$builtInManifests[ $manifest->name() ] = $manifest;
 			}
 		}

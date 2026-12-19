@@ -45,6 +45,11 @@
       "type": "boolean",
       "default": true
     },
+    "position": {
+      "description": "The element's place in the Elements panel: lower comes first. Cobalt's own use multiples of 10 (Box 10, Text 20), so others fit in between; without one, an element comes after those with one.",
+      "type": "integer",
+      "minimum": 0
+    },
     "props": {
       "description": "The element's props, in the order their controls show in the Content tab.",
       "type": "object",

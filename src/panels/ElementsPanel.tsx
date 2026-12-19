@@ -1,11 +1,13 @@
 import { useDragStore } from '../editor/dragStore';
+import { compareByPosition } from '../elements/manifest';
 import { patternRegistry } from '../elements/patterns';
 import { registry } from '../elements/registry';
 import type { DragSource } from '../editor/dragStore';
 
 /** Elements are added by dragging them onto an artboard; the drop target decides where they go. */
 export default function ElementsPanel() {
-  const elements = [...registry.values()].filter((element) => element.inserter);
+  // By position (element.json), then name: Cobalt's own are 10 apart, so plugins' fit in between.
+  const elements = [...registry.values()].filter((element) => element.inserter).sort((a, b) => compareByPosition({ position: a.position, name: a.type }, { position: b.position, name: b.type }));
   const patterns = [...patternRegistry.values()];
 
   return (

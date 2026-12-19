@@ -5,6 +5,7 @@
   "description": "The page itself: every document's top node.",
   "icon": "page",
   "category": "structure",
+  "position": 0,
   "inserter": false,
   "props": {},
   "children": {

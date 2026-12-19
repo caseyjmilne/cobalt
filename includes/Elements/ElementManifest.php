@@ -19,7 +19,7 @@ final class ElementManifest {
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
 	/** Cobalt's controls a prop can use (plugins' are namespaced: vendor/name), and "none" to hide it. */
 	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'none' );
-	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'template' );
+	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'position', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'template' );
 
 	/** @var array The manifest with defaults filled in. */
 	private $data;
@@ -62,6 +62,7 @@ final class ElementManifest {
 			'category'      => 'basic',
 			'version'       => 1,
 			'inserter'      => true,
+			'position'      => null,
 			'children'      => array(),
 			'styles'        => array(),
 			'defaultStyles' => array(),
@@ -99,6 +100,9 @@ final class ElementManifest {
 		}
 		if ( isset( $data['version'] ) && ( ! is_int( $data['version'] ) || $data['version'] < 1 ) ) {
 			$errors[] = 'version: must be an integer of 1 or more';
+		}
+		if ( isset( $data['position'] ) && ( ! is_int( $data['position'] ) || $data['position'] < 0 ) ) {
+			$errors[] = 'position: must be an integer of 0 or more';
 		}
 		if ( isset( $data['inserter'] ) && ! is_bool( $data['inserter'] ) ) {
 			$errors[] = 'inserter: must be true or false';
@@ -368,6 +372,16 @@ final class ElementManifest {
 			$parts[ (string) $name ] = StyleFeatures::properties( StyleFeatures::resolve( $part['styles'] ) );
 		}
 		return $parts;
+	}
+
+	/** The element's place in the Elements panel (lower first); null: after those with one. */
+	public function position(): ?int {
+		return $this->data['position'];
+	}
+
+	/** Orders by position (none last), then by name. */
+	public static function compareByPosition( self $a, self $b ): int {
+		return array( null === $a->position(), $a->position(), $a->name() ) <=> array( null === $b->position(), $b->position(), $b->name() );
 	}
 
 	/** Whether the element's markup comes from its template (no renderer code needed). */

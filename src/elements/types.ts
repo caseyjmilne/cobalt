@@ -110,6 +110,8 @@ export interface ElementDefinition<P extends Props = Props> {
   category: string;
   /** Offered in the Elements panel. */
   inserter: boolean;
+  /** The place in the Elements panel: lower first; null after those with one. */
+  position: number | null;
   /** The style properties a node of this type may set on itself (its manifest's style features). */
   styleProperties: string[];
   defaultProps: P;

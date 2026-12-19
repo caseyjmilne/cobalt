@@ -18,6 +18,8 @@ export interface ElementManifest {
   version?: number;
   /** Offered in the Elements panel. Default true. */
   inserter?: boolean;
+  /** The place in the Elements panel: lower first (Cobalt's own: Box 10, Text 20). */
+  position?: number;
   /** In the order their controls show in the Content tab. */
   props: Record<string, PropDef>;
   /** allowed: child types (null: any, []: none); parent: only inside these types; max: most children. */
@@ -107,6 +109,7 @@ export function manifestErrors(manifest: ElementManifest): string[] {
   if (typeof manifest?.title !== 'string' || manifest.title.trim() === '') errors.push('title: must be a non-empty string');
   if (!manifest?.props || typeof manifest.props !== 'object' || Array.isArray(manifest.props)) errors.push('props: must be an object');
   if (manifest?.children !== undefined) errors.push(...childrenErrors(manifest.children));
+  if (manifest?.position != null && (!Number.isInteger(manifest.position) || manifest.position < 0)) errors.push('position: must be an integer of 0 or more');
   if (manifest?.styles !== undefined) errors.push(...styleErrors(manifest.styles));
   if (manifest?.parts !== undefined) errors.push(...partsErrors(manifest.parts));
   if (manifest?.template !== undefined && manifest.props && typeof manifest.props === 'object') errors.push(...templateErrors(manifest.template, manifest.props, Object.keys(manifest.parts ?? {})));
@@ -146,6 +149,12 @@ function childrenErrors(children: unknown): string[] {
   return errors;
 }
 
+/** Orders by position (none last), then by name. */
+export function compareByPosition(a: { position?: number | null; name: string }, b: { position?: number | null; name: string }): number {
+  const rank = (position: number | null | undefined) => position ?? Number.POSITIVE_INFINITY;
+  return rank(a.position) - rank(b.position) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+}
+
 /** An element definition (as the editor uses it) from a manifest and its behaviour. */
 export function definitionFromManifest(manifest: ElementManifest, behaviour: ElementBehaviour): ElementDefinition {
   const defaultProps: Record<string, string | number | boolean> = {};
@@ -164,6 +173,7 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     icon: manifest.icon ?? 'box',
     category: manifest.category ?? 'basic',
     inserter: manifest.inserter ?? true,
+    position: manifest.position ?? null,
     defaultProps,
     ...(manifest.defaultStyles && { defaultStyles: manifest.defaultStyles }),
     allowedChildren: manifest.children?.allowed === undefined ? [] : manifest.children.allowed,

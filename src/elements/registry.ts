@@ -1,4 +1,4 @@
-import { definitionFromManifest, manifestErrors, placeholderRender, type ElementBehaviour, type ElementManifest } from './manifest';
+import { compareByPosition, definitionFromManifest, manifestErrors, placeholderRender, type ElementBehaviour, type ElementManifest } from './manifest';
 import { templateRender } from './templateElement';
 import type { ElementDefinition } from './types';
 
@@ -33,11 +33,11 @@ export function registerElement(manifest: ElementManifest, behaviour?: Partial<E
 
 /**
  * Cobalt's own elements: every elements/<name>/element.json, bundled (as plain data, no code per
- * element) and registered as a plugin's would be, the page root first. Adding a folder adds one;
+ * element) and registered as a plugin's would be, by position. Adding a folder adds one;
  * includes/Elements/ElementTypes.php discovers the same folders.
  */
 const builtIns = Object.values(import.meta.glob<ElementManifest>('../../elements/*/element.json', { eager: true, import: 'default' }));
-for (const manifest of builtIns.sort((a, b) => Number(b.name === 'root') - Number(a.name === 'root') || a.name.localeCompare(b.name))) {
+for (const manifest of builtIns.sort(compareByPosition)) {
   registerElement(manifest);
 }
 

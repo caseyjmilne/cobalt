@@ -5,6 +5,7 @@
   "description": "A container for other elements.",
   "icon": "box",
   "category": "layout",
+  "position": 10,
   "props": {
     "tag": {
       "type": "enum",

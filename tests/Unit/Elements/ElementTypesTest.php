@@ -110,6 +110,8 @@ class ElementTypesTest extends TestCase {
 			'part bad styles'      => array( array( 'parts' => array( 'icon' => array( 'title' => 'Icon', 'styles' => array( 'shadow' => true ) ) ) ), 'parts.icon.styles.shadow: unknown style feature' ),
 			'template part unknown' => array( array( 'template' => array( 'tag' => 'a', 'children' => array( array( 'tag' => 'span', 'part' => 'icon' ) ) ) ), 'template.children[0].part: must name a part' ),
 			'template root part'   => array( array( 'parts' => array( 'icon' => array( 'title' => 'Icon', 'styles' => 'text' ) ), 'template' => array( 'tag' => 'a', 'part' => 'icon' ) ), 'template.part: the root is the element itself' ),
+			'negative position'    => array( array( 'position' => -1 ), 'position: must be an integer of 0 or more' ),
+			'position not a number' => array( array( 'position' => '10' ), 'position:' ),
 			'unknown children key' => array( array( 'children' => array( 'min' => 1 ) ), 'children.min: unknown key' ),
 			'empty parent list'    => array( array( 'children' => array( 'parent' => array() ) ), 'children.parent:' ),
 			'max below one'        => array( array( 'children' => array( 'allowed' => null, 'max' => 0 ) ), 'children.max: must be' ),
@@ -258,6 +260,22 @@ class ElementTypesTest extends TestCase {
 			'Undeclared parts and styles the part does not support are dropped'
 		);
 		$this->assertStringContainsString( '<a class="co-n_button1"><span class="co-n_button1__icon">→</span>Click me</a>', DocumentRenderer::forTypes( $types )->render( $normalized ) );
+	}
+
+	public function testBuiltInsAreFoundByFolderInPositionOrder(): void {
+		$this->assertSame( array( 'root', 'box', 'text' ), ElementTypes::builtInNames() );
+		$this->assertSame( array( 0, 10, 20 ), array_map( static fn( $manifest ) => $manifest->position(), array_values( ElementTypes::builtIn()->manifests() ) ) );
+	}
+
+	public function testElementsWithoutAPositionComeAfterThoseWithOne(): void {
+		$manifests = array(
+			ElementManifest::fromArray( self::button( array( 'name' => 'acme/z' ) ) ),
+			ElementManifest::fromArray( self::button( array( 'name' => 'acme/b', 'position' => 15 ) ) ),
+			ElementManifest::fromArray( self::button( array( 'name' => 'acme/a' ) ) ),
+			ElementManifest::fromArray( self::button( array( 'name' => 'acme/c', 'position' => 5 ) ) ),
+		);
+		usort( $manifests, array( ElementManifest::class, 'compareByPosition' ) );
+		$this->assertSame( array( 'acme/c', 'acme/b', 'acme/a', 'acme/z' ), array_map( static fn( $manifest ) => $manifest->name(), $manifests ) );
 	}
 
 	public function testPluginElementsMustBeNamespaced(): void {

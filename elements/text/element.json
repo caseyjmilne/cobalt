@@ -5,6 +5,7 @@
   "description": "A paragraph or heading, edited in place.",
   "icon": "text",
   "category": "basic",
+  "position": 20,
   "props": {
     "tag": {
       "type": "enum",

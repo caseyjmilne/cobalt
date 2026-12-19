@@ -11,6 +11,7 @@ An element type is declared once, in `element.json`. PHP reads it to validate, n
   "category": "basic",
   "version": 1,
   "inserter": true,
+  "position": 15,
   "props": { … },
   "children": { "allowed": [] },
   "styles": { "preset": "text", "spacing": ["padding"] },
@@ -27,6 +28,7 @@ An element type is declared once, in `element.json`. PHP reads it to validate, n
 | `icon` | `"box"` | A Cobalt icon name or SVG markup |
 | `category` | `"basic"` | Elements panel grouping |
 | `inserter` | `true` | `false` hides it from the Elements panel (patterns can still insert it) |
+| `position` | none | Its place in the Elements panel, lower first. Cobalt's own are 10 apart (Box 10, Text 20), so yours can go in between: `15` puts it after Box. Without one, it comes after those with one, by name |
 | `props` | required | The element's content settings, below |
 | `children` | none allowed | Where it may go and what it may hold, below |
 | `styles` | none | The Style tab groups it supports, below |
