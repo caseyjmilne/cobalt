@@ -26,6 +26,7 @@ use Cobalt\Document\PostMetaHistoryStorage;
 use Cobalt\Document\Publisher;
 use Cobalt\Elements\ElementTypes;
 use Cobalt\Admin\EditLinks;
+use Cobalt\Fonts\FontCache;
 use Cobalt\Frontend\CanvasStyles;
 use Cobalt\Frontend\PageRenderer;
 use Cobalt\Frontend\TestPage;
@@ -95,7 +96,7 @@ function history_by_id( string $id ): HistoryStorage {
 }
 
 function publisher(): Publisher {
-	return new Publisher( class_repository(), DocumentRenderer::forSite(), new CssCompiler(), __NAMESPACE__ . '\\repository_by_document_id' );
+	return ( new Publisher( class_repository(), DocumentRenderer::forSite(), new CssCompiler(), __NAMESPACE__ . '\\repository_by_document_id' ) )->useFonts( FontCache::forSite() );
 }
 
 /** A document by its id in the class usage index: a post id, or the test document's option key. */
@@ -135,10 +136,10 @@ add_action(
 );
 
 // Front end: pages built with Cobalt show their document instead of their content.
-( new PageRenderer( __NAMESPACE__ . '\\page_repository', DocumentRenderer::forSite(), new CssCompiler(), class_repository() ) )->register();
+( new PageRenderer( __NAMESPACE__ . '\\page_repository', DocumentRenderer::forSite(), new CssCompiler(), class_repository() ) )->useFonts( FontCache::forSite() )->register();
 
 // Test mode: the page with the slug "test" shows the test document.
-( new TestPage( document_repository(), DocumentRenderer::forSite(), new CssCompiler(), class_repository() ) )->register();
+( new TestPage( document_repository(), DocumentRenderer::forSite(), new CssCompiler(), class_repository() ) )->useFonts( FontCache::forSite() )->register();
 
 // Global classes: a hidden post type, one post per class.
 ( new ClassPostType() )->register();

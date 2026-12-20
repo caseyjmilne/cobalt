@@ -4,6 +4,7 @@ namespace Cobalt\Frontend;
 
 use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\DocumentRepository;
+use Cobalt\Fonts\FontCache;
 use Cobalt\Fonts\GoogleFonts;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Render\CssCompiler;
@@ -40,6 +41,9 @@ abstract class DocumentView {
 	/** @var array<string, array{html: string, css: string, fonts: string}|null> Output by request (queried post and mode). */
 	private $outputs = array();
 
+	/** @var FontCache|null The site's copies of the Google fonts pages use. */
+	private $fonts = null;
+
 	/** @var string|null The placeholder that stands for the output in the buffered page. */
 	private $placeholder = null;
 
@@ -63,6 +67,12 @@ abstract class DocumentView {
 	 * @return array{repository: DocumentRepository, canPreview: bool, url: string}|null
 	 */
 	abstract protected function target(): ?array;
+
+	/** Self-hosts the pages' Google fonts. Without it, pages link no fonts at all (never Google's). */
+	public function useFonts( FontCache $fonts ): self {
+		$this->fonts = $fonts;
+		return $this;
+	}
 
 	public function register(): void {
 		// Before any output, so preview mode can send its no-cache headers.
@@ -138,11 +148,10 @@ abstract class DocumentView {
 
 	public function print_styles(): void {
 		$output = $this->output();
-		if ( null !== $output && '' !== ( $output['fonts'] ?? '' ) ) {
-			// Only the Google fonts the page uses (GoogleFonts::stylesheetUrl()).
-			echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
-			echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
-			echo '<link rel="stylesheet" id="cobalt-fonts-css" href="' . esc_url( $output['fonts'] ) . '">' . "\n";
+		// The Google fonts the page uses (GoogleFonts::stylesheetUrl()), from the site's own copy.
+		$fonts = null !== $output && '' !== ( $output['fonts'] ?? '' ) && $this->fonts ? $this->fonts->localUrl( $output['fonts'] ) : null;
+		if ( null !== $fonts ) {
+			echo '<link rel="stylesheet" id="cobalt-fonts-css" href="' . esc_url( $fonts ) . '">' . "\n";
 		}
 		if ( null !== $output && '' !== $output['css'] ) {
 			// The compiler only emits allowlisted properties and values without ; { } or <.

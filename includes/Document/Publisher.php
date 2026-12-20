@@ -2,6 +2,7 @@
 
 namespace Cobalt\Document;
 
+use Cobalt\Fonts\FontCache;
 use Cobalt\Fonts\GoogleFonts;
 use Cobalt\Classes\ClassRepository;
 use Cobalt\Classes\ClassUsageIndex;
@@ -44,6 +45,15 @@ class Publisher {
 		$this->repositoryForDocument = $repositoryForDocument;
 	}
 
+	/** @var FontCache|null */
+	private $fonts = null;
+
+	/** Downloads the fonts a page uses when it is compiled, so its first visitor need not wait. */
+	public function useFonts( FontCache $fonts ): self {
+		$this->fonts = $fonts;
+		return $this;
+	}
+
 	/**
 	 * Compiles a document's published version into its cache, with its classes' published styles.
 	 * False when it was never published.
@@ -54,15 +64,19 @@ class Publisher {
 			return false;
 		}
 		$classes = $this->classes->stylesFor( $document, false );
+		$fonts   = GoogleFonts::stylesheetUrl( $document, $classes );
 		$repository->saveCompiled(
 			array(
 				'html'        => $this->renderer->render( $document, $classes ),
 				'css'         => $this->css->compile( $document, $classes ),
 				// The Google fonts the page uses now: dropped here once nothing uses them.
-				'fonts'       => GoogleFonts::stylesheetUrl( $document, $classes ),
+				'fonts'       => $fonts,
 				'publishedAt' => (int) $repository->status()['publishedAt'],
 			)
 		);
+		if ( '' !== $fonts && $this->fonts ) {
+			$this->fonts->localUrl( $fonts );
+		}
 		return true;
 	}
 

@@ -9,6 +9,7 @@ use Cobalt\Document\DocumentRepository;
 use Cobalt\Document\DocumentValidator;
 use Cobalt\Document\OptionDocumentStorage;
 use Cobalt\Elements\ElementTypes;
+use Cobalt\Fonts\FontCache;
 use Cobalt\Frontend\PageRenderer;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Frontend\TestPage;
@@ -26,6 +27,13 @@ class PreviewModeTest extends TestCase {
 	private const PAGE_ID = 5;
 
 	private const TEST_PAGE_ID = 7;
+
+	/** @var string */
+	private $fontDir;
+
+	protected function tearDown(): void {
+		exec( 'rm -rf ' . escapeshellarg( $this->fontDir ) );
+	}
 
 	protected function setUp(): void {
 		cobalt_test_reset_post_meta();
@@ -49,7 +57,14 @@ class PreviewModeTest extends TestCase {
 		PageRendererTest::publisher()->publish( $test );
 		$test->savePreview( self::document( 'Test draft', '20px' ) );
 
-		( new PageRenderer( array( PageRendererTest::class, 'repository' ), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
+		// Fonts are self-hosted: the "download" serves a stylesheet with one font file.
+		$this->fontDir = sys_get_temp_dir() . '/cobalt-fonts-' . uniqid();
+		$fonts         = new FontCache(
+			$this->fontDir,
+			'https://site.test/fonts',
+			static fn( string $url ): ?string => 0 === strpos( $url, 'https://fonts.gstatic.com/' ) ? 'WOFF2' : "@font-face { src: url(https://fonts.gstatic.com/s/x.woff2); }"
+		);
+		( new PageRenderer( array( PageRendererTest::class, 'repository' ), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->useFonts( $fonts )->register();
 		( new TestPage( self::testRepository(), DocumentRenderer::withDefaultElements(), new CssCompiler() ) )->register();
 	}
 
@@ -167,7 +182,8 @@ class PreviewModeTest extends TestCase {
 
 		$this->assertSame( '<div class="cobalt-document alignfull"><p>From the cache</p></div>', $page['content'] );
 		$this->assertStringContainsString( '.cached{}', $page['wp_head'] );
-		$this->assertStringContainsString( '<link rel="stylesheet" id="cobalt-fonts-css" href="https://fonts.googleapis.com/css2?family=Lobster&amp;display=swap">', $page['wp_head'] );
+		$this->assertStringContainsString( '<link rel="stylesheet" id="cobalt-fonts-css" href="https://site.test/fonts/' . md5( 'https://fonts.googleapis.com/css2?family=Lobster&display=swap' ) . '.css">', $page['wp_head'] );
+		$this->assertStringNotContainsString( 'googleapis', $page['wp_head'], 'Visitors never contact Google' );
 	}
 
 	public function testACacheFromBeforeFontsIsRecompiled(): void {
