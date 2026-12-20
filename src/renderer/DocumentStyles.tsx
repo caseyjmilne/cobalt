@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { fontList, loadFontList, stylesheetUrl } from '../fonts/googleFonts';
 import { useDocumentStore } from '../document/store';
 import { useDragStore } from '../editor/dragStore';
 import { useEditorStore } from '../editor/editorStore';
@@ -36,5 +37,17 @@ export default function DocumentStyles() {
     [document, preview, classStyles, selectedId, activeState],
   );
 
-  return <style data-cobalt="document">{`${BASE_CSS}\n\n${css}`}</style>;
+  // The Google fonts the page uses, as the live page loads them: gone as soon as nothing uses one.
+  const [fonts, setFonts] = useState(fontList);
+  useEffect(() => {
+    if (!fonts) void loadFontList().then(setFonts);
+  }, [fonts]);
+  const fontsUrl = useMemo(() => (fonts ? stylesheetUrl(document, classStyles, fonts) : ''), [document, classStyles, fonts]);
+
+  return (
+    <>
+      {fontsUrl && <link rel="stylesheet" data-cobalt="fonts" href={fontsUrl} />}
+      <style data-cobalt="document">{`${BASE_CSS}\n\n${css}`}</style>
+    </>
+  );
 }

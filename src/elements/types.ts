@@ -33,6 +33,8 @@ export type ControlType =
   | 'sides'
   /** Inline HTML text, typed in the panel or directly in the element on the canvas. */
   | 'rich-text'
+  /** A searchable list of Google fonts, previewed in their own font. */
+  | 'font'
   | (string & {});
 
 /** Show a control only while another prop has one of these values. */

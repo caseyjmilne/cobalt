@@ -4,6 +4,7 @@ namespace Cobalt\Frontend;
 
 use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\DocumentRepository;
+use Cobalt\Fonts\GoogleFonts;
 use Cobalt\Frontend\PreviewMode;
 use Cobalt\Render\CssCompiler;
 use Cobalt\Render\DocumentRenderer;
@@ -36,7 +37,7 @@ abstract class DocumentView {
 	/** @var ClassRepository|null */
 	protected $classes;
 
-	/** @var array<string, array{html: string, css: string}|null> Output by request (queried post and mode). */
+	/** @var array<string, array{html: string, css: string, fonts: string}|null> Output by request (queried post and mode). */
 	private $outputs = array();
 
 	/** @var string|null The placeholder that stands for the output in the buffered page. */
@@ -137,6 +138,12 @@ abstract class DocumentView {
 
 	public function print_styles(): void {
 		$output = $this->output();
+		if ( null !== $output && '' !== ( $output['fonts'] ?? '' ) ) {
+			// Only the Google fonts the page uses (GoogleFonts::stylesheetUrl()).
+			echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
+			echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
+			echo '<link rel="stylesheet" id="cobalt-fonts-css" href="' . esc_url( $output['fonts'] ) . '">' . "\n";
+		}
 		if ( null !== $output && '' !== $output['css'] ) {
 			// The compiler only emits allowlisted properties and values without ; { } or <.
 			echo "<style id=\"cobalt-document-css\">\n" . $output['css'] . "\n</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -154,7 +161,7 @@ abstract class DocumentView {
 	 * The HTML and CSS this request shows, or null for none (not a Cobalt document, or never
 	 * published).
 	 *
-	 * @return array{html: string, css: string}|null
+	 * @return array{html: string, css: string, fonts: string}|null
 	 */
 	public function output(): ?array {
 		$target = $this->target();
@@ -169,7 +176,7 @@ abstract class DocumentView {
 		return $this->outputs[ $key ];
 	}
 
-	/** @return array{html: string, css: string}|null */
+	/** @return array{html: string, css: string, fonts: string}|null */
 	private function build( DocumentRepository $repository, string $mode ): ?array {
 		if ( PreviewMode::PREVIEW === $mode ) {
 			// Compiled per request, with the class drafts: the preview changes with every autosave.
@@ -177,10 +184,12 @@ abstract class DocumentView {
 		}
 
 		$compiled = $repository->loadCompiled();
-		if ( null !== $compiled ) {
+		// A cache from before fonts were compiled counts as missing.
+		if ( null !== $compiled && isset( $compiled['fonts'] ) ) {
 			return array(
-				'html' => (string) $compiled['html'],
-				'css'  => (string) $compiled['css'],
+				'html'  => (string) $compiled['html'],
+				'css'   => (string) $compiled['css'],
+				'fonts' => (string) $compiled['fonts'],
 			);
 		}
 
@@ -189,12 +198,13 @@ abstract class DocumentView {
 		return null === $published ? null : $this->compile( $published, false );
 	}
 
-	/** @return array{html: string, css: string} */
+	/** @return array{html: string, css: string, fonts: string} */
 	private function compile( array $document, bool $preview ): array {
 		$classes = $this->classes ? $this->classes->stylesFor( $document, $preview ) : array();
 		return array(
-			'html' => $this->renderer->render( $document, $classes ),
-			'css'  => $this->css->compile( $document, $classes ),
+			'html'  => $this->renderer->render( $document, $classes ),
+			'css'   => $this->css->compile( $document, $classes ),
+			'fonts' => GoogleFonts::stylesheetUrl( $document, $classes ),
 		);
 	}
 }

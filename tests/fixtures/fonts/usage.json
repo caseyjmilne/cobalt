@@ -1,0 +1,200 @@
+{
+  "document": {
+    "schemaVersion": 1,
+    "rootId": "root",
+    "breakpoints": [
+      {
+        "id": "desktop",
+        "label": "Desktop",
+        "width": 1440,
+        "maxWidth": null
+      },
+      {
+        "id": "tablet",
+        "label": "Tablet",
+        "width": 834,
+        "maxWidth": 1024
+      },
+      {
+        "id": "mobile",
+        "label": "Mobile",
+        "width": 390,
+        "maxWidth": 767
+      }
+    ],
+    "nodes": {
+      "root": {
+        "id": "root",
+        "type": "root",
+        "parent": null,
+        "children": [
+          "n_hero01"
+        ],
+        "classes": [],
+        "props": {},
+        "layout": {
+          "base": {
+            "mode": "flow"
+          }
+        },
+        "styles": {},
+        "bindings": {},
+        "flags": {
+          "hidden": false,
+          "locked": false
+        }
+      },
+      "n_hero01": {
+        "id": "n_hero01",
+        "type": "box",
+        "name": "Hero",
+        "parent": "root",
+        "children": [
+          "n_title1",
+          "n_hidden1"
+        ],
+        "classes": [],
+        "props": {
+          "tag": "section"
+        },
+        "layout": {
+          "base": {
+            "mode": "freeform"
+          },
+          "mobile": {
+            "mode": "flex",
+            "direction": "column",
+            "gap": "16px"
+          }
+        },
+        "styles": {
+          "base": {
+            "fontFamily": "\"Open Sans\", sans-serif",
+            "fontWeight": "600"
+          },
+          "mobile": {
+            "fontFamily": "Roboto"
+          },
+          "states": {
+            "hover": {
+              "base": {
+                "fontStyle": "italic"
+              }
+            }
+          },
+          "parts": {
+            "icon": {
+              "base": {
+                "fontFamily": "'Molle', cursive"
+              }
+            }
+          }
+        },
+        "bindings": {},
+        "flags": {
+          "hidden": false,
+          "locked": false
+        }
+      },
+      "n_title1": {
+        "id": "n_title1",
+        "type": "text",
+        "name": "Title",
+        "parent": "n_hero01",
+        "children": [],
+        "classes": [],
+        "props": {
+          "tag": "h1",
+          "content": "Welcome"
+        },
+        "frame": {
+          "base": {
+            "x": 120,
+            "y": 160,
+            "w": 640,
+            "h": "auto",
+            "rotate": 0,
+            "z": 1
+          }
+        },
+        "styles": {
+          "base": {
+            "fontSize": "64px",
+            "lineHeight": "1.1",
+            "fontFamily": "Georgia, serif",
+            "fontWeight": "bold"
+          },
+          "mobile": {
+            "fontSize": "36px"
+          }
+        },
+        "bindings": {
+          "content": {
+            "source": "post",
+            "key": "post_title",
+            "context": "current",
+            "fallback": "Welcome",
+            "format": null
+          }
+        },
+        "flags": {
+          "hidden": false,
+          "locked": false
+        }
+      },
+      "n_hidden1": {
+        "id": "n_hidden1",
+        "type": "text",
+        "name": "Title",
+        "parent": "n_hero01",
+        "children": [],
+        "classes": [],
+        "props": {
+          "tag": "h1",
+          "content": "Welcome"
+        },
+        "frame": {
+          "base": {
+            "x": 120,
+            "y": 160,
+            "w": 640,
+            "h": "auto",
+            "rotate": 0,
+            "z": 1
+          }
+        },
+        "styles": {
+          "base": {
+            "fontFamily": "\"Lobster\", sans-serif"
+          }
+        },
+        "bindings": {
+          "content": {
+            "source": "post",
+            "key": "post_title",
+            "context": "current",
+            "fallback": "Welcome",
+            "format": null
+          }
+        },
+        "flags": {
+          "hidden": true,
+          "locked": false
+        }
+      }
+    }
+  },
+  "classes": [
+    {
+      "id": "12",
+      "name": "quote",
+      "styles": {
+        "base": {
+          "fontFamily": "\"Playfair Display\", serif",
+          "fontWeight": "300"
+        }
+      }
+    }
+  ],
+  "cases": []
+}

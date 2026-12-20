@@ -28,7 +28,7 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
     { key: 'order', label: 'Order', control: 'text', placeholder: '0' },
   ],
   typography: [
-    { key: 'fontFamily', label: 'Font', control: 'text', placeholder: 'Inherited from the theme' },
+    { key: 'fontFamily', label: 'Font', control: 'font' },
     { key: 'fontSize', label: 'Size', control: 'number+unit', units: LENGTH_UNITS },
     {
       key: 'fontWeight',

@@ -160,13 +160,25 @@ class PreviewModeTest extends TestCase {
 
 	public function testThePublishedPageComesFromTheCompiledCache(): void {
 		$repository = PageRendererTest::repository( self::PAGE_ID );
-		$repository->saveCompiled( array( 'html' => '<p>From the cache</p>', 'css' => '.cached{}', 'publishedAt' => 1 ) );
+		$repository->saveCompiled( array( 'html' => '<p>From the cache</p>', 'css' => '.cached{}', 'fonts' => 'https://fonts.googleapis.com/css2?family=Lobster&display=swap', 'publishedAt' => 1 ) );
 		cobalt_test_log_out();
 
 		$page = $this->visit( self::PAGE_ID );
 
 		$this->assertSame( '<div class="cobalt-document alignfull"><p>From the cache</p></div>', $page['content'] );
 		$this->assertStringContainsString( '.cached{}', $page['wp_head'] );
+		$this->assertStringContainsString( '<link rel="stylesheet" id="cobalt-fonts-css" href="https://fonts.googleapis.com/css2?family=Lobster&amp;display=swap">', $page['wp_head'] );
+	}
+
+	public function testACacheFromBeforeFontsIsRecompiled(): void {
+		$repository = PageRendererTest::repository( self::PAGE_ID );
+		$repository->saveCompiled( array( 'html' => '<p>Old cache</p>', 'css' => '.cached{}', 'publishedAt' => 1 ) );
+		cobalt_test_log_out();
+
+		$page = $this->visit( self::PAGE_ID );
+
+		$this->assertStringContainsString( '>Live</h1>', $page['content'] );
+		$this->assertStringNotContainsString( 'cobalt-fonts-css', $page['wp_head'], 'The page uses no Google font' );
 	}
 
 	public function testANeverPublishedPageShowsTheThemeOutputToVisitorsAndThePreviewToEditors(): void {

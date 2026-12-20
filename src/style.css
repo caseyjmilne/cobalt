@@ -952,6 +952,99 @@ body.cobalt-editor {
 }
 
 /* The option list is portaled to <body>, outside #cobalt-root: it resets WordPress's list styles itself. */
+/* The font picker: a search over a virtualized list of Google fonts, each in its own font. */
+.cobalt-font__popover {
+  position: fixed;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #3f3f46;
+  border-radius: 6px;
+  background: #18181b;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+input.cobalt-font__search,
+#cobalt-root input.cobalt-font__search {
+  margin: 0;
+  padding: 0 10px;
+  height: 34px;
+  border: 0;
+  border-bottom: 1px solid #27272a;
+  border-radius: 0;
+  background: #111113;
+  box-shadow: none;
+  color: #e4e4e7;
+  font: 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  outline: none;
+}
+
+.cobalt-font__scroll {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+ul.cobalt-font__list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.cobalt-font__list .cobalt-font__option {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 10px;
+  color: #d4d4d8;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+ul.cobalt-font__list .cobalt-font__option--active {
+  background: #27272a;
+  color: #fff;
+}
+
+ul.cobalt-font__list .cobalt-font__option--selected {
+  color: #60a5fa;
+}
+
+.cobalt-font__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cobalt-font__category {
+  flex: none;
+  font: 10px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #71717a;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cobalt-font__empty {
+  margin: 0;
+  padding: 12px 10px;
+  color: #71717a;
+  font-size: 12px;
+}
+
+#cobalt-root .cobalt-font .cobalt-select__value {
+  font-size: 14px;
+}
+
 ul.cobalt-select__list {
   position: fixed;
   z-index: 100001;

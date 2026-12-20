@@ -2,6 +2,7 @@
 
 namespace Cobalt\Document;
 
+use Cobalt\Fonts\GoogleFonts;
 use Cobalt\Classes\ClassRepository;
 use Cobalt\Classes\ClassUsageIndex;
 use Cobalt\Document\DocumentHistory;
@@ -57,6 +58,8 @@ class Publisher {
 			array(
 				'html'        => $this->renderer->render( $document, $classes ),
 				'css'         => $this->css->compile( $document, $classes ),
+				// The Google fonts the page uses now: dropped here once nothing uses them.
+				'fonts'       => GoogleFonts::stylesheetUrl( $document, $classes ),
 				'publishedAt' => (int) $repository->status()['publishedAt'],
 			)
 		);

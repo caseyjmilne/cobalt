@@ -1,3 +1,4 @@
+import FontFamilyInput from './FontFamilyInput';
 import { createElement, type ComponentType } from 'react';
 import type { ControlDef } from '../../elements/types';
 import { ColorInput, NumberUnitInput, SegmentedInput, SelectInput, TextInput } from './inputs';
@@ -29,7 +30,7 @@ export interface ControlProps {
 const controls = new Map<string, ComponentType<ControlProps>>();
 
 /** Built-in control types: bare names. Plugins' are namespaced (vendor/name). */
-export const BUILT_IN_CONTROLS = ['text', 'select', 'segmented', 'number+unit', 'color', 'rich-text'] as const;
+export const BUILT_IN_CONTROLS = ['text', 'select', 'segmented', 'number+unit', 'color', 'rich-text', 'font'] as const;
 
 export function registerControl(type: string, component: ComponentType<ControlProps>): boolean {
   if (controls.has(type)) {
@@ -49,6 +50,7 @@ registerControl('select', ({ id, label, value, commit, muted, def }) => <SelectI
 registerControl('segmented', ({ id, label, value, commit, muted, def }) => <SegmentedInput id={id} label={label} value={value} commit={commit} muted={muted} options={def.options ?? []} />);
 registerControl('number+unit', ({ id, label, value, commit, muted, def }) => <NumberUnitInput id={id} label={label} value={value} commit={commit} muted={muted} units={def.units ?? ['px']} />);
 registerControl('color', ({ id, label, value, commit, muted }) => <ColorInput id={id} label={label} value={value} commit={commit} muted={muted} />);
+registerControl('font', ({ id, label, value, commit, muted }) => <FontFamilyInput id={id} label={label} value={value} commit={commit} muted={muted} />);
 registerControl('rich-text', ({ id, label, value, commit, disabled, placeholder }) => <RichTextInput id={id} label={label} value={value} commit={commit} disabled={disabled} placeholder={placeholder} />);
 
 /** A plugin's control, queued by its editor script. */

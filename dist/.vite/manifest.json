@@ -1,11 +1,20 @@
 {
+  "assets/google-fonts.json": {
+    "file": "assets/google-fonts-DfVFST3Z.js",
+    "name": "google-fonts",
+    "src": "assets/google-fonts.json",
+    "isDynamicEntry": true
+  },
   "src/main.jsx": {
-    "file": "assets/main-CnPjvFDi.js",
+    "file": "assets/main-CEsT01tD.js",
     "name": "main",
     "src": "src/main.jsx",
     "isEntry": true,
+    "dynamicImports": [
+      "assets/google-fonts.json"
+    ],
     "css": [
-      "assets/main-DTKCOr5r.css"
+      "assets/main-DeyX6WUm.css"
     ]
   }
 }

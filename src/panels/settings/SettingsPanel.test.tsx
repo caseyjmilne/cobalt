@@ -218,15 +218,15 @@ describe('Style tab', () => {
     const unsubscribe = useDocumentStore.subscribe((state, previous) => {
       if (state.document !== previous.document) changes++;
     });
-    const input = field('Font').querySelector('input')!;
+    const input = field('Shadow').querySelector('input')!;
 
-    for (const value of ['I', 'In', 'Int', 'Inter']) type(input, value);
+    for (const value of ['0', '0 1px', '0 1px 2px', '0 1px 2px red']) type(input, value);
     expect(changes).toBe(0);
     act(() => vi.advanceTimersByTime(COMMIT_DELAY));
     blur(input);
 
     expect(changes).toBe(1);
-    expect(styles().base?.fontFamily).toBe('Inter');
+    expect(styles().base?.boxShadow).toBe('0 1px 2px red');
     unsubscribe();
   });
 
