@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { ControlOption } from '../../elements/types';
 import Select from './Select';
 import { useDraft } from './useDraft';
@@ -72,7 +73,11 @@ export function parseNumberUnit(value: string): { number: string; unit: string |
  */
 export function NumberUnitInput({ value, commit, muted, id, label, units }: InputProps & { units: string[] }) {
   const parsed = parseNumberUnit(value);
-  const unit = parsed.unit !== null && units.includes(parsed.unit) ? parsed.unit : units[0];
+  // A unit picked while there is no number yet: shown, and used for the number typed next.
+  const [picked, setPicked] = useState<string | null>(null);
+  // Forgotten once the value changes (the number was typed, or another element was selected).
+  useEffect(() => setPicked(null), [value]);
+  const unit = parsed.unit !== null && units.includes(parsed.unit) ? parsed.unit : picked !== null && units.includes(picked) ? picked : units[0];
 
   const toValue = (number: string, withUnit: string) =>
     number.trim() === '' ? '' : /^-?\d*\.?\d+$/.test(number.trim()) ? `${number.trim()}${withUnit}` : number.trim();
@@ -99,6 +104,7 @@ export function NumberUnitInput({ value, commit, muted, id, label, units }: Inpu
         muted={muted}
         options={units.map((option) => ({ value: option, label: option === '' ? '—' : option }))}
         onChange={(nextUnit) => {
+          setPicked(nextUnit);
           const next = toValue(draft, nextUnit);
           if (next !== '') commit(next);
         }}
