@@ -836,6 +836,8 @@ body.cobalt-editor {
   align-items: center;
   gap: 6px;
   color: #d4d4d8;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .cobalt-field__dot {
