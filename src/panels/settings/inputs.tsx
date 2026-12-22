@@ -48,7 +48,8 @@ export function SegmentedInput({ value, commit, muted, label, options }: InputPr
           className={`cobalt-segmented__option${option.value === value ? ' cobalt-segmented__option--on' : ''}`}
           title={option.title ?? (option.icon ? option.label : undefined)}
           aria-label={option.icon ? option.label : undefined}
-          onClick={() => commit(option.value)}
+          // Clicking the chosen option again clears it (unless inherited: then it sets it here).
+          onClick={() => commit(option.value === value && !muted ? '' : option.value)}
         >
           {option.icon ?? option.label}
         </button>

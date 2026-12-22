@@ -88,7 +88,7 @@ function LayoutField({ nodeId, setting, label }: { nodeId: NodeId; setting: Layo
   const commit = (next: string) => setInvalid(!useDocumentStore.getState().setLayout(nodeId, breakpointId, setting, next === '' ? null : next));
 
   return (
-    <Field label={label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid} inline={setting === 'direction'}>
+    <Field label={label} htmlFor={id} setHere={setHere} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid} inline={setting === 'direction'}>
       {setting === 'direction' ? (
         <SegmentedInput id={id} label={label} value={value ?? 'row'} commit={commit} muted={!setHere} options={DIRECTIONS} />
       ) : (
@@ -188,7 +188,7 @@ function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
     setInvalid(!useDocumentStore.getState().setStyle(nodeId, breakpointId, def.key, next === '' ? null : next));
   };
   return (
-    <Field label={def.label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid}>
+    <Field label={def.label} htmlFor={id} setHere={setHere} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid}>
       <Control id={id} label={def.label} value={value ?? ''} commit={commit} muted={inheritedFrom !== undefined} placeholder={def.placeholder} def={def} />
       <Presets def={def} value={value ?? ''} commit={commit} />
     </Field>
@@ -213,18 +213,14 @@ function SidesField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
 
   const write = (properties: string[], next: string) => {
     const store = useDocumentStore.getState();
-    const ok = properties.every((property) => store.setStyle(nodeId, breakpointId, property, next === '' ? null : next));
+    // Emptied: the shorthand (e.g. margin: 10px) goes too, so the sides really are cleared.
+    const cleared = next === '' && properties.length === sides.length ? [def.key, ...properties] : properties;
+    const ok = cleared.every((property) => store.setStyle(nodeId, breakpointId, property, next === '' ? null : next));
     setInvalid(!ok);
   };
 
-  const reset = () => {
-    const store = useDocumentStore.getState();
-    [def.key, ...sides].forEach((property) => store.setStyle(nodeId, breakpointId, property, null));
-    setInvalid(false);
-  };
-
   return (
-    <Field label={def.label} setHere={setHere} onReset={reset} inheritedFrom={inheritedFrom} invalid={invalid}>
+    <Field label={def.label} setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid}>
       <div className="cobalt-sides">
         {linked ? (
           <NumberUnitInput label={`${def.label} (all sides)`} value={values[0]} units={def.units ?? ['px']} muted={!setHere} commit={(next) => write(sides, next)} />

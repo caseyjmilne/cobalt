@@ -205,7 +205,9 @@ describe('Style tab', () => {
     expect(styles().base?.fontSize).toBe('64px');
     expect(field('Size').querySelector('.cobalt-field__dot')).not.toBeNull();
 
-    click(field('Size').querySelector<HTMLButtonElement>('.cobalt-field__reset')!);
+    // Emptied: the override goes, and the field inherits again.
+    type(input, '');
+    blur(input);
 
     expect(styles().tablet).toBeUndefined();
     expect(styles().base?.fontSize).toBe('64px');
@@ -486,7 +488,8 @@ describe('breakpoint inheritance', () => {
     expect(size().value).toBe('36');
     expect(field('Size').textContent).toContain('Overrides Tablet: 48px');
 
-    act(() => field('Size').querySelector<HTMLButtonElement>('.cobalt-field__reset')!.click());
+    type(size(), '');
+    blur(size());
     expect(size().value).toBe('48');
     expect(field('Size').textContent).toContain('Inherited from Tablet');
   });
@@ -572,13 +575,17 @@ describe('Advanced > Visibility', () => {
     expect(visibility()).toEqual({ base: { hidden: true }, tablet: { hidden: false }, mobile: { hidden: true } });
   });
 
-  it('reset goes back to the inherited value', () => {
+  it('choosing the inherited value, or the chosen one again, goes back to inheriting', () => {
     at('tablet');
     pick('Hide');
-    click(visibilityField().querySelector<HTMLButtonElement>('.cobalt-field__reset')!);
+    pick('Show');
+    expect(visibility()).toBeUndefined();
 
+    pick('Hide');
+    pick('Hide');
     expect(visibility()).toBeUndefined();
     expect(state()).toBe('Show');
+    expect(container.querySelector('.cobalt-field__reset')).toBeNull();
   });
 });
 

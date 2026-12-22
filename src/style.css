@@ -865,24 +865,6 @@ body.cobalt-editor {
   background: #3b82f6;
 }
 
-.cobalt-field__reset {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  color: #a1a1aa;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.cobalt-field__reset:hover {
-  background: #2e2e33;
-  color: #fff;
-}
-
 .cobalt-field__hint {
   margin-top: 3px;
   color: #71717a;
