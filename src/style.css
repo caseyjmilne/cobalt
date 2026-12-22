@@ -674,6 +674,14 @@ body.cobalt-editor {
   cursor: pointer;
 }
 
+/* An icon-only option: the icon centred, square-ish. */
+.cobalt-segmented__option:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+}
+
 .cobalt-segmented__option:hover {
   color: #fff;
 }
@@ -829,6 +837,16 @@ body.cobalt-editor {
   justify-content: space-between;
   min-height: 18px;
   margin-bottom: 4px;
+}
+
+/* Label and control on one line: the label left, the control (and reset) right. */
+.cobalt-field--inline .cobalt-field__head {
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.cobalt-field--inline .cobalt-field__label {
+  margin-right: auto;
 }
 
 .cobalt-field__label {

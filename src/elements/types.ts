@@ -48,6 +48,8 @@ export interface ControlOption {
   label: string;
   /** A tooltip, e.g. when the label is a symbol. */
   title?: string;
+  /** Shown instead of the label (which stays the option's accessible name), e.g. an arrow. */
+  icon?: ReactNode;
 }
 
 export interface ControlDef {

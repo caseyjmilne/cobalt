@@ -53,11 +53,18 @@ export default function StyleTab({ nodeId, groups, parts = [], layout = null }: 
   );
 }
 
+/** An arrow pointing `deg` degrees clockwise from right. */
+const arrow = (deg: number) => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style={{ transform: `rotate(${deg}deg)` }}>
+    <path d="M2.5 8h10M9 4.5L12.5 8 9 11.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 const DIRECTIONS = [
-  { value: 'row', label: '→ Row', title: 'Row: side by side' },
-  { value: 'column', label: '↓ Column', title: 'Column: stacked' },
-  { value: 'row-reverse', label: '←', title: 'Row, reversed' },
-  { value: 'column-reverse', label: '↑', title: 'Column, reversed' },
+  { value: 'row', label: 'Row', icon: arrow(0) },
+  { value: 'column', label: 'Column', icon: arrow(90) },
+  { value: 'row-reverse', label: 'Row, reversed', icon: arrow(180) },
+  { value: 'column-reverse', label: 'Column, reversed', icon: arrow(270) },
 ];
 
 /** A Flexbox's direction and gap, per breakpoint (they are the node's own, not its classes'). */
@@ -81,7 +88,7 @@ function LayoutField({ nodeId, setting, label }: { nodeId: NodeId; setting: Layo
   const commit = (next: string) => setInvalid(!useDocumentStore.getState().setLayout(nodeId, breakpointId, setting, next === '' ? null : next));
 
   return (
-    <Field label={label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid}>
+    <Field label={label} htmlFor={id} setHere={setHere} onReset={() => commit('')} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid} inline={setting === 'direction'}>
       {setting === 'direction' ? (
         <SegmentedInput id={id} label={label} value={value ?? 'row'} commit={commit} muted={!setHere} options={DIRECTIONS} />
       ) : (

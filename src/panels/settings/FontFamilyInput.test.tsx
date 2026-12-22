@@ -101,6 +101,6 @@ describe('the font picker', () => {
 describe('searchFonts', () => {
   it('puts names starting with the search first', () => {
     const fonts = [['Noto Sans', 'sans-serif', [400], []], ['Sansita', 'sans-serif', [400], []], ['Open Sans', 'sans-serif', [400], []]] as never;
-    expect(searchFonts(fonts, 'sans').map((font: string[]) => font[0])).toEqual(['Sansita', 'Noto Sans', 'Open Sans']);
+    expect(searchFonts(fonts, 'sans').map((font) => font[0])).toEqual(['Sansita', 'Noto Sans', 'Open Sans']);
   });
 });
