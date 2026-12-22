@@ -15,6 +15,17 @@ const options = (values: string[], labels: Record<string, string> = {}): Control
 const capitalized = (values: string[]) => options(values, Object.fromEntries(values.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)])));
 
 export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
+  position: [
+    {
+      key: 'position',
+      label: 'Position',
+      control: 'select',
+      options: options(['static', 'relative', 'absolute', 'fixed', 'sticky'], { static: 'Default', relative: 'Relative', absolute: 'Absolute', fixed: 'Fixed', sticky: 'Sticky' }),
+    },
+    { key: 'zIndex', label: 'Z-index', control: 'text', placeholder: 'auto' },
+    // scroll-margin-top: where the page stops when a #link scrolls to the element, e.g. below a sticky header.
+    { key: 'scrollMarginTop', label: 'Anchor offset', control: 'number+unit', units: ['px', 'rem', 'em', 'vh'] },
+  ],
   flexChild: [
     { key: 'flexGrow', label: 'Grow', control: 'text', placeholder: '0', presets: [{ value: '0', label: 'No' }, { value: '1', label: 'Fill' }] },
     { key: 'flexShrink', label: 'Shrink', control: 'text', placeholder: '1', presets: [{ value: '0', label: 'No' }, { value: '1', label: 'Yes' }] },

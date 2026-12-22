@@ -404,8 +404,9 @@ describe('collapsible style sections', () => {
 
   it('groups the style controls under open, titled sections', () => {
     expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual([
-      'Typography',
       'Spacing',
+      'Position',
+      'Typography',
       'Background',
       'Border',
       'Effects',
@@ -432,7 +433,7 @@ describe('collapsible style sections', () => {
     act(() => useDocumentStore.getState().setDocument(document));
     act(() => useEditorStore.getState().setSelected('n_box0001'));
 
-    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Size', 'Background', 'Border', 'Effects']);
+    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Size', 'Position', 'Background', 'Border', 'Effects']);
     expect(body('Spacing').hidden).toBe(true);
     expect(body('Background').hidden).toBe(false);
   });

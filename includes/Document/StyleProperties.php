@@ -62,5 +62,8 @@ final class StyleProperties {
 		'flexBasis',
 		'alignSelf',
 		'order',
+		'position',
+		'zIndex',
+		'scrollMarginTop',
 	);
 }

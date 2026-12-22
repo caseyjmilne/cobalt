@@ -28,7 +28,10 @@
   "children": {
     "allowed": null
   },
-  "styles": "container",
+  "styles": {
+    "preset": "container",
+    "typography": true
+  },
   "defaultStyles": {
     "base": {
       "minHeight": "80px"

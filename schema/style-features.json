@@ -1,22 +1,6 @@
 {
   "description": "Style features an element type can support (element.json \"styles\"): each a set of style properties (from style-properties.json) and a Style tab group. Read by includes/Elements/StyleFeatures.php and src/elements/styleFeatures.ts. A feature marked implicit (flexChild) is supported by every element unless its styles turn it off (\"flexChild\": false); the Style tab shows it only where it applies (inside a flex container).",
   "features": {
-    "typography": {
-      "label": "Typography",
-      "properties": [
-        "fontFamily",
-        "fontSize",
-        "fontWeight",
-        "fontStyle",
-        "lineHeight",
-        "letterSpacing",
-        "textAlign",
-        "textTransform",
-        "textDecoration",
-        "whiteSpace",
-        "color"
-      ]
-    },
     "spacing": {
       "label": "Spacing",
       "properties": [
@@ -43,6 +27,30 @@
         "maxHeight",
         "aspectRatio",
         "overflow"
+      ]
+    },
+    "position": {
+      "label": "Position",
+      "properties": [
+        "position",
+        "zIndex",
+        "scrollMarginTop"
+      ]
+    },
+    "typography": {
+      "label": "Typography",
+      "properties": [
+        "fontFamily",
+        "fontSize",
+        "fontWeight",
+        "fontStyle",
+        "lineHeight",
+        "letterSpacing",
+        "textAlign",
+        "textTransform",
+        "textDecoration",
+        "whiteSpace",
+        "color"
       ]
     },
     "background": {
@@ -132,21 +140,24 @@
       "spacing",
       "background",
       "border",
-      "effects"
+      "effects",
+      "position"
     ],
     "container": [
       "spacing",
       "background",
       "border",
       "size",
-      "effects"
+      "effects",
+      "position"
     ],
     "media": [
       "spacing",
       "border",
       "size",
       "media",
-      "effects"
+      "effects",
+      "position"
     ]
   }
 }

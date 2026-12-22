@@ -67,7 +67,7 @@ class DocumentRepositoryTest extends TestCase {
 	public function testSaveDropsUnknownPropsAndDisallowedStyles(): void {
 		$document = TestElements::fixture( 'minimal' );
 		$document['nodes']['n_title1']['props']['legacy']              = 'x';
-		$document['nodes']['n_title1']['styles']['base']['position']   = 'absolute';
+		$document['nodes']['n_title1']['styles']['base']['float']      = 'left';
 		$document['nodes']['n_title1']['styles']['base']['color']      = 'red; background: url(evil)';
 		$document['nodes']['n_hero01']['styles']['base']['background'] = 'url(https://evil.test/x.png)';
 		$document['nodes']['n_hero01']['styles']['base']['backgroundImage'] = 'url(https://evil.test/x.png)';

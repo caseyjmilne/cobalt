@@ -41,7 +41,7 @@ describe('setStyle', () => {
   });
 
   it('rejects a disallowed property', () => {
-    expect(() => setStyle(fixture(), 'n_title1', 'desktop', 'position', 'fixed')).toThrow(MutationError);
+    expect(() => setStyle(fixture(), 'n_title1', 'desktop', 'float', 'left')).toThrow(MutationError);
     expect(() => setStyle(fixture(), 'n_title1', 'desktop', 'behavior', 'url(x)')).toThrow(MutationError);
   });
 

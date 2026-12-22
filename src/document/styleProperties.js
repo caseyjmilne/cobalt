@@ -56,5 +56,8 @@ export const STYLE_PROPERTIES = Object.freeze([
   "flexShrink",
   "flexBasis",
   "alignSelf",
-  "order"
+  "order",
+  "position",
+  "zIndex",
+  "scrollMarginTop"
 ]);

@@ -33,7 +33,7 @@ describe('parts', () => {
     expect(icon.name).toBe('icon');
     expect(icon.styleProperties).toContain('color');
     expect(icon.styleProperties).not.toContain('fontSize');
-    expect(icon.style.map((group) => group.id)).toEqual(['typography', 'spacing']);
+    expect(icon.style.map((group) => group.id)).toEqual(['spacing', 'typography']);
   });
 
   it('are refused in manifests when malformed, and templates may only name declared ones', () => {

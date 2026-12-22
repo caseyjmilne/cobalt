@@ -44,11 +44,11 @@ describe('generateCss', () => {
 
   it('drops styles off the allowlist and unsafe values', () => {
     const document = fixture();
-    document.nodes.n_title1.styles.base = { position: 'fixed', color: 'red; background: blue', fontSize: '20px' };
+    document.nodes.n_title1.styles.base = { float: 'left', color: 'red; background: blue', fontSize: '20px' };
 
     const css = generateCss(document);
 
-    expect(css).not.toContain('fixed');
+    expect(css).not.toContain('float');
     expect(css).not.toContain('red');
     expect(css).toContain('font-size: 20px');
   });

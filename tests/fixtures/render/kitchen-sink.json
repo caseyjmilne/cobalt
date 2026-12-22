@@ -74,7 +74,7 @@
           "minHeight": "480px",
           "padding": "48px 24px",
           "backgroundColor": "var(--co-color-surface)",
-          "position": "fixed"
+          "float": "left"
         },
         "tablet": {
           "padding": "32px 16px"
