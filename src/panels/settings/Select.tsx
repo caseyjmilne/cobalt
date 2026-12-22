@@ -14,6 +14,8 @@ interface SelectProps {
   clearable?: boolean;
   /** Compact width, e.g. a unit picker next to a number. */
   compact?: boolean;
+  /** Shown as plain text inside another input (a unit after a number), no chevron; opens the list on click. */
+  appended?: boolean;
 }
 
 const EMPTY_LABEL = '—';
@@ -24,13 +26,13 @@ const LIST_MAX_HEIGHT = 240;
  * admin's forms.css restyles native <select> elements (white, 40px tall) and wins on specificity.
  * The list is portaled to <body> so the scrolling settings panel never clips it.
  */
-export default function Select({ value, options, onChange, id, label, muted, clearable = true, compact }: SelectProps) {
+export default function Select({ value, options, onChange, id, label, muted, clearable = true, compact, appended }: SelectProps) {
   const listId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [position, setPosition] = useState<{ left: number; top: number; minWidth: number; placeAbove: boolean } | null>(null);
+  const [position, setPosition] = useState<{ left: number; right: number; top: number; minWidth: number; placeAbove: boolean } | null>(null);
 
   // A value that is not one of the options (set elsewhere) is still shown and selectable.
   const known = options.some((option) => option.value === value);
@@ -64,7 +66,9 @@ export default function Select({ value, options, onChange, id, label, muted, cle
     if (!open || !buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
     const placeAbove = window.innerHeight - rect.bottom < Math.min(LIST_MAX_HEIGHT, all.length * 26 + 8) && rect.top > window.innerHeight - rect.bottom;
-    setPosition({ left: rect.left, top: placeAbove ? rect.top - 2 : rect.bottom + 2, minWidth: rect.width, placeAbove });
+    // An appended select (a unit) lines its list up with the end of the input it sits in.
+    const box = appended ? (buttonRef.current.parentElement?.getBoundingClientRect() ?? rect) : rect;
+    setPosition({ left: rect.left, right: window.innerWidth - box.right, top: placeAbove ? box.top - 2 : box.bottom + 2, minWidth: appended ? 64 : rect.width, placeAbove });
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Focus the list once it is positioned: while hidden for measuring it cannot take focus.
@@ -137,7 +141,7 @@ export default function Select({ value, options, onChange, id, label, muted, cle
         ref={buttonRef}
         id={id}
         type="button"
-        className={`cobalt-select${compact ? ' cobalt-select--compact' : ''}${muted ? ' cobalt-input--muted' : ''}`}
+        className={`cobalt-select${compact ? ' cobalt-select--compact' : ''}${appended ? ' cobalt-select--appended' : ''}${muted ? ' cobalt-input--muted' : ''}`}
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -146,9 +150,9 @@ export default function Select({ value, options, onChange, id, label, muted, cle
         onKeyDown={onButtonKeyDown}
       >
         <span className="cobalt-select__value">{selectedLabel}</span>
-        <svg className="cobalt-select__chevron" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true">
+        {!appended && <svg className="cobalt-select__chevron" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true">
           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        </svg>}
       </button>
 
       {open &&
@@ -164,7 +168,7 @@ export default function Select({ value, options, onChange, id, label, muted, cle
             style={
               position
                 ? {
-                    left: position.left,
+                    ...(appended ? { right: position.right } : { left: position.left }),
                     minWidth: position.minWidth,
                     maxHeight: LIST_MAX_HEIGHT,
                     ...(position.placeAbove ? { bottom: window.innerHeight - position.top } : { top: position.top }),

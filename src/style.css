@@ -1083,9 +1083,57 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   color: #93c5fd;
 }
 
-.cobalt-number {
+/* A number with its unit inside: one input-looking box, the unit as text at its end. */
+#cobalt-root .cobalt-number {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  border: 1px solid #2e2e33;
+  border-radius: 5px;
+  background: #1f1f23;
+}
+
+#cobalt-root .cobalt-number:hover {
+  border-color: #3f3f46;
+}
+
+#cobalt-root .cobalt-number:focus-within {
+  border-color: #3b82f6;
+}
+
+#cobalt-root .cobalt-number .cobalt-number__input,
+#cobalt-root .cobalt-field--set .cobalt-number .cobalt-number__input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  border: 0;
+  background: none;
+}
+
+#cobalt-root .cobalt-select--appended,
+#cobalt-root .cobalt-field--set .cobalt-select--appended {
+  flex: none;
+  width: auto;
+  height: 26px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  background: none;
+  color: #a1a1aa;
+  font-style: normal;
+}
+
+#cobalt-root .cobalt-select--appended:hover,
+#cobalt-root .cobalt-select--appended[aria-expanded="true"] {
+  color: #fff;
+}
+
+#cobalt-root .cobalt-field--set .cobalt-number {
+  border-color: #3f3f46;
+}
+
+#cobalt-root .cobalt-field--invalid .cobalt-number {
+  border-color: #b91c1c;
 }
 
 .cobalt-color {

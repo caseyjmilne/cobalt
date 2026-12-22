@@ -66,7 +66,10 @@ export function parseNumberUnit(value: string): { number: string; unit: string |
   return match ? { number: match[1], unit: match[2].toLowerCase() } : { number: value, unit: null };
 }
 
-/** A number with a unit select. A bare number gets the selected unit; other CSS (auto, var()) is kept as typed. */
+/**
+ * A number with its unit shown inside the input, at the end; clicking the unit lists the others. A
+ * bare number gets the shown unit; other CSS (auto, var()) is kept as typed.
+ */
 export function NumberUnitInput({ value, commit, muted, id, label, units }: InputProps & { units: string[] }) {
   const parsed = parseNumberUnit(value);
   const unit = parsed.unit !== null && units.includes(parsed.unit) ? parsed.unit : units[0];
@@ -77,11 +80,11 @@ export function NumberUnitInput({ value, commit, muted, id, label, units }: Inpu
   const { draft, change, flush } = useDraft(value === '' ? '' : parsed.unit !== null ? parsed.number : value, (number) => commit(toValue(number, unit)));
 
   return (
-    <div className="cobalt-number">
+    <div className={`cobalt-number${mutedClass(muted)}`}>
       <input
         id={id}
         aria-label={label}
-        className={`cobalt-input${mutedClass(muted)}`}
+        className={`cobalt-input cobalt-number__input${mutedClass(muted)}`}
         inputMode="decimal"
         value={draft}
         onChange={(event) => change(event.target.value)}
@@ -89,7 +92,7 @@ export function NumberUnitInput({ value, commit, muted, id, label, units }: Inpu
         onKeyDown={(event) => event.key === 'Enter' && flush()}
       />
       <Select
-        compact
+        appended
         clearable={false}
         label={label ? `${label} unit` : 'Unit'}
         value={unit}
