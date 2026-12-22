@@ -32,6 +32,19 @@
         "paddingLeft"
       ]
     },
+    "size": {
+      "label": "Size",
+      "properties": [
+        "width",
+        "height",
+        "minWidth",
+        "minHeight",
+        "maxWidth",
+        "maxHeight",
+        "aspectRatio",
+        "overflow"
+      ]
+    },
     "background": {
       "label": "Background",
       "properties": [
@@ -54,19 +67,6 @@
         "borderStyle",
         "borderColor",
         "borderRadius"
-      ]
-    },
-    "size": {
-      "label": "Size",
-      "properties": [
-        "width",
-        "height",
-        "minWidth",
-        "minHeight",
-        "maxWidth",
-        "maxHeight",
-        "aspectRatio",
-        "overflow"
       ]
     },
     "effects": {

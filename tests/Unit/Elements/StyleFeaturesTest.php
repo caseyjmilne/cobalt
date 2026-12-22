@@ -28,7 +28,7 @@ class StyleFeaturesTest extends TestCase {
 
 	public function testAPresetNamesItsFeaturesInTheTabOrder(): void {
 		$this->assertSame( array( 'typography', 'spacing', 'background', 'border', 'effects' ), array_keys( StyleFeatures::resolve( 'text' ) ) );
-		$this->assertSame( array( 'spacing', 'background', 'border', 'size', 'effects' ), array_keys( StyleFeatures::resolve( 'container' ) ) );
+		$this->assertSame( array( 'spacing', 'size', 'background', 'border', 'effects' ), array_keys( StyleFeatures::resolve( 'container' ) ) );
 		$this->assertSame( array(), StyleFeatures::resolve( 'none' ) );
 		$this->assertSame( array(), StyleFeatures::resolve( null ) );
 	}
@@ -36,7 +36,7 @@ class StyleFeaturesTest extends TestCase {
 	public function testFeaturesAddToAndRemoveFromAPreset(): void {
 		$features = StyleFeatures::resolve( array( 'preset' => 'container', 'border' => false, 'typography' => true ) );
 
-		$this->assertSame( array( 'typography', 'spacing', 'background', 'size', 'effects' ), array_keys( $features ) );
+		$this->assertSame( array( 'typography', 'spacing', 'size', 'background', 'effects' ), array_keys( $features ) );
 	}
 
 	public function testAListNarrowsAFeatureAndShorthandsCoverTheirLonghands(): void {
