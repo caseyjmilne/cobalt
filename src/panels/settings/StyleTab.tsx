@@ -77,6 +77,11 @@ const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
     { value: 'around', label: 'Around', title: 'Space around' },
     { value: 'evenly', label: 'Evenly', title: 'Space evenly' },
   ],
+  wrap: [
+    { value: 'nowrap', label: 'No wrap', title: 'Keep the items on one line' },
+    { value: 'wrap', label: 'Wrap', title: 'Wrap onto more lines' },
+    { value: 'wrap-reverse', label: 'Reverse', title: 'Wrap onto more lines, in reverse' },
+  ],
   align: [
     { value: 'start', label: 'Start' },
     { value: 'center', label: 'Center' },
@@ -101,6 +106,7 @@ function LayoutSection({ nodeId, layout }: { nodeId: NodeId; layout: ElementLayo
       {layout.settings.includes('justify') && <LayoutField nodeId={nodeId} setting="justify" label="Justify content" />}
       {layout.settings.includes('align') && <LayoutField nodeId={nodeId} setting="align" label="Align items" />}
       {layout.settings.includes('gap') && <GapField nodeId={nodeId} />}
+      {layout.settings.includes('wrap') && <LayoutField nodeId={nodeId} setting="wrap" label="Wrap" />}
     </Section>
   );
 }

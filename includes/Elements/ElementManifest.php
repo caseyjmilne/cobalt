@@ -184,7 +184,7 @@ final class ElementManifest {
 	 * @return string[]
 	 */
 	/** The layouts an element can have (`layout.mode`), and the settings users edit in each. */
-	const LAYOUT_MODES = array( 'flex' => array( 'direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap' ) );
+	const LAYOUT_MODES = array( 'flex' => array( 'direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap', 'wrap' ) );
 
 	const FLEX_DIRECTIONS = array( 'row', 'column', 'row-reverse', 'column-reverse' );
 
@@ -193,6 +193,7 @@ final class ElementManifest {
 		'direction' => self::FLEX_DIRECTIONS,
 		'justify'   => array( 'start', 'center', 'end', 'between', 'around', 'evenly' ),
 		'align'     => array( 'start', 'center', 'end', 'stretch', 'baseline' ),
+		'wrap'      => array( 'nowrap', 'wrap', 'wrap-reverse' ),
 	);
 
 	/**

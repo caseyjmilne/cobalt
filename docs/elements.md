@@ -151,7 +151,7 @@ A container that is always laid out one way, like Cobalt's Flexbox:
 "layout": { "mode": "flex", "default": { "direction": "row", "gap": "16px" } }
 ```
 
-New nodes start with `default`. Users set its settings per breakpoint in the Style tab's Layout section, for example a row on desktop and a column on mobile. The settings are the node's own: classes don't set them. The mode can't be changed. For `flex` the settings are `direction` (`row`, `column`, `row-reverse`, `column-reverse`), `justify` (`start`, `center`, `end`, `between`, `around`, `evenly`), `align` (`start`, `center`, `end`, `stretch`, `baseline`), `gap`, and `columnGap` / `rowGap` (which win over `gap`). The element's children get the Flex child style group (grow, shrink, basis, align self, order), which works with classes and states like any style.
+New nodes start with `default`. Users set its settings per breakpoint in the Style tab's Layout section, for example a row on desktop and a column on mobile. The settings are the node's own: classes don't set them. The mode can't be changed. For `flex` the settings are `direction` (`row`, `column`, `row-reverse`, `column-reverse`), `justify` (`start`, `center`, `end`, `between`, `around`, `evenly`), `align` (`start`, `center`, `end`, `stretch`, `baseline`), `gap`, `columnGap` / `rowGap` (which win over `gap`), and `wrap` (`nowrap`, `wrap`, `wrap-reverse`). The element's children get the Flex child style group (grow, shrink, basis, align self, order), which works with classes and states like any style.
 
 ## Parts
 

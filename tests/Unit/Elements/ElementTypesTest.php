@@ -114,7 +114,7 @@ class ElementTypesTest extends TestCase {
 			'layout mode'          => array( array( 'children' => array( 'allowed' => null ), 'layout' => array( 'mode' => 'grid' ) ), 'layout.mode: must be one of flex' ),
 			'layout no children'   => array( array( 'layout' => array( 'mode' => 'flex' ) ), 'layout: the element takes no children' ),
 			'layout direction'     => array( array( 'children' => array( 'allowed' => null ), 'layout' => array( 'mode' => 'flex', 'default' => array( 'direction' => 'diagonal' ) ) ), 'layout.default.direction:' ),
-			'layout setting'       => array( array( 'children' => array( 'allowed' => null ), 'layout' => array( 'mode' => 'flex', 'default' => array( 'wrap' => true ) ) ), 'layout.default.wrap: not a flex setting' ),
+			'layout setting'       => array( array( 'children' => array( 'allowed' => null ), 'layout' => array( 'mode' => 'flex', 'default' => array( 'order' => 1 ) ) ), 'layout.default.order: not a flex setting' ),
 			'negative position'    => array( array( 'position' => -1 ), 'position: must be an integer of 0 or more' ),
 			'position not a number' => array( array( 'position' => '10' ), 'position:' ),
 			'unknown children key' => array( array( 'children' => array( 'min' => 1 ) ), 'children.min: unknown key' ),
@@ -292,6 +292,12 @@ class ElementTypesTest extends TestCase {
 		// Separate column and row gaps, after gap so they win over it (as src/renderer/generateCss.ts).
 		$normalized['nodes']['n_hero01']['layout']['base'] += array( 'gap' => '16px', 'columnGap' => '24px', 'rowGap' => '8px' );
 		$this->assertStringContainsString( "gap: 16px;\n  column-gap: 24px;\n  row-gap: 8px;", ( new CssCompiler() )->compile( $normalized ) );
+
+		// flex-wrap: a value, or true (older documents) for wrap (as src/renderer/generateCss.ts).
+		$normalized['nodes']['n_hero01']['layout']['base']['wrap'] = 'wrap-reverse';
+		$this->assertStringContainsString( 'flex-wrap: wrap-reverse;', ( new CssCompiler() )->compile( $normalized ) );
+		$normalized['nodes']['n_hero01']['layout']['base']['wrap'] = true;
+		$this->assertStringContainsString( 'flex-wrap: wrap;', ( new CssCompiler() )->compile( $normalized ) );
 	}
 
 	public function testBuiltInsAreFoundByFolderInPositionOrder(): void {

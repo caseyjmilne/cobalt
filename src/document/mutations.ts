@@ -330,7 +330,7 @@ export function setStyle(
   return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
 }
 
-export type LayoutSetting = 'direction' | 'justify' | 'align' | 'gap' | 'columnGap' | 'rowGap';
+export type LayoutSetting = 'direction' | 'justify' | 'align' | 'gap' | 'columnGap' | 'rowGap' | 'wrap';
 
 /**
  * Sets (or with null removes, to inherit again) a layout setting of a node at a breakpoint. Only
@@ -366,6 +366,8 @@ export function resolveLayout(document: Document, id: NodeId, breakpointId: Brea
     const breakpoint = document.breakpoints[i];
     const value = node.layout?.[bucketFor(document, breakpoint.id)]?.[key];
     if (typeof value === 'string') return { value, sourceBreakpointId: breakpoint.id };
+    // wrap: true, from older documents, is wrap.
+    if (key === 'wrap' && value === true) return { value: 'wrap', sourceBreakpointId: breakpoint.id };
   }
   return { value: undefined, sourceBreakpointId: undefined };
 }

@@ -295,7 +295,7 @@ function layoutDeclarations(layout: LayoutValues | undefined): string[] {
   if (layout?.mode === 'flex') {
     add('display', 'flex');
     add('flex-direction', layout.direction);
-    add('flex-wrap', layout.wrap ? 'wrap' : undefined);
+    add('flex-wrap', layout.wrap === true ? 'wrap' : typeof layout.wrap === 'string' && ['nowrap', 'wrap', 'wrap-reverse'].includes(layout.wrap) ? layout.wrap : undefined);
     add('gap', safe(layout.gap));
     // Separate column and row gaps, after gap so they win over it.
     add('column-gap', safe(layout.columnGap));

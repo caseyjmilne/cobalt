@@ -448,7 +448,9 @@ class CssCompiler {
 			$direction = $layout['direction'] ?? null;
 			$add( 'display', 'flex' );
 			$add( 'flex-direction', in_array( $direction, array( 'row', 'column', 'row-reverse', 'column-reverse' ), true ) ? $direction : null );
-			$add( 'flex-wrap', ! empty( $layout['wrap'] ) ? 'wrap' : null );
+			$wrap = $layout['wrap'] ?? null;
+			// true (older documents) means wrap.
+			$add( 'flex-wrap', true === $wrap ? 'wrap' : ( in_array( $wrap, array( 'nowrap', 'wrap', 'wrap-reverse' ), true ) ? $wrap : null ) );
 			$add( 'gap', $safe( $layout['gap'] ?? null ) );
 			// Separate column and row gaps, after gap so they win over it.
 			$add( 'column-gap', $safe( $layout['columnGap'] ?? null ) );

@@ -28,7 +28,8 @@ export interface LayoutValues {
   gap?: string;
   align?: 'start' | 'center' | 'end' | 'stretch' | 'baseline';
   justify?: 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
-  wrap?: boolean;
+  /** flex-wrap. `true` (older documents) means wrap. */
+  wrap?: 'nowrap' | 'wrap' | 'wrap-reverse' | boolean;
   /** Grid only, e.g. "repeat(3, 1fr)". */
   columns?: string;
   rows?: string;

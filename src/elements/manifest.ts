@@ -120,7 +120,7 @@ export function manifestErrors(manifest: ElementManifest): string[] {
 }
 
 /** The layouts an element can have, and the settings users edit in each (as ElementManifest.php). */
-export const LAYOUT_MODES = { flex: ['direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap'] } as const;
+export const LAYOUT_MODES = { flex: ['direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap', 'wrap'] } as const;
 export type LayoutSettingName = (typeof LAYOUT_MODES)['flex'][number];
 export type LayoutModeName = keyof typeof LAYOUT_MODES;
 export const FLEX_DIRECTIONS = ['row', 'column', 'row-reverse', 'column-reverse'] as const;
@@ -128,7 +128,8 @@ export const FLEX_DIRECTIONS = ['row', 'column', 'row-reverse', 'column-reverse'
 export const FLEX_JUSTIFY = ['start', 'center', 'end', 'between', 'around', 'evenly'] as const;
 export const FLEX_ALIGN = ['start', 'center', 'end', 'stretch', 'baseline'] as const;
 /** The values an enumerated layout setting takes. */
-export const LAYOUT_VALUES: Partial<Record<LayoutSettingName, readonly string[]>> = { direction: FLEX_DIRECTIONS, justify: FLEX_JUSTIFY, align: FLEX_ALIGN };
+export const FLEX_WRAP = ['nowrap', 'wrap', 'wrap-reverse'] as const;
+export const LAYOUT_VALUES: Partial<Record<LayoutSettingName, readonly string[]>> = { direction: FLEX_DIRECTIONS, justify: FLEX_JUSTIFY, align: FLEX_ALIGN, wrap: FLEX_WRAP };
 
 function layoutErrors(layout: unknown, allowed: string[] | null): string[] {
   if (!layout || typeof layout !== 'object' || Array.isArray(layout)) return ['layout: must be { mode, default? }'];

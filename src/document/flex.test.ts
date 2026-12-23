@@ -12,7 +12,7 @@ const withFlex = () => insertNode(structuredClone(minimal) as Document, { type: 
 
 describe('Flexbox', () => {
   it('is a container that starts as a row with a gap', () => {
-    expect(getElement('flex')).toMatchObject({ label: 'Flexbox', position: 15, allowedChildren: null, layout: { mode: 'flex', settings: ['direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap'] } });
+    expect(getElement('flex')).toMatchObject({ label: 'Flexbox', position: 15, allowedChildren: null, layout: { mode: 'flex', settings: ['direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap', 'wrap'] } });
     const document = withFlex();
     expect(document.nodes.n_flex0001.layout).toEqual({ base: { mode: 'flex', direction: 'row', gap: '16px' } });
     expect(validateDocument(document)).toEqual([]);
@@ -51,6 +51,20 @@ describe('Flexbox', () => {
     expect(css).toContain('gap: 16px;\n  column-gap: 24px;');
     expect(css).toMatch(/@media \(max-width: 767px\) \{[\s\S]*row-gap: 8px;/);
     expect(() => setLayout(document, 'n_flex0001', 'desktop', 'rowGap', '1px; color: red')).toThrow('Unsafe value for "rowGap"');
+  });
+
+  it('wraps, per breakpoint; true (older documents) is wrap', () => {
+    let document = setLayout(withFlex(), 'n_flex0001', 'mobile', 'wrap', 'wrap');
+    document = setLayout(document, 'n_flex0001', 'desktop', 'wrap', 'nowrap');
+    const css = generateCss(document);
+    expect(css).toContain('flex-wrap: nowrap;');
+    expect(css).toMatch(/@media \(max-width: 767px\) \{[\s\S]*flex-wrap: wrap;/);
+    expect(() => setLayout(document, 'n_flex0001', 'desktop', 'wrap', 'yes')).toThrow('not a flex wrap value');
+
+    const older = withFlex();
+    older.nodes.n_flex0001.layout!.base = { ...older.nodes.n_flex0001.layout!.base, wrap: true };
+    expect(generateCss(older)).toContain('flex-wrap: wrap;');
+    expect(resolveLayout(older, 'n_flex0001', 'desktop', 'wrap').value).toBe('wrap');
   });
 
   it('refuses other settings, bad values and elements without a layout', () => {
