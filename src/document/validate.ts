@@ -1,3 +1,5 @@
+import { HTML_ID_PATTERN } from './mutations';
+import { isSafeUrl } from '../elements/template';
 import { getElement } from '../elements/registry';
 import type { Document, ValidationError } from './types';
 
@@ -74,6 +76,7 @@ export function validateDocument(document: Document): ValidationError[] {
     }
   }
 
+  const htmlIds = new Map<string, string>();
   for (const [id, node] of Object.entries(nodes)) {
     const element = getElement(node.type);
     if (!element) {
@@ -110,6 +113,25 @@ export function validateDocument(document: Document): ValidationError[] {
       }
       for (const bucket of Object.keys(partStyles ?? {})) {
         if (bucket !== 'base' && bucket !== 'states' && !breakpointIds.has(bucket)) error(`nodes.${id}.styles.parts.${part}.${bucket}`, `unknown breakpoint "${bucket}"`);
+      }
+    }
+
+    if (node.htmlId !== undefined) {
+      if (typeof node.htmlId !== 'string' || !HTML_ID_PATTERN.test(node.htmlId)) error(`nodes.${id}.htmlId`, 'must start with a letter, then letters, digits, - or _');
+      else if (htmlIds.has(node.htmlId)) error(`nodes.${id}.htmlId`, `"${node.htmlId}" is already the ID of ${htmlIds.get(node.htmlId)}`);
+      else htmlIds.set(node.htmlId, id);
+    }
+    if (node.link !== undefined) {
+      if (!node.link || typeof node.link.url !== 'string') error(`nodes.${id}.link`, 'must be { url, newTab? }');
+      else if (!element.link) error(`nodes.${id}.link`, `"${node.type}" has no link`);
+      else if (!isSafeUrl(node.link.url.trim())) error(`nodes.${id}.link.url`, 'must be a relative, #, http(s), mailto or tel URL');
+      else {
+        for (let parent = node.parent; parent !== null && nodes[parent]; parent = nodes[parent].parent) {
+          if (nodes[parent].link) {
+            error(`nodes.${id}.link`, 'is inside another link');
+            break;
+          }
+        }
       }
     }
 

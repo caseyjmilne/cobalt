@@ -87,6 +87,14 @@
         "frame": { "$ref": "#/$defs/frame" },
         "visibility": { "$ref": "#/$defs/visibility" },
         "styles": { "$ref": "#/$defs/styles" },
+        "htmlId": { "description": "General > ID: the element's HTML id, unique in the document.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+        "link": {
+          "description": "General > Link, on elements whose element.json has \"link\". Never inside another link.",
+          "type": "object",
+          "required": ["url"],
+          "additionalProperties": false,
+          "properties": { "url": { "type": "string" }, "newTab": { "type": "boolean" } }
+        },
         "bindings": { "$ref": "#/$defs/bindings" },
         "flags": {
           "type": "object",

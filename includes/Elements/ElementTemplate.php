@@ -173,9 +173,28 @@ final class ElementTemplate {
 	 * @param string $children The rendered children (safe HTML), for the slot.
 	 * @param string $node     The node's class (co-<id>): a part's tag gets co-<id>__<part>.
 	 */
-	public static function render( array $template, array $props, array $defs, string $class, string $children, string $node = 'co-node' ): string {
-		return self::renderNode( $template, $props, $defs, $children, $class, $node );
+	public static function render( array $template, array $props, array $defs, string $class, string $children, string $node = 'co-node', ?array $link = null, string $linkMode = '' ): string {
+		$url        = is_string( $link['url'] ?? null ) ? trim( $link['url'] ) : '';
+		self::$link = '' !== $url && self::isSafeUrl( $url ) && in_array( $linkMode, array( 'self', 'content' ), true )
+			? array(
+				'mode'  => $linkMode,
+				'attrs' => ' href="' . self::escapeAttribute( $url ) . '"' . ( ! empty( $link['newTab'] ) ? ' target="_blank" rel="noopener"' : '' ),
+			)
+			: null;
+		try {
+			return self::renderNode( $template, $props, $defs, $children, $class, $node );
+		} finally {
+			self::$link = null;
+		}
 	}
+
+	/**
+	 * The node's link while it renders (element.json "link"): "self" makes the root an <a>; "content"
+	 * wraps its inline HTML in one. Null: no link, or an unsafe URL.
+	 *
+	 * @var array{mode: string, attrs: string}|null
+	 */
+	private static $link = null;
 
 	/** @param mixed $node */
 	private static function renderNode( $node, array $props, array $defs, string $children, ?string $rootClass, string $nodeClass ): string {
@@ -190,7 +209,8 @@ final class ElementTemplate {
 		}
 		if ( isset( $node['html'] ) ) {
 			$value = $props[ $node['html'] ] ?? '';
-			return InlineHtml::sanitize( is_string( $value ) ? $value : '' );
+			$html  = InlineHtml::sanitize( is_string( $value ) ? $value : '' );
+			return self::$link && 'content' === self::$link['mode'] ? '<a' . self::$link['attrs'] . ">$html</a>" : $html;
 		}
 
 		$tag  = self::tag( $node['tag'], $props, $defs );
@@ -201,7 +221,13 @@ final class ElementTemplate {
 			$rootClass = $nodeClass . '__' . $node['part'] . ( '' === $own ? '' : ' ' . $own );
 			unset( $list['class'] );
 		}
-		$attrs = null === $rootClass ? '' : ' class="' . self::escapeAttribute( $rootClass ) . '"';
+		$isRoot = null !== $rootClass && ! isset( $node['part'] );
+		$attrs  = null === $rootClass ? '' : ' class="' . self::escapeAttribute( $rootClass ) . '"';
+		if ( $isRoot && self::$link && 'self' === self::$link['mode'] ) {
+			// The element itself is the link.
+			$tag    = 'a';
+			$attrs .= self::$link['attrs'];
+		}
 		if ( 'img' === $tag ) {
 			// As React sets them: srcset and src last, so the image loads with its other attributes set.
 			$list = array_diff_key( $list, array_flip( array( 'srcset', 'src' ) ) ) + array_intersect_key( $list, array( 'srcset' => 1 ) ) + array_intersect_key( $list, array( 'src' => 1 ) );

@@ -113,8 +113,18 @@ export interface Node {
   styles: Styles;
   /** Hidden at some breakpoints (display: none there). Not the same as flags.hidden, which hides everywhere. */
   visibility?: Visibility;
+  /** The element's HTML id (General > ID): unique in the document, for #anchors and scripts. */
+  htmlId?: string;
+  /** The element's link (General > Link), where its element.json "link" puts it. */
+  link?: NodeLink;
   bindings: Bindings;
   flags: NodeFlags;
+}
+
+export interface NodeLink {
+  url: string;
+  /** Opens in a new tab (target="_blank" rel="noopener"). */
+  newTab?: boolean;
 }
 
 export interface Document {

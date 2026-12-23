@@ -5,7 +5,7 @@ namespace Cobalt\Elements;
 /**
  * The parity kit: checks a template against cases of expected markup.
  *
- * A case is { name, props, html, class?, children? }; its props go over the
+ * A case is { name, props, html, class?, children?, link? }; its props go over the
  * props' defaults, as on the page. With children, the slot
  * holds <i>child</i>. The same cases checked in JS by checkTemplateCases()
  * (src/elements/templateCases.ts) prove the canvas and the front end agree.
@@ -39,7 +39,7 @@ class TemplateCases {
 		$failures = array();
 		foreach ( $cases as $index => $case ) {
 			$name = $case['name'] ?? "case {$index}";
-			$html = ElementTemplate::render( $template, array_merge( $defaults, $case['props'] ?? array() ), $props, $case['class'] ?? 'co-n_case0001', empty( $case['children'] ) ? '' : self::CHILDREN, 'co-n_case0001' );
+			$html = ElementTemplate::render( $template, array_merge( $defaults, $case['props'] ?? array() ), $props, $case['class'] ?? 'co-n_case0001', empty( $case['children'] ) ? '' : self::CHILDREN, 'co-n_case0001', $case['link'] ?? null, (string) ( $manifest['link'] ?? '' ) );
 			if ( ( $case['html'] ?? null ) !== $html ) {
 				$failures[ $name ] = 'expected ' . ( $case['html'] ?? '(no html)' ) . ', got ' . $html;
 			}

@@ -29,6 +29,8 @@ export interface ElementManifest {
   /** The element's markup (template.ts): rendered on the canvas and the front end alike, no renderer code needed. */
   template?: TemplateTag;
   defaultStyles?: Styles;
+  /** Where a node's link goes (General > Link): "self" makes the element an <a>; "content" wraps its text in one. Needs a template. */
+  link?: 'self' | 'content';
   /** A container always laid out in this mode; users set its settings (flex: direction, gap) per breakpoint. */
   layout?: { mode: LayoutModeName; default?: Partial<Record<LayoutSettingName, string>> };
   /** Inner pieces of the element styled on their own (a template tag names one with `part`). */
@@ -114,6 +116,8 @@ export function manifestErrors(manifest: ElementManifest): string[] {
   if (manifest?.position != null && (!Number.isInteger(manifest.position) || manifest.position < 0)) errors.push('position: must be an integer of 0 or more');
   if (manifest?.styles !== undefined) errors.push(...styleErrors(manifest.styles));
   if (manifest?.parts !== undefined) errors.push(...partsErrors(manifest.parts));
+  if (manifest?.link != null && manifest.link !== 'self' && manifest.link !== 'content') errors.push('link: must be "self" (the element is the link) or "content" (its text is)');
+  else if (manifest?.link != null && !manifest.template) errors.push('link: needs a template (it renders the link)');
   if (manifest?.layout != null) errors.push(...layoutErrors(manifest.layout, manifest.children?.allowed === undefined ? [] : manifest.children.allowed));
   if (manifest?.template !== undefined && manifest.props && typeof manifest.props === 'object') errors.push(...templateErrors(manifest.template, manifest.props, Object.keys(manifest.parts ?? {})));
   return errors;
@@ -215,6 +219,7 @@ export function definitionFromManifest(manifest: ElementManifest, behaviour: Ele
     controls: { content, style: styleGroups(features) },
     // Typed in place: the template's first inline HTML prop, or (code-rendered) the first rich-text prop.
     inlineEdit: manifest.template ? templateHtmlProps(manifest.template)[0] : content.find((control) => control.control === 'rich-text')?.key,
+    link: manifest.link ?? null,
     layout: manifest.layout ? { mode: manifest.layout.mode, settings: [...LAYOUT_MODES[manifest.layout.mode]], default: { ...manifest.layout.default } } : null,
     parts: Object.entries(manifest.parts ?? {}).map(([name, part]) => {
       const partFeatures = resolveStyleFeatures(part.styles);

@@ -47,6 +47,10 @@ class ElementTemplateTest extends TestCase {
 		$this->assertSame( array(), TemplateCases::checkFile( dirname( __DIR__, 2 ) . '/fixtures/templates/text.json' ) );
 	}
 
+	public function testTheBuiltInFlexboxPassesItsCasesLinksIncluded(): void {
+		$this->assertSame( array(), TemplateCases::checkFile( dirname( __DIR__, 2 ) . '/fixtures/templates/flex.json' ) );
+	}
+
 	/**
 	 * @return array<string, array{mixed, string}>
 	 */

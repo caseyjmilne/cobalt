@@ -58,12 +58,12 @@ afterEach(() => {
 
 describe('content controls from the manifest', () => {
   it('shows a field only while its `when` holds', () => {
-    expect(labels()).toEqual(['Kind', 'Label', 'Rating', 'Icon']);
+    expect(labels()).toEqual(['Kind', 'Label', 'Rating', 'Icon', 'ID']);
 
     act(() => {
       useDocumentStore.getState().updateProps('n_link0001', { kind: 'button' });
     });
-    expect(labels()).toEqual(['Kind', 'Label', 'Size', 'Rating', 'Icon']);
+    expect(labels()).toEqual(['Kind', 'Label', 'Size', 'Rating', 'Icon', 'ID']);
   });
 
   it('shows the placeholder', () => {

@@ -300,6 +300,36 @@ class ElementTypesTest extends TestCase {
 		$this->assertStringContainsString( 'flex-wrap: wrap;', ( new CssCompiler() )->compile( $normalized ) );
 	}
 
+	public function testIdsAndLinksAreValidated(): void {
+		$types    = ElementTypes::builtIn();
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['htmlId'] = 'same';
+		$document['nodes']['n_title1']['htmlId'] = 'same';
+		$document['nodes']['n_hero01']['link']   = array( 'url' => '/a' );
+		$document['nodes']['n_title1']['link']   = array( 'url' => 'javascript:alert(1)' );
+		$document['nodes']['root']['link']       = array( 'url' => '/root' );
+
+		$errors = array_column( ( new DocumentValidator( $types ) )->validate( $document ), 'message', 'path' );
+		$this->assertSame( '"same" is already the ID of n_hero01', $errors['nodes.n_title1.htmlId'] ?? null );
+		$this->assertSame( '"root" has no link', $errors['nodes.root.link'] ?? null );
+		$this->assertStringStartsWith( 'must be a relative', $errors['nodes.n_title1.link.url'] ?? '' );
+
+		$document['nodes']['n_title1']['link'] = array( 'url' => '/b' );
+		$errors = array_column( ( new DocumentValidator( $types ) )->validate( $document ), 'message', 'path' );
+		$this->assertSame( 'is inside another link', $errors['nodes.n_title1.link'] ?? null );
+	}
+
+	public function testALinkedBoxIsTheLinkAndALinkedTextWrapsItsText(): void {
+		$document = TestElements::fixture( 'minimal' );
+		$document['nodes']['n_hero01']['link']   = array( 'url' => '/about', 'newTab' => true );
+		$document['nodes']['n_hero01']['htmlId'] = 'hero';
+		$html = DocumentRenderer::forTypes( ElementTypes::builtIn() )->render( $document );
+		$this->assertStringContainsString( '<a class="co-n_hero01" id="hero" href="/about" target="_blank" rel="noopener"><h1 class="co-n_title1">Welcome</h1></a>', $html );
+		// An <a> is inline: the linked box stays a block (as src/renderer/generateCss.ts).
+		// Freeform here (block) on desktop and tablet; flex on mobile.
+		$this->assertStringContainsString( "@media (min-width: 768px) {\n  .co-n_hero01.co-n_hero01 {\n    position: relative;\n    display: block;", ( new CssCompiler() )->compile( $document ) );
+	}
+
 	public function testBuiltInsAreFoundByFolderInPositionOrder(): void {
 		$this->assertSame( array( 'root', 'box', 'flex', 'text' ), ElementTypes::builtInNames() );
 		$this->assertSame( array( 0, 10, 15, 20 ), array_map( static fn( $manifest ) => $manifest->position(), array_values( ElementTypes::builtIn()->manifests() ) ) );

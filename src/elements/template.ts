@@ -161,7 +161,13 @@ export function renderTemplate(
   h: typeof createElement,
   /** Editor: mark the tags holding inline HTML (data-co-edit="<prop>"), where typing goes. */
   editable = false,
+  /** The node's link, and where it goes (element.json "link"): "self" makes the root an <a>; "content" wraps the inline HTML in one. */
+  link?: { url?: string; newTab?: boolean } | null,
+  linkMode?: 'self' | 'content',
 ): ReactNode {
+  const url = typeof link?.url === 'string' ? link.url.trim() : '';
+  const linkAttrs = url !== '' && isSafeUrl(url) && linkMode ? { href: url, ...(link?.newTab && { target: '_blank', rel: 'noopener' }) } : null;
+
   const renderNode = (node: TemplateNode, key: number | undefined, root: boolean): ReactNode => {
     if (typeof node === 'string') return interpolate(node, props);
     if ('if' in node && node.if !== undefined && !conditionHolds(node.if, props)) return null;
@@ -169,6 +175,9 @@ export function renderTemplate(
     if ('html' in node) return null; // Rendered by its tag (its only child).
 
     const element: Record<string, unknown> = root ? { ...attributes } : { key };
+    // The element itself is the link: its root renders as an <a>.
+    const selfLink = root && linkAttrs && linkMode === 'self';
+    if (selfLink) Object.assign(element, linkAttrs);
     if (node.part) {
       // A part's class first, then the template's own.
       const own = node.attrs?.class ? interpolate(node.attrs.class, props).trim() : '';
@@ -181,13 +190,16 @@ export function renderTemplate(
       element[REACT_NAMES[name] ?? name] = interpolated;
     }
 
-    const tag = resolveTag(node.tag, props, defs);
+    const tag = selfLink ? 'a' : resolveTag(node.tag, props, defs);
     if (VOID_TAGS.includes(tag)) return h(tag, element);
     const kids = node.children ?? [];
     const html = kids.length === 1 && typeof kids[0] === 'object' && 'html' in kids[0] ? kids[0] : null;
     if (html) {
       const shown = html.if === undefined || conditionHolds(html.if, props);
-      return h(tag, { ...element, ...(editable && { 'data-co-edit': html.html }), dangerouslySetInnerHTML: { __html: shown ? sanitizeInlineHtml(stringValue(props[html.html])) : '' } });
+      const inner = { __html: shown ? sanitizeInlineHtml(stringValue(props[html.html])) : '' };
+      // The content is the link: an <a> inside the tag holds it (and takes the typing).
+      if (linkAttrs && linkMode === 'content') return h(tag, element, h('a', { ...linkAttrs, ...(editable && { 'data-co-edit': html.html }), dangerouslySetInnerHTML: inner }));
+      return h(tag, { ...element, ...(editable && { 'data-co-edit': html.html }), dangerouslySetInnerHTML: inner });
     }
     return h(tag, element, ...kids.map((child, index) => renderNode(child, index, false)));
   };

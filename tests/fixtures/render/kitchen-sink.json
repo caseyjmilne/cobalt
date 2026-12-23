@@ -95,7 +95,7 @@
       "classes": [],
       "props": {
         "tag": "h1",
-        "content": "Welcome to <strong>Cobalt</strong> — café ☕<script>alert(1)</script><div>Second line</div>"
+        "content": "Welcome to <strong>Cobalt</strong> \u2014 caf\u00e9 \u2615<script>alert(1)</script><div>Second line</div>"
       },
       "frame": {
         "base": {
@@ -129,7 +129,8 @@
       "flags": {
         "hidden": false,
         "locked": false
-      }
+      },
+      "htmlId": "intro"
     },
     "n_badge01": {
       "id": "n_badge01",

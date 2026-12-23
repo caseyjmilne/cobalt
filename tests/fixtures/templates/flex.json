@@ -1,0 +1,24 @@
+{
+  "manifest": "../../../elements/flex/element.json",
+  "cases": [
+    {
+      "name": "a linked flexbox is the link",
+      "props": {
+        "tag": "section"
+      },
+      "children": true,
+      "link": {
+        "url": "/about"
+      },
+      "html": "<a class=\"co-n_case0001\" href=\"/about\"><i>child</i></a>"
+    },
+    {
+      "name": "without a link it keeps its tag",
+      "props": {
+        "tag": "section"
+      },
+      "children": true,
+      "html": "<section class=\"co-n_case0001\"><i>child</i></section>"
+    }
+  ]
+}

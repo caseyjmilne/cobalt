@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useDocumentStore } from '../../document/store';
 import { getElement } from '../../elements/registry';
 import type { NodeId } from '../../document/types';
@@ -6,6 +6,7 @@ import { sanitizeInlineHtml } from '../../elements/sanitizeInlineHtml';
 import type { ControlDef } from '../../elements/types';
 import Field from './Field';
 import { Control, Presets } from './controls';
+import { TextInput } from './inputs';
 
 interface ContentTabProps {
   nodeId: NodeId;
@@ -20,7 +21,9 @@ export default function ContentTab({ nodeId, controls: allControls, locked }: Co
   // Controls with a `when` show only while the other prop has the value.
   const merged = { ...getElement(type ?? '')?.defaultProps, ...props };
   const controls = allControls.filter((def) => conditionHolds(def, merged));
-  if (controls.length === 0) return <p className="cobalt-settings__empty">No content settings for this element.</p>;
+  const isRoot = useDocumentStore((state) => state.document.rootId === nodeId);
+  const hasLink = Boolean(getElement(type ?? '')?.link);
+  if (controls.length === 0 && isRoot) return <p className="cobalt-settings__empty">No content settings for this element.</p>;
 
   // Content is the same at every breakpoint, and editable from any of them.
   return (
@@ -28,7 +31,52 @@ export default function ContentTab({ nodeId, controls: allControls, locked }: Co
       {controls.map((def) => (
         <ContentField key={def.key} nodeId={nodeId} def={def} locked={locked} />
       ))}
+      {hasLink && <LinkField nodeId={nodeId} />}
+      {!isRoot && <IdField nodeId={nodeId} />}
     </section>
+  );
+}
+
+/** General > Link: where the element (or its text) links to, and whether in a new tab. */
+function LinkField({ nodeId }: { nodeId: NodeId }) {
+  const id = useId();
+  const url = useDocumentStore((state) => state.document.nodes[nodeId]?.link?.url ?? '');
+  const newTab = useDocumentStore((state) => Boolean(state.document.nodes[nodeId]?.link?.newTab));
+  const [error, setError] = useState<string | null>(null);
+  const set = (next: { url: string; newTab: boolean }) => {
+    const ok = useDocumentStore.getState().setLink(nodeId, next.url.trim() ? next : null);
+    setError(ok ? null : 'Not a valid link here: use a relative, #, http(s), mailto or tel URL, outside other links.');
+  };
+
+  return (
+    <Field label="Link" htmlFor={id} setHere={url !== ''} invalid={error !== null}>
+      <TextInput id={id} label="Link" value={url} placeholder="https://, /page or #anchor" commit={(next) => set({ url: next, newTab })} />
+      {url !== '' && (
+        <label className="cobalt-check">
+          <input type="checkbox" checked={newTab} onChange={(event) => set({ url, newTab: event.target.checked })} />
+          Open in new tab
+        </label>
+      )}
+      {error && <div className="cobalt-field__hint">{error}</div>}
+    </Field>
+  );
+}
+
+/** General > ID: the element's HTML id, for #anchor links and scripts. */
+function IdField({ nodeId }: { nodeId: NodeId }) {
+  const id = useId();
+  const value = useDocumentStore((state) => state.document.nodes[nodeId]?.htmlId ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const commit = (next: string) => {
+    const ok = useDocumentStore.getState().setHtmlId(nodeId, next.trim() === '' ? null : next);
+    setError(ok ? null : 'Use a letter first, then letters, digits, - or _, not used by another element.');
+  };
+
+  return (
+    <Field label="ID" htmlFor={id} setHere={value !== ''} invalid={error !== null}>
+      <TextInput id={id} label="ID" value={value} placeholder="e.g. pricing" commit={commit} />
+      {error ? <div className="cobalt-field__hint">{error}</div> : value && <div className="cobalt-field__hint">Link to it with #{value}</div>}
+    </Field>
   );
 }
 

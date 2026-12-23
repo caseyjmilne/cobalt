@@ -1186,6 +1186,22 @@ ul.cobalt-select__list .cobalt-select__option--selected {
 
 
 
+/* A checkbox option under a field (e.g. Link > Open in new tab). */
+#cobalt-root .cobalt-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: #d4d4d8;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#cobalt-root .cobalt-check input {
+  margin: 0;
+  accent-color: #3b82f6;
+}
+
 /* Paired inputs, two to a row, each labelled above (margin and padding sides, gap). */
 .cobalt-pairs {
   display: grid;

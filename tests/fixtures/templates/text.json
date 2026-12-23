@@ -1,7 +1,40 @@
 {
   "manifest": "../../../elements/text/element.json",
   "cases": [
-    { "name": "defaults", "props": {}, "html": "<p class=\"co-n_case0001\">Text</p>" },
-    { "name": "heading with rich text", "props": { "tag": "h2", "content": "A <strong>bold</strong> & <script>x</script>move" }, "html": "<h2 class=\"co-n_case0001\">A <strong>bold</strong> &amp; move</h2>" }
+    {
+      "name": "defaults",
+      "props": {},
+      "html": "<p class=\"co-n_case0001\">Text</p>"
+    },
+    {
+      "name": "heading with rich text",
+      "props": {
+        "tag": "h2",
+        "content": "A <strong>bold</strong> & <script>x</script>move"
+      },
+      "html": "<h2 class=\"co-n_case0001\">A <strong>bold</strong> &amp; move</h2>"
+    },
+    {
+      "name": "linked text: the link wraps the text, in a new tab",
+      "props": {
+        "tag": "h2",
+        "content": "Read <em>more</em>"
+      },
+      "link": {
+        "url": "https://example.com/?a=1&b=2",
+        "newTab": true
+      },
+      "html": "<h2 class=\"co-n_case0001\"><a href=\"https://example.com/?a=1&amp;b=2\" target=\"_blank\" rel=\"noopener\">Read <em>more</em></a></h2>"
+    },
+    {
+      "name": "an unsafe link is left out",
+      "props": {
+        "content": "Hi"
+      },
+      "link": {
+        "url": "javascript:alert(1)"
+      },
+      "html": "<p class=\"co-n_case0001\">Hi</p>"
+    }
   ]
 }

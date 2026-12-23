@@ -2,6 +2,8 @@
 
 namespace Cobalt\Document;
 
+use Cobalt\Elements\ElementTemplate;
+use Cobalt\Render\DocumentRenderer;
 use Cobalt\Classes\ClassRepository;
 use Cobalt\Document\Document;
 use Cobalt\Document\DocumentMigrator;
@@ -59,6 +61,7 @@ class DocumentValidator {
 		$this->validateTypes( $nodes );
 		$this->validateBreakpointRefs( $nodes, $breakpointIds );
 		$this->validateBindings( $nodes );
+		$this->validateIdsAndLinks( $nodes );
 		$this->validateClasses( $nodes, $rootId );
 
 		return $this->errors;
@@ -376,6 +379,48 @@ class DocumentValidator {
 			$bucket = (string) $bucket;
 			if ( 'base' !== $bucket && ! in_array( $bucket, $breakpointIds, true ) ) {
 				$this->error( "$path.$bucket", sprintf( 'unknown breakpoint "%s"', $bucket ) );
+			}
+		}
+	}
+
+	/**
+	 * Element IDs (General > ID): a valid HTML id, unique in the document. Links (General > Link):
+	 * on elements that have one, a safe URL, and never inside another link (browsers split nested
+	 * <a> elements apart).
+	 */
+	private function validateIdsAndLinks( array $nodes ): void {
+		$seen = array();
+		foreach ( $nodes as $id => $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+			if ( array_key_exists( 'htmlId', $node ) ) {
+				$htmlId = $node['htmlId'];
+				if ( ! is_string( $htmlId ) || ! preg_match( DocumentRenderer::HTML_ID_PATTERN, $htmlId ) ) {
+					$this->error( "nodes.$id.htmlId", 'must start with a letter, then letters, digits, - or _' );
+				} elseif ( isset( $seen[ $htmlId ] ) ) {
+					$this->error( "nodes.$id.htmlId", sprintf( '"%s" is already the ID of %s', $htmlId, $seen[ $htmlId ] ) );
+				} else {
+					$seen[ $htmlId ] = $id;
+				}
+			}
+			if ( ! array_key_exists( 'link', $node ) ) {
+				continue;
+			}
+			$link = $node['link'];
+			if ( ! is_array( $link ) || ! is_string( $link['url'] ?? null ) || ( isset( $link['newTab'] ) && ! is_bool( $link['newTab'] ) ) || array_diff( array_keys( $link ), array( 'url', 'newTab' ) ) ) {
+				$this->error( "nodes.$id.link", 'must be { url, newTab? }' );
+			} elseif ( null === $this->registry->linkMode( (string) ( $node['type'] ?? '' ) ) ) {
+				$this->error( "nodes.$id.link", sprintf( '"%s" has no link', $node['type'] ?? '' ) );
+			} elseif ( ! ElementTemplate::isSafeUrl( trim( $link['url'] ) ) ) {
+				$this->error( "nodes.$id.link.url", 'must be a relative, #, http(s), mailto or tel URL' );
+			} else {
+				for ( $parent = $node['parent'] ?? null, $guard = 0; is_string( $parent ) && isset( $nodes[ $parent ] ) && $guard < 1000; $parent = $nodes[ $parent ]['parent'] ?? null, $guard++ ) {
+					if ( isset( $nodes[ $parent ]['link'] ) ) {
+						$this->error( "nodes.$id.link", 'is inside another link' );
+						break;
+					}
+				}
 			}
 		}
 	}

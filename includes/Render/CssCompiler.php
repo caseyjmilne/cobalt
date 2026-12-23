@@ -392,7 +392,12 @@ class CssCompiler {
 		if ( $frame ) {
 			$add( 'margin: 0' );
 		}
-		array_map( $add, $this->layoutDeclarations( self::resolve( $node['layout'] ?? null, $breakpoints, $index ) ) );
+		$layout = self::resolve( $node['layout'] ?? null, $breakpoints, $index );
+		// A linked container renders as an <a>, inline by default: keep it a block (flex and grid set their own display).
+		if ( isset( $node['link'] ) && isset( $node['layout'] ) && ! in_array( $layout['mode'] ?? 'flow', array( 'flex', 'grid' ), true ) ) {
+			$add( 'display: block' );
+		}
+		array_map( $add, $this->layoutDeclarations( $layout ) );
 		array_map( $add, $this->styleDeclarations( self::resolve( $node['styles'] ?? null, $breakpoints, $index ) ) );
 		array_map( $add, $frame );
 		// Hidden at this breakpoint (Advanced > Visibility): replaces any layout display.

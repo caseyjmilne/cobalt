@@ -120,6 +120,26 @@ class DocumentRenderer {
 		$defaults = $this->defaults[ $node['type'] ] ?? $renderer->defaultProps();
 		$props    = array_merge( $defaults, is_array( $node['props'] ?? null ) ? $node['props'] : array() );
 
-		return $renderer->render( $node, $props, $this->classAttribute( $id, $node ), $children );
+		return self::withHtmlId( $renderer->render( $node, $props, $this->classAttribute( $id, $node ), $children ), $node['htmlId'] ?? null );
+	}
+
+	/** The pattern an element ID (General > ID) must match. Mirrors HTML_ID_PATTERN in mutations.ts. */
+	const HTML_ID_PATTERN = '/^[A-Za-z][A-Za-z0-9_-]*$/';
+
+	/**
+	 * An element's HTML with its ID (General > ID) on the root tag, right after its class, as the
+	 * editor canvas places it.
+	 *
+	 * @param mixed $htmlId
+	 */
+	private static function withHtmlId( string $html, $htmlId ): string {
+		if ( ! is_string( $htmlId ) || ! preg_match( self::HTML_ID_PATTERN, $htmlId ) ) {
+			return $html;
+		}
+		$id = ' id="' . $htmlId . '"';
+		if ( preg_match( '/^<[a-zA-Z][a-zA-Z0-9]*\b[^>]*?\sclass="[^"]*"/', $html, $match ) ) {
+			return $match[0] . $id . substr( $html, strlen( $match[0] ) );
+		}
+		return (string) preg_replace( '/^<[a-zA-Z][a-zA-Z0-9]*/', '$0' . $id, $html, 1 );
 	}
 }

@@ -6,6 +6,8 @@ export interface NodeAttributes {
   'data-co-id': string;
   /** Editor only, for editor CSS such as the empty text placeholder. */
   'data-co-type': string;
+  /** The element's ID (General > ID), when it has one. */
+  id?: string;
 }
 
 export interface ElementRenderProps<P extends Props = Props> {
@@ -145,6 +147,8 @@ export interface ElementDefinition<P extends Props = Props> {
   parts: ElementPart[];
   /** The rich-text prop typed in place on the canvas, if any. */
   inlineEdit?: string;
+  /** Where a node's link goes (element.json link), or null: no Link setting. */
+  link: 'self' | 'content' | null;
   /** A container always laid out in one mode (element.json layout), or null: plain flow. */
   layout: ElementLayout | null;
 }

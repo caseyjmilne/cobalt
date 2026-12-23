@@ -22,6 +22,6 @@ final class TemplateRenderer implements ElementRenderer {
 
 	public function render( array $node, array $props, string $class, string $children ): string {
 		$data = $this->manifest->toArray();
-		return ElementTemplate::render( $data['template'], $props, $data['props'], $class, $children, 'co-' . $node['id'] );
+		return ElementTemplate::render( $data['template'], $props, $data['props'], $class, $children, 'co-' . $node['id'], is_array( $node['link'] ?? null ) ? $node['link'] : null, (string) $this->manifest->linkMode() );
 	}
 }

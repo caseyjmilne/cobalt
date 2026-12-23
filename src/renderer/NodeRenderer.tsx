@@ -22,7 +22,7 @@ export default function NodeRenderer({ id }: { id: NodeId }) {
   const Render = element.render;
 
   return (
-    <Render node={node} props={{ ...element.defaultProps, ...node.props }} attributes={{ className, 'data-co-id': id, 'data-co-type': node.type }} h={createElement}>
+    <Render node={node} props={{ ...element.defaultProps, ...node.props }} attributes={{ className, 'data-co-id': id, 'data-co-type': node.type, ...(node.htmlId && { id: node.htmlId }) }} h={createElement}>
       {node.children.length > 0
         ? node.children.map((childId) => <NodeRenderer key={childId} id={childId} />)
         : undefined}

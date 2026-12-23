@@ -256,7 +256,10 @@ function nodeDeclarations(document: Document, node: Node, index: number, classes
   if (layoutModeAt(document, node, index) === 'freeform') add('position: relative');
   // Framed nodes sit exactly at x/y: reset browser default margins, before the node's own styles.
   if (frame.length > 0) add('margin: 0');
-  layoutDeclarations(layoutAt(document, node, index)).forEach(add);
+  const layout = layoutAt(document, node, index);
+  // A linked container renders as an <a>, inline by default: keep it a block (flex and grid set their own display).
+  if (node.link && node.layout && layout.mode !== 'flex' && layout.mode !== 'grid') add('display: block');
+  layoutDeclarations(layout).forEach(add);
   styleDeclarations(valuesAt<StyleValues>(document, node.styles as never, index)).forEach(add);
   frame.forEach(add);
   // Hidden at this breakpoint (Advanced > Visibility): replaces any layout display.

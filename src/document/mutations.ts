@@ -3,7 +3,8 @@ import { isAllowedStyleProperty, isSafeStyleValue } from './styleSafety';
 import { bucketFor, writeStyleValue, type EditState } from './styles';
 import { LAYOUT_VALUES } from '../elements/manifest';
 import type { PatternNode } from '../elements/patterns';
-import type { BreakpointId, Document, FrameValues, LayoutMode, LayoutValues, Node, NodeId, Props, Styles } from './types';
+import { isSafeUrl } from '../elements/template';
+import type { BreakpointId, Document, FrameValues, LayoutMode, LayoutValues, Node, NodeId, NodeLink, Props, Styles } from './types';
 
 /** Thrown when a mutation would break a spec §10 invariant. The document is left unchanged. */
 export class MutationError extends Error {}
@@ -328,6 +329,50 @@ export function setStyle(
   const styles: Styles = { ...node.styles, parts };
   if (Object.keys(parts).length === 0) delete styles.parts;
   return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
+}
+
+/** An element ID (General > ID): a letter, then letters, digits, - or _. Mirrors DocumentRenderer::HTML_ID_PATTERN. */
+export const HTML_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/** Sets (or with null / '' removes) an element's ID: valid, and unique in the document. */
+export function setHtmlId(document: Document, id: NodeId, value: string | null): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  if (id === document.rootId) throw new MutationError('The page has no ID.');
+  const trimmed = value?.trim() ?? '';
+  if (trimmed !== '' && !HTML_ID_PATTERN.test(trimmed)) throw new MutationError('An ID starts with a letter, then letters, digits, - or _.');
+  const taken = trimmed !== '' && Object.values(document.nodes).some((other) => other.id !== id && other.htmlId === trimmed);
+  if (taken) throw new MutationError(`"${trimmed}" is already the ID of another element.`);
+  const { htmlId: _previous, ...rest } = node;
+  return { ...document, nodes: { ...document.nodes, [id]: trimmed === '' ? rest : { ...rest, htmlId: trimmed } } };
+}
+
+/**
+ * Sets (or with null / an empty URL removes) an element's link: only on elements that have one,
+ * to a safe URL, and never inside or around another link (browsers split nested <a> apart).
+ */
+export function setLink(document: Document, id: NodeId, link: NodeLink | null): Document {
+  const node = document.nodes[id];
+  if (!node) throw new MutationError(`Node "${id}" does not exist.`);
+  const url = link?.url.trim() ?? '';
+  const { link: _previous, ...rest } = node;
+  if (url === '') return { ...document, nodes: { ...document.nodes, [id]: rest } };
+
+  if (!getElement(node.type)?.link) throw new MutationError(`"${node.type}" has no link.`);
+  if (!isSafeUrl(url)) throw new MutationError('A link is a relative, #, http(s), mailto or tel URL.');
+  if (linkedAncestor(document, id) || linkedDescendant(document, id)) throw new MutationError('A link cannot be inside another link.');
+  return { ...document, nodes: { ...document.nodes, [id]: { ...rest, link: { url, ...(link?.newTab && { newTab: true }) } } } };
+}
+
+function linkedAncestor(document: Document, id: NodeId): boolean {
+  for (let current = document.nodes[id]?.parent ?? null; current !== null; current = document.nodes[current]?.parent ?? null) {
+    if (document.nodes[current]?.link) return true;
+  }
+  return false;
+}
+
+function linkedDescendant(document: Document, id: NodeId): boolean {
+  return (document.nodes[id]?.children ?? []).some((child) => Boolean(document.nodes[child]?.link) || linkedDescendant(document, child));
 }
 
 export type LayoutSetting = 'direction' | 'justify' | 'align' | 'gap' | 'columnGap' | 'rowGap' | 'wrap';

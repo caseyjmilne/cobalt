@@ -33,6 +33,7 @@
     "allowed": []
   },
   "styles": "text",
+  "link": "content",
   "template": {
     "tag": "{{tag}}",
     "children": [

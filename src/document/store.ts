@@ -21,13 +21,15 @@ import {
 import { emptyDocument } from './emptyDocument';
 import { useHistoryStore } from './history';
 import { bucketFor, resolveStyle, writeStyleValue, type EditState, type ResolvedStyle, type StyleTargetId } from './styles';
-import type { BreakpointId, Document, FrameValues, Node, NodeId, Styles } from './types';
+import type { BreakpointId, Document, FrameValues, Node, NodeId, NodeLink, Styles } from './types';
 import {
   addClass,
   checkStyleEdit,
   insertNode,
   insertTree,
   moveNode,
+  setHtmlId,
+  setLink,
   setLayout,
   type LayoutSetting,
   MutationError,
@@ -130,6 +132,10 @@ interface DocumentState {
    * classes and its own styles, and where it comes from.
    */
   resolveStyle: (id: NodeId, breakpointId: BreakpointId, property: string, state?: EditState, part?: string) => ResolvedStyle;
+  /** Sets (or with null removes) an element's ID. Returns false when not valid or taken. */
+  setHtmlId: (id: NodeId, value: string | null) => boolean;
+  /** Sets (or with null removes) an element's link. Returns false when not allowed. */
+  setLink: (id: NodeId, link: NodeLink | null) => boolean;
   /** Sets a layout setting (a Flexbox's direction or gap) at a breakpoint; null inherits again. Returns false when not allowed. */
   setLayout: (id: NodeId, breakpointId: BreakpointId, key: LayoutSetting, value: string | null) => boolean;
   /** Hides or shows a node at a breakpoint; null goes back to inheriting. Returns false when not allowed. */
@@ -457,6 +463,18 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
       ),
     resolveStyle: (id, breakpointId, property, state = useEditorStore.getState().activeState, part = useEditorStore.getState().activePart ?? undefined) =>
       resolveStyle(get().document, id, breakpointId, property, { classes: get().classes, state, part }),
+    setHtmlId: (id, value) =>
+      apply(
+        (document) => ({ document: setHtmlId(document, id, value), result: true }),
+        (before) => ({ label: `${value?.trim() ? 'Set' : 'Remove'} the ID of ${nodeLabel(before, id)}`, mergeKey: `html-id:${id}` }),
+        false,
+      ),
+    setLink: (id, link) =>
+      apply(
+        (document) => ({ document: setLink(document, id, link), result: true }),
+        (before) => ({ label: `${link?.url.trim() ? 'Set' : 'Remove'} the link of ${nodeLabel(before, id)}`, mergeKey: `link:${id}` }),
+        false,
+      ),
     setLayout: (id, breakpointId, key, value) =>
       apply(
         (document) => ({ document: setLayout(document, id, breakpointId, key, value), result: true }),

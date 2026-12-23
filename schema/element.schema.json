@@ -352,6 +352,13 @@
         }
       }
     },
+    "link": {
+      "description": "The element has a Link setting (General tab): \"self\" renders the element itself as the <a> (containers), \"content\" wraps its inline HTML in one (text). Needs a template.",
+      "enum": [
+        "self",
+        "content"
+      ]
+    },
     "template": {
       "description": "The element's markup, rendered identically on the canvas and the front end (no renderer code needed). The root is a tag node; it gets the node's class.",
       "$ref": "#/$defs/templateTag"

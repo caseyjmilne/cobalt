@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import conformance from '../../tests/fixtures/templates/conformance.json';
 import textCases from '../../tests/fixtures/templates/text.json';
 import textManifest from '../../elements/text/element.json';
+import flexManifest from '../../elements/flex/element.json';
+import flexCases from '../../tests/fixtures/templates/flex.json';
 import type { PropDef } from './manifest';
 import { checkTemplateCases, renderTemplateHtml } from './templateCases';
 import { isSafeUrl, renderTemplate, templateErrors, type TemplateTag } from './template';
@@ -29,7 +31,11 @@ describe('template conformance', () => {
   });
 
   it('the built-in Text passes its cases (also checked in PHP)', () => {
-    expect(checkTemplateCases(textManifest as never, textCases.cases)).toEqual({});
+    expect(checkTemplateCases(textManifest as never, textCases.cases as never)).toEqual({});
+  });
+
+  it('the built-in Flexbox passes its cases, links included (also checked in PHP)', () => {
+    expect(checkTemplateCases(flexManifest as never, flexCases.cases as never)).toEqual({});
   });
 });
 

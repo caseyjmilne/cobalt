@@ -699,3 +699,36 @@ describe('Flexbox gap', () => {
   });
 
 });
+
+describe('General tab: link and ID', () => {
+  beforeEach(() => {
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(<SettingsPanel />);
+  });
+
+  it('sets a link (and opening in a new tab) on an element that has one', () => {
+    const url = field('Link').querySelector('input')!;
+    type(url, 'https://example.com');
+    blur(url);
+    expect(useDocumentStore.getState().document.nodes.n_title1.link).toEqual({ url: 'https://example.com' });
+    act(() => field('Link').querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(useDocumentStore.getState().document.nodes.n_title1.link).toEqual({ url: 'https://example.com', newTab: true });
+
+    type(url, 'javascript:alert(1)');
+    blur(url);
+    expect(field('Link').textContent).toContain('Not a valid link');
+  });
+
+  it('sets the ID, refusing one that is taken', () => {
+    act(() => useDocumentStore.getState().setHtmlId('n_hero01', 'hero'));
+    const input = field('ID').querySelector('input')!;
+    type(input, 'hero');
+    blur(input);
+    expect(useDocumentStore.getState().document.nodes.n_title1.htmlId).toBeUndefined();
+    expect(field('ID').textContent).toContain('not used by another element');
+    type(input, 'intro');
+    blur(input);
+    expect(useDocumentStore.getState().document.nodes.n_title1.htmlId).toBe('intro');
+    expect(field('ID').textContent).toContain('Link to it with #intro');
+  });
+});

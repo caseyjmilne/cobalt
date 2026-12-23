@@ -46,6 +46,11 @@ interface ElementRegistry {
 	public function layoutMode( string $type ): ?string;
 
 	/**
+	 * Where a node's link goes (element.json link): "self", "content", or null for no link.
+	 */
+	public function linkMode( string $type ): ?string;
+
+	/**
 	 * Prop names declared in the element's props schema.
 	 *
 	 * @return string[]

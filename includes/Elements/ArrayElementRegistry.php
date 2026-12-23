@@ -54,6 +54,11 @@ class ArrayElementRegistry implements ElementRegistry {
 		return $this->definitions[ $type ]['layout'] ?? null;
 	}
 
+	/** A definition's 'link' (a link mode), or null. */
+	public function linkMode( string $type ): ?string {
+		return $this->definitions[ $type ]['link'] ?? null;
+	}
+
 	public function propNames( string $type ): array {
 		return $this->definitions[ $type ]['props'] ?? array();
 	}

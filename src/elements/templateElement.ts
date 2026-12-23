@@ -17,6 +17,6 @@ export function templateRender(manifest: ElementManifest): ElementDefinition['re
     const frozen = useRef(props);
     if (!editing) frozen.current = props;
     const shown = editing ? { ...props, ...Object.fromEntries(htmlProps.map((prop) => [prop, frozen.current[prop]])) } : props;
-    return renderTemplate(template, shown, manifest.props, attributes, children, h, true) as ReturnType<typeof h>;
+    return renderTemplate(template, shown, manifest.props, attributes, children, h, true, node.link, manifest.link) as ReturnType<typeof h>;
   };
 }

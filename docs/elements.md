@@ -35,6 +35,7 @@ An element type is declared once, in `element.json`. PHP reads it to validate, n
 | `defaultStyles` | none | Styles a new node starts with; only properties it supports |
 | `parts` | none | Inner pieces styled on their own, below |
 | `layout` | none | A container always laid out one way, below |
+| `link` | none | `"self"`: the element can link, and becomes the `<a>` (containers); `"content"`: its text is wrapped in the `<a>` (text). Needs a template. Every element also gets an ID field in the General tab |
 | `template` | none | Its markup, below |
 
 ## Props

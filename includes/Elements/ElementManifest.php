@@ -19,7 +19,7 @@ final class ElementManifest {
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
 	/** Cobalt's controls a prop can use (plugins' are namespaced: vendor/name), and "none" to hide it. */
 	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'font', 'none' );
-	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'position', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'layout', 'template' );
+	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'position', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'layout', 'link', 'template' );
 
 	/** @var array The manifest with defaults filled in. */
 	private $data;
@@ -68,6 +68,7 @@ final class ElementManifest {
 			'defaultStyles' => array(),
 			'parts'         => array(),
 			'layout'        => null,
+			'link'          => null,
 		);
 		$data['children'] += array(
 			'allowed' => array(),
@@ -133,6 +134,13 @@ final class ElementManifest {
 		}
 		if ( isset( $data['parts'] ) ) {
 			array_push( $errors, ...self::partsErrors( $data['parts'] ) );
+		}
+		if ( isset( $data['link'] ) ) {
+			if ( ! in_array( $data['link'], array( 'self', 'content' ), true ) ) {
+				$errors[] = 'link: must be "self" (the element is the link) or "content" (its text is)';
+			} elseif ( ! isset( $data['template'] ) ) {
+				$errors[] = 'link: needs a template (it renders the link)';
+			}
 		}
 		if ( isset( $data['layout'] ) ) {
 			$allowed = is_array( $data['children'] ?? null ) && array_key_exists( 'allowed', $data['children'] ) ? $data['children']['allowed'] : array();
@@ -447,6 +455,11 @@ final class ElementManifest {
 	 */
 	public function layoutMode(): ?string {
 		return $this->data['layout']['mode'] ?? null;
+	}
+
+	/** Where a node's link goes: "self" (the element is an <a>), "content" (its text is wrapped), or null: no link. */
+	public function linkMode(): ?string {
+		return $this->data['link'];
 	}
 
 	/** Whether the element's markup comes from its template (no renderer code needed). */
