@@ -63,6 +63,7 @@
     "top",
     "right",
     "bottom",
-    "left"
+    "left",
+    "customCss"
   ]
 }

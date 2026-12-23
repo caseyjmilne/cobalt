@@ -18,7 +18,7 @@ final class ElementManifest {
 	const PROP_PATTERN  = '/^[a-zA-Z][a-zA-Z0-9_]*$/';
 	const PROP_TYPES    = array( 'string', 'rich-text', 'enum', 'url', 'number', 'boolean' );
 	/** Cobalt's controls a prop can use (plugins' are namespaced: vendor/name), and "none" to hide it. */
-	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'font', 'none' );
+	const CONTROLS      = array( 'select', 'text', 'rich-text', 'segmented', 'number+unit', 'color', 'font', 'code', 'none' );
 	const KNOWN_KEYS    = array( '$schema', 'name', 'title', 'description', 'icon', 'category', 'version', 'inserter', 'position', 'props', 'children', 'styles', 'defaultStyles', 'parts', 'layout', 'link', 'template' );
 
 	/** @var array The manifest with defaults filled in. */

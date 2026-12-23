@@ -1,5 +1,5 @@
 import { getElement } from '../elements/registry';
-import { isAllowedStyleProperty, isSafeStyleValue } from './styleSafety';
+import { isAllowedStyleProperty, isSafeCustomCss, isSafeStyleValue } from './styleSafety';
 import { bucketFor, writeStyleValue, type EditState } from './styles';
 import { LAYOUT_VALUES } from '../elements/manifest';
 import type { PatternNode } from '../elements/patterns';
@@ -428,7 +428,8 @@ export function checkStyleEdit(document: Document, breakpointId: BreakpointId, p
   if (!isAllowedStyleProperty(property)) throw new MutationError(`"${property}" is not an allowed style property.`);
 
   const trimmed = value?.trim() ?? '';
-  if (trimmed !== '' && !isSafeStyleValue(trimmed)) throw new MutationError(`Unsafe value for "${property}".`);
+  const safe = property === 'customCss' ? isSafeCustomCss(trimmed) : isSafeStyleValue(trimmed);
+  if (trimmed !== '' && !safe) throw new MutationError(property === 'customCss' ? 'Custom CSS takes declarations only (no { } < @ or \\).' : `Unsafe value for "${property}".`);
   return trimmed === '' ? null : trimmed;
 }
 

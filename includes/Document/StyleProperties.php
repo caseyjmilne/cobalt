@@ -69,5 +69,6 @@ final class StyleProperties {
 		'right',
 		'bottom',
 		'left',
+		'customCss',
 	);
 }

@@ -63,5 +63,6 @@ export const STYLE_PROPERTIES = Object.freeze([
   "top",
   "right",
   "bottom",
-  "left"
+  "left",
+  "customCss"
 ]);

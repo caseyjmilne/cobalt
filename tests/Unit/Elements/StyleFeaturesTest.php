@@ -84,7 +84,7 @@ class StyleFeaturesTest extends TestCase {
 	public function testTheBuiltInElementsUsePresets(): void {
 		$types = ElementTypes::builtIn();
 
-		$this->assertSame( array(), $types->styleProperties( 'root' ) );
+		$this->assertSame( array( 'customCss' ), $types->styleProperties( 'root' ), 'The page has custom CSS only' );
 		$this->assertContains( 'minHeight', $types->styleProperties( 'box' ) );
 		$this->assertNotContains( 'fontSize', $types->styleProperties( 'box' ) );
 		$this->assertContains( 'fontSize', $types->styleProperties( 'text' ) );

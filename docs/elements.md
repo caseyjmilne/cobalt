@@ -69,7 +69,7 @@ Optional keys on a prop:
 
 - `label`: the field label (defaults to the prop name).
 - `default`: used when a node has no value. Must match the type (and `enum`).
-- `control`: a built-in control (`text`, `select`, `segmented`, `number+unit`, `color`, `rich-text`, `font`: a searchable Google font picker), a plugin control (`vendor/name`, see [JavaScript API](javascript-api.md)), or `none` to hide the prop from the General tab.
+- `control`: a built-in control (`text`, `select`, `segmented`, `number+unit`, `color`, `rich-text`, `font`: a searchable Google font picker, `code`: a CSS code editor), a plugin control (`vendor/name`, see [JavaScript API](javascript-api.md)), or `none` to hide the prop from the General tab.
 - `placeholder`: shown in an empty field.
 - `presets`: quick values offered under the field.
 - `when`: show the field only while another prop has one of these values: `{ "prop": "variant", "is": "link" }` or `"is": ["link", "outline"]`.
@@ -89,6 +89,7 @@ Optional keys on a prop:
 | `position` | position, top, right, bottom, left (shown once positioned), zIndex, scrollMarginTop (Anchor offset) |
 | `effects` | opacity, boxShadow, transform, transition, filter, cursor |
 | `flexChild` | flexGrow, flexShrink, flexBasis, alignSelf, order. Every element has it unless its styles turn it off (`"flexChild": false`). The Style tab shows it only inside a flex container |
+| `customCss` | customCss: CSS declarations (`color: red; --gap: 4px`), applied after the panel's. Every element has it unless its styles turn it off; declarations only (no `{ } < @ \`), `url()` only to the site's uploads |
 
 Presets: `none`, `text` (spacing, position, typography, background, border, effects), `container` (spacing, size, position, background, border, effects), `media` (spacing, size, position, border, effects). The Style tab always shows sections in the order of `schema/style-features.json`.
 

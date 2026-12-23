@@ -1,6 +1,6 @@
 import { frameAt, hiddenAt, layoutAt, layoutModeAt, valuesAt } from '../document/responsive';
 import { bucketFor } from '../document/styles';
-import { isAllowedStyleProperty, isSafeStyleValue } from '../document/styleSafety';
+import { customDeclarations, isAllowedStyleProperty, isSafeStyleValue } from '../document/styleSafety';
 import type { Breakpoint, BreakpointId, Document, FrameSize, FrameValues, LayoutValues, Node, NodeId, StyleState, Styles, StyleValues } from '../document/types';
 
 /** The states that get rules, in this order: with equal specificity, a later one wins (active over hover). */
@@ -273,9 +273,13 @@ function styleDeclarations(values: StyleValues | undefined): string[] {
     return [];
   }
 
-  return Object.entries(values)
-    .filter(([property, value]) => isAllowedStyleProperty(property) && isSafeStyleValue(value))
-    .map(([property, value]) => `${toKebabCase(property)}: ${value}`);
+  return [
+    ...Object.entries(values)
+      .filter(([property, value]) => property !== 'customCss' && isAllowedStyleProperty(property) && isSafeStyleValue(value))
+      .map(([property, value]) => `${toKebabCase(property)}: ${value}`),
+    // Custom CSS last: its declarations win over the panel's.
+    ...customDeclarations(values.customCss),
+  ];
 }
 
 const ALIGN: Record<string, string> = { start: 'flex-start', end: 'flex-end', center: 'center', stretch: 'stretch', baseline: 'baseline' };

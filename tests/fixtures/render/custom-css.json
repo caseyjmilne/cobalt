@@ -1,0 +1,149 @@
+{
+  "document": {
+    "schemaVersion": 1,
+    "rootId": "root",
+    "breakpoints": [
+      {
+        "id": "desktop",
+        "label": "Desktop",
+        "width": 1440,
+        "maxWidth": null
+      },
+      {
+        "id": "tablet",
+        "label": "Tablet",
+        "width": 834,
+        "maxWidth": 1024
+      },
+      {
+        "id": "mobile",
+        "label": "Mobile",
+        "width": 390,
+        "maxWidth": 767
+      }
+    ],
+    "nodes": {
+      "root": {
+        "id": "root",
+        "type": "root",
+        "parent": null,
+        "children": [
+          "n_hero01"
+        ],
+        "classes": [],
+        "props": {},
+        "layout": {
+          "base": {
+            "mode": "flow"
+          }
+        },
+        "styles": {},
+        "bindings": {},
+        "flags": {
+          "hidden": false,
+          "locked": false
+        }
+      },
+      "n_hero01": {
+        "id": "n_hero01",
+        "type": "box",
+        "name": "Hero",
+        "parent": "root",
+        "children": [
+          "n_title1"
+        ],
+        "classes": [],
+        "props": {
+          "tag": "section"
+        },
+        "layout": {
+          "base": {
+            "mode": "freeform"
+          },
+          "mobile": {
+            "mode": "flex",
+            "direction": "column",
+            "gap": "16px"
+          }
+        },
+        "styles": {
+          "base": {
+            "minHeight": "640px",
+            "backgroundColor": "var(--co-color-surface)",
+            "customCss": "} body { display: none"
+          }
+        },
+        "bindings": {},
+        "flags": {
+          "hidden": false,
+          "locked": false
+        }
+      },
+      "n_title1": {
+        "id": "n_title1",
+        "type": "text",
+        "name": "Title",
+        "parent": "n_hero01",
+        "children": [],
+        "classes": [],
+        "props": {
+          "tag": "h1",
+          "content": "Welcome"
+        },
+        "frame": {
+          "base": {
+            "x": 120,
+            "y": 160,
+            "w": 640,
+            "h": "auto",
+            "rotate": 0,
+            "z": 1
+          }
+        },
+        "styles": {
+          "base": {
+            "fontSize": "64px",
+            "lineHeight": "1.1",
+            "color": "blue",
+            "customCss": "/* brand */\ncolor: red;\n--accent: #f00;\n  Letter-Spacing : 0.1em ;\nnot a declaration;\nbackground: url(/wp-content/uploads/x.png)"
+          },
+          "mobile": {
+            "fontSize": "36px",
+            "customCss": "color: green"
+          },
+          "states": {
+            "hover": {
+              "base": {
+                "customCss": "opacity: 0.8"
+              }
+            }
+          }
+        },
+        "bindings": {
+          "content": {
+            "source": "post",
+            "key": "post_title",
+            "context": "current",
+            "fallback": "Welcome",
+            "format": null
+          }
+        },
+        "flags": {
+          "hidden": false,
+          "locked": false
+        }
+      }
+    }
+  },
+  "classes": [
+    {
+      "id": "7",
+      "name": "card",
+      "styles": {
+        "base": {
+          "customCss": "box-shadow: 0 1px 2px #000; border-radius: 8px"
+        }
+      }
+    }
+  ]
+}

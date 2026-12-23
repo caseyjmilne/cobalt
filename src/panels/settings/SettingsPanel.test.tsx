@@ -422,6 +422,7 @@ describe('collapsible style sections', () => {
       'Background',
       'Border',
       'Effects',
+      'Custom CSS',
     ]);
     expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('false');
     expect(body('Spacing').hidden).toBe(true);
@@ -446,7 +447,7 @@ describe('collapsible style sections', () => {
     act(() => useEditorStore.getState().setSelected('n_box0001'));
 
     // Another element: its own sections, all closed.
-    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Size', 'Position', 'Background', 'Border', 'Effects']);
+    expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Size', 'Position', 'Background', 'Border', 'Effects', 'Custom CSS']);
     expect(body('Spacing').hidden).toBe(true);
     click(toggle('Size'));
 

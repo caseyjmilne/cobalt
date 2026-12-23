@@ -37,6 +37,8 @@ export type ControlType =
   | 'rich-text'
   /** A searchable list of Google fonts, previewed in their own font. */
   | 'font'
+  /** A small CSS code editor (custom CSS). */
+  | 'code'
   | (string & {});
 
 /** Show a control only while another prop has one of these values. */

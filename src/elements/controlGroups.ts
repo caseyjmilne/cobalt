@@ -16,6 +16,8 @@ const options = (values: string[], labels: Record<string, string> = {}): Control
 const capitalized = (values: string[]) => options(values, Object.fromEntries(values.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)])));
 
 export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
+  // Declarations for the element (or class, state, breakpoint) being edited; applied after the panel's.
+  customCss: [{ key: 'customCss', label: 'Declarations', control: 'code', placeholder: 'color: red;\nletter-spacing: 0.05em;' }],
   position: [
     {
       key: 'position',

@@ -2,6 +2,7 @@
 
 namespace Cobalt\Document;
 
+use Cobalt\Render\CssCompiler;
 use Cobalt\Document\StyleProperties;
 use Cobalt\Elements\ElementRegistry;
 
@@ -96,7 +97,16 @@ class DocumentNormalizer {
 		if ( preg_match( '/[;{}<]/', $value ) || false !== stripos( $value, 'expression(' ) ) {
 			return false;
 		}
+		return $this->urlsAreAttachments( $value );
+	}
 
+	/** Custom CSS (customCss): declarations only (CssCompiler::isSafeCustomCss()), url() only to this site's uploads. */
+	public function isSafeCustomCss( $value ): bool {
+		return CssCompiler::isSafeCustomCss( $value ) && $this->urlsAreAttachments( $value );
+	}
+
+	/** Whether every url() in a value points into this site's uploads. */
+	private function urlsAreAttachments( string $value ): bool {
 		$urlCount = substr_count( strtolower( $value ), 'url(' );
 		if ( 0 === $urlCount ) {
 			return true;
@@ -246,7 +256,7 @@ class DocumentNormalizer {
 			if ( ! in_array( (string) $property, StyleProperties::ALLOWED, true ) ) {
 				unset( $values[ $property ] );
 				$this->warnings[] = sprintf( 'Dropped style "%s" on %s (%s): not on the allowlist.', $property, $id, $bucket );
-			} elseif ( ! $this->isSafeStyleValue( $value ) ) {
+			} elseif ( 'customCss' === (string) $property ? ! $this->isSafeCustomCss( $value ) : ! $this->isSafeStyleValue( $value ) ) {
 				unset( $values[ $property ] );
 				$this->warnings[] = sprintf( 'Dropped style "%s" on %s (%s): unsafe value.', $property, $id, $bucket );
 			}

@@ -1186,6 +1186,105 @@ ul.cobalt-select__list .cobalt-select__option--selected {
 
 
 
+/* The CSS code editor: line numbers, and a transparent textarea over its highlighted copy. */
+#cobalt-root .cobalt-code {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #2e2e33;
+  border-radius: 5px;
+  background: #141416;
+  font: 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#cobalt-root .cobalt-code:focus-within {
+  border-color: #3b82f6;
+}
+
+#cobalt-root .cobalt-field--invalid .cobalt-code {
+  border-color: #b91c1c;
+}
+
+.cobalt-code__gutter {
+  flex: none;
+  overflow: hidden;
+  padding: 6px 6px 6px 8px;
+  border-right: 1px solid #26262a;
+  color: #52525b;
+  text-align: right;
+  user-select: none;
+}
+
+.cobalt-code__area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+#cobalt-root .cobalt-code__highlight,
+#cobalt-root .cobalt-code__input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  font: inherit;
+  letter-spacing: 0;
+  tab-size: 2;
+  white-space: pre;
+}
+
+#cobalt-root .cobalt-code__highlight {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #e4e4e7;
+  pointer-events: none;
+}
+
+#cobalt-root .cobalt-code__input {
+  position: relative;
+  display: block;
+  min-height: 0;
+  height: auto;
+  resize: vertical;
+  overflow: auto;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  caret-color: #f4f4f5;
+  outline: none;
+}
+
+#cobalt-root .cobalt-code__input::placeholder {
+  color: #52525b;
+}
+
+#cobalt-root .cobalt-code__input::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: transparent;
+}
+
+.cobalt-code__property {
+  color: #93c5fd;
+}
+
+.cobalt-code__punctuation {
+  color: #71717a;
+}
+
+.cobalt-code__value {
+  color: #fcd34d;
+}
+
+.cobalt-code__comment {
+  color: #52525b;
+  font-style: italic;
+}
+
+.cobalt-code--muted .cobalt-code__highlight {
+  opacity: 0.6;
+}
+
 /* A checkbox option under a field (e.g. Link > Open in new tab). */
 #cobalt-root .cobalt-check {
   display: flex;

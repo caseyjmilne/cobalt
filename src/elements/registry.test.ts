@@ -30,7 +30,7 @@ describe('built-in elements', () => {
       ['tag', 'select'],
       ['content', 'rich-text'],
     ]);
-    expect(text.controls.style.map((group) => group.id)).toEqual(['spacing', 'position', 'typography', 'background', 'border', 'effects', 'flexChild']);
+    expect(text.controls.style.map((group) => group.id)).toEqual(['spacing', 'position', 'typography', 'background', 'border', 'effects', 'flexChild', 'customCss']);
     expect(text.styleProperties).toContain('fontSize');
     expect(text.styleProperties).not.toContain('width');
     expect(getElement('box')!.defaultStyles).toEqual({ base: { minHeight: '120px' } });
@@ -55,7 +55,7 @@ describe('definitionFromManifest', () => {
 
   it('shows the style groups the manifest turns on, in the panel order, with only the supported controls', () => {
     const definition = definitionFromManifest(button, { render });
-    expect(definition.controls.style.map((group) => group.id)).toEqual(['spacing', 'typography', 'flexChild']);
+    expect(definition.controls.style.map((group) => group.id)).toEqual(['spacing', 'typography', 'flexChild', 'customCss']);
     expect(definition.controls.style[0].controls.map((control) => control.key)).toEqual(['padding']);
     expect(definition.styleProperties).toEqual(expect.arrayContaining(['padding', 'paddingTop', 'fontSize']));
     expect(definition.styleProperties).not.toContain('margin');
@@ -63,12 +63,12 @@ describe('definitionFromManifest', () => {
 
   it('resolves presets, removals and lists', () => {
     const groups = (styles: ElementManifest['styles']) => definitionFromManifest({ name: 'acme/x', title: 'X', props: {}, styles }, { render }).controls.style.map((group) => group.id);
-    expect(groups('container')).toEqual(['spacing', 'size', 'position', 'background', 'border', 'effects', 'flexChild']);
-    expect(groups({ preset: 'container', border: false, typography: true })).toEqual(['spacing', 'size', 'position', 'typography', 'background', 'effects', 'flexChild']);
-    expect(groups('media')).toEqual(['spacing', 'size', 'position', 'border', 'effects', 'flexChild']);
+    expect(groups('container')).toEqual(['spacing', 'size', 'position', 'background', 'border', 'effects', 'flexChild', 'customCss']);
+    expect(groups({ preset: 'container', border: false, typography: true })).toEqual(['spacing', 'size', 'position', 'typography', 'background', 'effects', 'flexChild', 'customCss']);
+    expect(groups('media')).toEqual(['spacing', 'size', 'position', 'border', 'effects', 'flexChild', 'customCss']);
     // Every element can sit in a flex container (shown there only), unless it opts out.
-    expect(groups(undefined)).toEqual(['flexChild']);
-    expect(groups({ preset: 'text', flexChild: false })).toEqual(['spacing', 'position', 'typography', 'background', 'border', 'effects']);
+    expect(groups(undefined)).toEqual(['flexChild', 'customCss']);
+    expect(groups({ preset: 'text', flexChild: false })).toEqual(['spacing', 'position', 'typography', 'background', 'border', 'effects', 'customCss']);
   });
 
   it('defaults to no children, the box icon and the inserter', () => {

@@ -424,8 +424,44 @@ class CssCompiler {
 
 		$declarations = array();
 		foreach ( $values as $property => $value ) {
-			if ( in_array( (string) $property, StyleProperties::ALLOWED, true ) && self::isSafeValue( $value ) ) {
+			if ( 'customCss' !== (string) $property && in_array( (string) $property, StyleProperties::ALLOWED, true ) && self::isSafeValue( $value ) ) {
 				$declarations[] = self::kebab( (string) $property ) . ': ' . $value;
+			}
+		}
+		// Custom CSS last: its declarations win over the panel's.
+		return array_merge( $declarations, self::customDeclarations( $values['customCss'] ?? null ) );
+	}
+
+	/** Custom CSS may hold declarations, so ";", but never a way out of its rule or <style>. */
+	const UNSAFE_CUSTOM_CSS = '/[{}<@\\\\]|expression\\(|javascript:/i';
+
+	/** Whether custom CSS is safe to emit: declarations only, no { } < @ \\, expression( or javascript:. */
+	public static function isSafeCustomCss( $value ): bool {
+		return is_string( $value ) && ! preg_match( self::UNSAFE_CUSTOM_CSS, $value );
+	}
+
+	/**
+	 * Custom CSS as declarations ("color: red; --gap: 4px" → ["color: red", "--gap: 4px"]): comments
+	 * dropped, each a lowercase property and a value. Unsafe CSS gives none. Mirrors
+	 * customDeclarations() in src/document/styleSafety.ts.
+	 *
+	 * @param mixed $css
+	 * @return string[]
+	 */
+	public static function customDeclarations( $css ): array {
+		if ( ! self::isSafeCustomCss( $css ) ) {
+			return array();
+		}
+		$declarations = array();
+		foreach ( explode( ';', (string) preg_replace( '#/\*.*?\*/#s', '', $css ) ) as $part ) {
+			$at = strpos( $part, ':' );
+			if ( false === $at ) {
+				continue;
+			}
+			$property = strtolower( trim( substr( $part, 0, $at ) ) );
+			$value    = trim( substr( $part, $at + 1 ) );
+			if ( '' !== $value && preg_match( '/^(--[a-z0-9_-]+|-?[a-z][a-z-]*)$/', $property ) ) {
+				$declarations[] = "$property: $value";
 			}
 		}
 		return $declarations;

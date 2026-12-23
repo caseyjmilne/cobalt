@@ -104,6 +104,13 @@
         "order"
       ],
       "implicit": true
+    },
+    "customCss": {
+      "label": "Custom CSS",
+      "properties": [
+        "customCss"
+      ],
+      "implicit": true
     }
   },
   "expand": {

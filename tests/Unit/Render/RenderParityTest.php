@@ -44,6 +44,25 @@ class RenderParityTest extends TestCase {
 		$this->assertSame( file_get_contents( $fixtures . '/classes-states.html' ), DocumentRenderer::withDefaultElements()->render( $fixture['document'], $fixture['classes'] ) . "\n" );
 	}
 
+	public function testCustomCssMatchesTheEditor(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures/render';
+		$fixture  = json_decode( file_get_contents( $fixtures . '/custom-css.json' ), true );
+		$css      = ( new CssCompiler() )->compile( $fixture['document'], $fixture['classes'] );
+
+		$this->assertSame( file_get_contents( $fixtures . '/custom-css.css' ), $css . "\n" );
+		$this->assertStringNotContainsString( 'display: none', $css, 'Custom CSS cannot leave its rule' );
+	}
+
+	public function testUnsafeCustomCssIsDroppedOnSave(): void {
+		$normalizer = new \Cobalt\Document\DocumentNormalizer( \Cobalt\Elements\ElementTypes::builtIn(), 'https://site.test/wp-content/uploads' );
+		$styles     = array(
+			'base'   => array( 'customCss' => "color: red;\nbackground: url(https://site.test/wp-content/uploads/a.png)" ),
+			'tablet' => array( 'customCss' => '} body { display: none' ),
+			'mobile' => array( 'customCss' => 'background: url(https://evil.test/track.gif)' ),
+		);
+		$this->assertSame( array( 'base' => $styles['base'], 'tablet' => array(), 'mobile' => array() ), $normalizer->normalizeStyles( 'class 1', $styles ) );
+	}
+
 	public function testPartStylesMatchTheEditor(): void {
 		$fixtures = dirname( __DIR__, 2 ) . '/fixtures/render';
 		$document = json_decode( file_get_contents( $fixtures . '/parts.json' ), true );

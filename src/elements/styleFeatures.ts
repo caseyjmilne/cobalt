@@ -9,7 +9,7 @@ import featuresJson from '../../schema/style-features.json';
  *     "styles": { "spacing": ["padding"], "typography": true } features, or some of their properties
  */
 
-export type StyleFeatureId = 'typography' | 'spacing' | 'size' | 'position' | 'background' | 'border' | 'effects' | 'flexChild';
+export type StyleFeatureId = 'typography' | 'spacing' | 'size' | 'position' | 'background' | 'border' | 'effects' | 'flexChild' | 'customCss';
 export type StylePreset = 'none' | 'text' | 'container' | 'media';
 export type StylesDeclaration = StylePreset | ({ preset?: StylePreset } & Partial<Record<StyleFeatureId, boolean | string[]>>);
 

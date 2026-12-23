@@ -12,6 +12,8 @@ import kitchenSinkHtml from '../../tests/fixtures/render/kitchen-sink.html?raw';
 import minimalCss from '../../tests/fixtures/render/minimal.css?raw';
 import minimalHtml from '../../tests/fixtures/render/minimal.html?raw';
 import parts from '../../tests/fixtures/render/parts.json';
+import customCss from '../../tests/fixtures/render/custom-css.json';
+import customCssExpected from '../../tests/fixtures/render/custom-css.css?raw';
 import partsCss from '../../tests/fixtures/render/parts.css?raw';
 import { useDocumentStore } from '../document/store';
 import type { Document } from '../document/types';
@@ -43,6 +45,14 @@ describe.each(cases)('front-end parity: $name', ({ document, css, html }) => {
     act(() => root.unmount());
 
     expect(markup + '\n').toBe(html);
+  });
+});
+
+describe('front-end parity: custom CSS', () => {
+  it('generates the same custom CSS as the PHP CssCompiler: declarations last, unsafe CSS dropped', () => {
+    const css = generateCss(customCss.document as Document, {}, { classes: customCss.classes as unknown as CssClass[] });
+    expect(css + '\n').toBe(customCssExpected);
+    expect(css).not.toContain('display: none');
   });
 });
 
