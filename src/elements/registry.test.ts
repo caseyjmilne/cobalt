@@ -65,7 +65,7 @@ describe('definitionFromManifest', () => {
     const groups = (styles: ElementManifest['styles']) => definitionFromManifest({ name: 'acme/x', title: 'X', props: {}, styles }, { render }).controls.style.map((group) => group.id);
     expect(groups('container')).toEqual(['spacing', 'size', 'position', 'background', 'border', 'effects', 'flexChild']);
     expect(groups({ preset: 'container', border: false, typography: true })).toEqual(['spacing', 'size', 'position', 'typography', 'background', 'effects', 'flexChild']);
-    expect(groups('media')).toEqual(['spacing', 'size', 'position', 'border', 'effects', 'media', 'flexChild']);
+    expect(groups('media')).toEqual(['spacing', 'size', 'position', 'border', 'effects', 'flexChild']);
     // Every element can sit in a flex container (shown there only), unless it opts out.
     expect(groups(undefined)).toEqual(['flexChild']);
     expect(groups({ preset: 'text', flexChild: false })).toEqual(['spacing', 'position', 'typography', 'background', 'border', 'effects']);

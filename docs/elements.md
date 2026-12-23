@@ -84,13 +84,12 @@ Optional keys on a prop:
 | `spacing` | margin and padding, with their longhands |
 | `background` | backgroundColor, backgroundImage, backgroundSize, backgroundPosition, backgroundRepeat |
 | `border` | border and its sides, borderWidth, borderStyle, borderColor, borderRadius |
-| `size` | width, height, min/max width and height, aspectRatio, overflow |
+| `size` | width, height, min/max width and height, overflow, aspectRatio, objectFit, objectPosition |
 | `position` | position, top, right, bottom, left (shown once positioned), zIndex, scrollMarginTop (Anchor offset) |
 | `effects` | opacity, boxShadow, transform, transition, filter, cursor |
-| `media` | objectFit, objectPosition |
 | `flexChild` | flexGrow, flexShrink, flexBasis, alignSelf, order. Every element has it unless its styles turn it off (`"flexChild": false`). The Style tab shows it only inside a flex container |
 
-Presets: `none`, `text` (spacing, position, typography, background, border, effects), `container` (spacing, size, position, background, border, effects), `media` (spacing, size, position, border, effects, media). The Style tab always shows sections in the order of `schema/style-features.json`.
+Presets: `none`, `text` (spacing, position, typography, background, border, effects), `container` (spacing, size, position, background, border, effects), `media` (spacing, size, position, border, effects). The Style tab always shows sections in the order of `schema/style-features.json`.
 
 ```json
 "styles": "text"                                         // a preset

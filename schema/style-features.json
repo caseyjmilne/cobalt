@@ -25,8 +25,10 @@
         "minHeight",
         "maxWidth",
         "maxHeight",
+        "overflow",
         "aspectRatio",
-        "overflow"
+        "objectFit",
+        "objectPosition"
       ]
     },
     "position": {
@@ -92,13 +94,6 @@
         "cursor"
       ]
     },
-    "media": {
-      "label": "Image fit",
-      "properties": [
-        "objectFit",
-        "objectPosition"
-      ]
-    },
     "flexChild": {
       "label": "Flex child",
       "properties": [
@@ -159,7 +154,6 @@
       "spacing",
       "border",
       "size",
-      "media",
       "effects",
       "position"
     ]

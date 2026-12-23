@@ -91,14 +91,18 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
     { key: 'borderRadius', label: 'Radius', control: 'number+unit', units: LENGTH_UNITS, presets: [{ value: '0', label: 'None' }, { value: '4px', label: 'S' }, { value: '8px', label: 'M' }, { value: '16px', label: 'L' }, { value: '999px', label: 'Pill' }] },
   ],
   size: [
-    { key: 'width', label: 'Width', control: 'number+unit', units: SIZE_UNITS, presets: [{ value: 'auto', label: 'Auto' }, { value: '100%', label: 'Full' }, { value: 'fit-content', label: 'Fit' }] },
-    { key: 'height', label: 'Height', control: 'number+unit', units: SIZE_UNITS },
-    { key: 'minWidth', label: 'Min width', control: 'number+unit', units: SIZE_UNITS },
-    { key: 'minHeight', label: 'Min height', control: 'number+unit', units: SIZE_UNITS },
-    { key: 'maxWidth', label: 'Max width', control: 'number+unit', units: SIZE_UNITS },
-    { key: 'maxHeight', label: 'Max height', control: 'number+unit', units: SIZE_UNITS },
-    { key: 'aspectRatio', label: 'Aspect ratio', control: 'text' },
-    { key: 'overflow', label: 'Overflow', control: 'select', options: capitalized(['visible', 'hidden', 'auto', 'clip']) },
+    // Two to a row: width and height, min, max; then overflow; aspect ratio and object fit; object position.
+    { key: 'width', label: 'Width', control: 'number+unit', units: SIZE_UNITS, half: true, presets: [{ value: 'auto', label: 'Auto' }, { value: '100%', label: 'Full' }, { value: 'fit-content', label: 'Fit' }] },
+    { key: 'height', label: 'Height', control: 'number+unit', units: SIZE_UNITS, half: true },
+    { key: 'minWidth', label: 'Min width', control: 'number+unit', units: SIZE_UNITS, half: true },
+    { key: 'minHeight', label: 'Min height', control: 'number+unit', units: SIZE_UNITS, half: true },
+    { key: 'maxWidth', label: 'Max width', control: 'number+unit', units: SIZE_UNITS, half: true },
+    { key: 'maxHeight', label: 'Max height', control: 'number+unit', units: SIZE_UNITS, half: true },
+    // A list of text options for now (icons later).
+    { key: 'overflow', label: 'Overflow', control: 'segmented', options: capitalized(['visible', 'hidden', 'auto', 'clip']) },
+    { key: 'aspectRatio', label: 'Aspect ratio', control: 'text', placeholder: '16 / 9', half: true },
+    { key: 'objectFit', label: 'Object fit', control: 'select', options: capitalized(['fill', 'contain', 'cover', 'none', 'scale-down']), half: true },
+    { key: 'objectPosition', label: 'Object position', control: 'text', placeholder: 'center' },
   ],
   effects: [
     { key: 'opacity', label: 'Opacity', control: 'number+unit', units: [''] },
@@ -107,9 +111,5 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
     { key: 'transition', label: 'Transition', control: 'text' },
     { key: 'filter', label: 'Filter', control: 'text' },
     { key: 'cursor', label: 'Cursor', control: 'select', options: capitalized(['auto', 'pointer', 'default', 'text', 'move', 'not-allowed']) },
-  ],
-  media: [
-    { key: 'objectFit', label: 'Fit', control: 'select', options: capitalized(['fill', 'contain', 'cover', 'none', 'scale-down']) },
-    { key: 'objectPosition', label: 'Position', control: 'text' },
   ],
 };
