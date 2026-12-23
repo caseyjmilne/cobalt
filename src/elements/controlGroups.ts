@@ -21,7 +21,7 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
       key: 'position',
       label: 'Position',
       control: 'select',
-      options: options(['static', 'relative', 'absolute', 'fixed', 'sticky'], { static: 'Default', relative: 'Relative', absolute: 'Absolute', fixed: 'Fixed', sticky: 'Sticky' }),
+      options: options(['static', 'relative', 'absolute', 'fixed', 'sticky'], { static: 'Static', relative: 'Relative', absolute: 'Absolute', fixed: 'Fixed', sticky: 'Sticky' }),
     },
     // Offsets only apply to a positioned element: shown once Position is set to anything but Default.
     ...(['top', 'right', 'bottom', 'left'] as const).map(

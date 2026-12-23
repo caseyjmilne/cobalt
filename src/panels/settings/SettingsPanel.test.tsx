@@ -621,3 +621,15 @@ describe('position offsets', () => {
     expect(offsets()).toEqual(['Top', 'Right', 'Bottom', 'Left']);
   });
 });
+
+describe('position values', () => {
+  it('offer nothing (—, inherit) and Static (set) as different choices', () => {
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(<SettingsPanel />);
+    openStyleTab();
+    act(() => field('Position').querySelector<HTMLButtonElement>('[aria-haspopup="listbox"]')!.click());
+    expect([...document.querySelectorAll('[role="option"]')].map((option) => option.textContent)).toEqual(['—', 'Static', 'Relative', 'Absolute', 'Fixed', 'Sticky']);
+    act(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent === 'Static')!.click());
+    expect(useDocumentStore.getState().document.nodes.n_title1.styles.base?.position).toBe('static');
+  });
+});
