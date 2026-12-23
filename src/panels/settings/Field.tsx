@@ -13,10 +13,12 @@ interface FieldProps {
   invalid?: boolean;
   /** The control sits on the label's line, to its right (for compact controls such as icon toggles). */
   inline?: boolean;
+  /** A small button on the label's line, at its end (e.g. link sides). */
+  action?: ReactNode;
   children: ReactNode;
 }
 
-export default function Field({ label, htmlFor, setHere, inheritedFrom, overrides, invalid, inline, children }: FieldProps) {
+export default function Field({ label, htmlFor, setHere, inheritedFrom, overrides, invalid, inline, action, children }: FieldProps) {
   return (
     <div className={`cobalt-field${invalid ? ' cobalt-field--invalid' : ''}${setHere ? ' cobalt-field--set' : ''}${inheritedFrom ? ' cobalt-field--inherited' : ''}${inline ? ' cobalt-field--inline' : ''}`}>
       <div className="cobalt-field__head">
@@ -25,6 +27,7 @@ export default function Field({ label, htmlFor, setHere, inheritedFrom, override
           {label}
         </label>
         {inline && children}
+        {action}
       </div>
       {!inline && children}
       {inheritedFrom && <div className="cobalt-field__hint">Inherited from {inheritedFrom}</div>}

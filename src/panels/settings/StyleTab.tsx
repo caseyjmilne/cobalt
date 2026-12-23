@@ -135,8 +135,9 @@ function LayoutField({ nodeId, setting, label }: { nodeId: NodeId; setting: Layo
 }
 
 /**
- * Gap: one value for columns and rows (linked), or each on its own. Linked writes `gap` and clears
- * the separate ones here; unlinked writes `columnGap` / `rowGap`, which win over `gap`.
+ * Gap: columns and rows, always shown side by side. Linked, typing in either sets both (as `gap`,
+ * clearing the separate ones here); unlinked, each is its own (`columnGap` / `rowGap`, which win
+ * over `gap`).
  */
 function GapField({ nodeId }: { nodeId: NodeId }) {
   const breakpointId = useEditorStore((state) => state.activeBreakpointId);
@@ -148,7 +149,7 @@ function GapField({ nodeId }: { nodeId: NodeId }) {
   const row = useDocumentStore((state) => read('rowGap')(state).value);
   const rowSource = useDocumentStore((state) => read('rowGap')(state).sourceBreakpointId);
   const breakpoints = useDocumentStore((state) => state.document.breakpoints);
-  const [linked, setLinked] = useState(() => column === undefined && row === undefined);
+  const [linked, setLinked] = useState(() => (column ?? gap) === (row ?? gap));
   const [invalid, setInvalid] = useState(false);
 
   const sources = [gapSource, columnSource, rowSource];
@@ -161,34 +162,19 @@ function GapField({ nodeId }: { nodeId: NodeId }) {
     setInvalid(!Object.entries(values).every(([key, value]) => store.setLayout(nodeId, breakpointId, key as LayoutSetting, value === '' ? null : value)));
   };
   const units = ['px', 'rem', 'em', '%'];
+  const both = (next: string) => write({ gap: next, columnGap: null, rowGap: null });
 
   return (
-    <Field label="Gap" setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid}>
-      <div className="cobalt-sides">
-        {linked ? (
-          <NumberUnitInput label="Gap (columns and rows)" value={column ?? row ?? gap ?? ''} units={units} muted={!setHere} commit={(next) => write({ gap: next, columnGap: null, rowGap: null })} />
-        ) : (
-          <div className="cobalt-gap">
-            <label className="cobalt-gap__side">
-              <span className="cobalt-sides__label">Columns</span>
-              <NumberUnitInput label="Column gap" value={column ?? gap ?? ''} units={units} muted={columnSource !== breakpointId} commit={(next) => write({ columnGap: next })} />
-            </label>
-            <label className="cobalt-gap__side">
-              <span className="cobalt-sides__label">Rows</span>
-              <NumberUnitInput label="Row gap" value={row ?? gap ?? ''} units={units} muted={rowSource !== breakpointId} commit={(next) => write({ rowGap: next })} />
-            </label>
-          </div>
-        )}
-        <button
-          type="button"
-          className={`cobalt-sides__link${linked ? ' cobalt-sides__link--on' : ''}`}
-          aria-pressed={linked}
-          aria-label="Link columns and rows"
-          title={linked ? 'Linked: one gap for columns and rows' : 'Set the column and row gaps separately'}
-          onClick={() => setLinked(!linked)}
-        >
-          {linked ? '⛓ Columns and rows' : '⛓ Separate'}
-        </button>
+    <Field label="Gap" setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} label="Link columns and rows" onToggle={() => setLinked(!linked)} />}>
+      <div className="cobalt-pairs">
+        <label className="cobalt-pairs__item">
+          <span className="cobalt-pairs__label">Columns</span>
+          <NumberUnitInput label="Column gap" value={column ?? gap ?? ''} units={units} muted={columnSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ columnGap: next }))} />
+        </label>
+        <label className="cobalt-pairs__item">
+          <span className="cobalt-pairs__label">Rows</span>
+          <NumberUnitInput label="Row gap" value={row ?? gap ?? ''} units={units} muted={rowSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ rowGap: next }))} />
+        </label>
       </div>
     </Field>
   );
@@ -310,7 +296,36 @@ function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
 
 const SIDE_LABELS = ['Top', 'Right', 'Bottom', 'Left'];
 
-/** Four sides of margin or padding, written as longhands. Falls back to the shorthand for display. */
+/** Links (or unlinks) values typed together: an icon on the field's label line. */
+function LinkButton({ linked, label, onToggle }: { linked: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`cobalt-link${linked ? ' cobalt-link--on' : ''}`}
+      aria-pressed={linked}
+      aria-label={label}
+      title={linked ? `${label}: linked, typing in one sets all` : `${label}: each set on its own`}
+      onClick={onToggle}
+    >
+      {linked ? (
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+          <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+          <line x1="8" x2="16" y1="12" y2="12" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 7h2a5 5 0 0 1 0 10h-2m-6 0H7A5 5 0 0 1 7 7h2" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Four sides of margin or padding, always shown, two to a row, written as longhands. Linked,
+ * typing in any side sets all four. Falls back to the shorthand for display.
+ */
 function SidesField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
   const sides = def.sides!;
   const shorthand = useResolved(nodeId, def.key);
@@ -333,28 +348,20 @@ function SidesField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
   };
 
   return (
-    <Field label={def.label} setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid}>
-      <div className="cobalt-sides">
-        {linked ? (
-          <NumberUnitInput label={`${def.label} (all sides)`} value={values[0]} units={def.units ?? ['px']} muted={!setHere} commit={(next) => write(sides, next)} />
-        ) : (
-          sides.map((side, index) => (
-            <div key={side} className="cobalt-sides__side">
-              <span className="cobalt-sides__label">{SIDE_LABELS[index]}</span>
-              <NumberUnitInput label={`${def.label} ${SIDE_LABELS[index].toLowerCase()}`} value={values[index]} units={def.units ?? ['px']} muted={!resolved[index].setHere} commit={(next) => write([side], next)} />
-            </div>
-          ))
-        )}
-        <button
-          type="button"
-          className={`cobalt-sides__link${linked ? ' cobalt-sides__link--on' : ''}`}
-          aria-pressed={linked}
-          aria-label="Link all sides"
-          title={linked ? 'Linked: one value for all sides' : 'Set each side separately'}
-          onClick={() => setLinked(!linked)}
-        >
-          {linked ? '⛓ All sides' : '⛓ Per side'}
-        </button>
+    <Field label={def.label} setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} label={`Link ${def.label.toLowerCase()} sides`} onToggle={() => setLinked(!linked)} />}>
+      <div className="cobalt-pairs">
+        {sides.map((side, index) => (
+          <label key={side} className="cobalt-pairs__item">
+            <span className="cobalt-pairs__label">{SIDE_LABELS[index]}</span>
+            <NumberUnitInput
+              label={`${def.label} ${SIDE_LABELS[index].toLowerCase()}`}
+              value={values[index]}
+              units={def.units ?? ['px']}
+              muted={!resolved[index].setHere && !shorthand.setHere}
+              commit={(next) => write(linked ? sides : [side], next)}
+            />
+          </label>
+        ))}
       </div>
     </Field>
   );

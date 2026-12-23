@@ -253,12 +253,22 @@ describe('Style tab', () => {
     warn.mockRestore();
   });
 
-  it('links all sides of padding', () => {
-    const input = field('Padding').querySelector('input')!;
-    type(input, '12');
-    blur(input);
+  it('shows the four sides of padding always; linked, typing in one sets all', () => {
+    const sides = () => [...field('Padding').querySelectorAll<HTMLInputElement>('input')];
+    expect(sides().map((input) => input.getAttribute('aria-label'))).toEqual(['Padding top', 'Padding right', 'Padding bottom', 'Padding left']);
+    const link = field('Padding').querySelector<HTMLButtonElement>('.cobalt-field__head .cobalt-link')!;
+    expect(link.getAttribute('aria-pressed')).toBe('true');
+    expect(link.querySelector('svg')).not.toBeNull();
 
+    type(sides()[2], '12');
+    blur(sides()[2]);
     expect(styles().base).toMatchObject({ paddingTop: '12px', paddingRight: '12px', paddingBottom: '12px', paddingLeft: '12px' });
+
+    click(link);
+    type(sides()[3], '4');
+    blur(sides()[3]);
+    expect(styles().base).toMatchObject({ paddingTop: '12px', paddingRight: '12px', paddingBottom: '12px', paddingLeft: '4px' });
+    expect(sides()).toHaveLength(4);
   });
 
   it('sets the segmented text align', () => {
@@ -657,24 +667,32 @@ describe('Flexbox gap', () => {
   const link = () => container.querySelector<HTMLButtonElement>('[aria-label="Link columns and rows"]')!;
   const input = (label: string) => container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
 
-  it('is one value for columns and rows until unlinked', () => {
+  it('shows columns and rows always; linked, typing in one sets both', () => {
     expect(link().getAttribute('aria-pressed')).toBe('true');
-    expect(input('Gap (columns and rows)').value).toBe('16');
-
-    click(link());
+    expect(link().textContent).toBe('');
     expect(input('Column gap').value).toBe('16');
+    expect(input('Row gap').value).toBe('16');
+
+    type(input('Row gap'), '20');
+    blur(input('Row gap'));
+    expect(layout()).toMatchObject({ gap: '20px' });
+    expect(input('Column gap').value).toBe('20');
+
+    // Unlinked: each on its own.
+    click(link());
     type(input('Column gap'), '24');
     blur(input('Column gap'));
     type(input('Row gap'), '8');
     blur(input('Row gap'));
-    expect(layout()).toMatchObject({ gap: '16px', columnGap: '24px', rowGap: '8px' });
+    expect(layout()).toMatchObject({ gap: '20px', columnGap: '24px', rowGap: '8px' });
 
-    // Linked again: one value, and the separate ones go.
+    // Linked again: one value for both, and the separate ones go.
     click(link());
-    type(input('Gap (columns and rows)'), '12');
-    blur(input('Gap (columns and rows)'));
+    type(input('Column gap'), '12');
+    blur(input('Column gap'));
     expect(layout()).toMatchObject({ gap: '12px' });
     expect(layout()?.columnGap).toBeUndefined();
     expect(layout()?.rowGap).toBeUndefined();
   });
+
 });

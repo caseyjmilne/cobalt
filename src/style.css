@@ -1184,50 +1184,52 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   cursor: pointer;
 }
 
-.cobalt-sides {
-  display: grid;
-  gap: 6px;
-}
 
-.cobalt-sides__side {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  align-items: center;
-}
 
-/* Gap, unlinked: columns and rows side by side, each labelled above its input. */
-.cobalt-gap {
+/* Paired inputs, two to a row, each labelled above (margin and padding sides, gap). */
+.cobalt-pairs {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px 8px;
 }
 
-.cobalt-gap__side {
+.cobalt-pairs__item {
   display: grid;
   gap: 3px;
+}
+
+.cobalt-pairs__label {
+  color: #a1a1aa;
   font-size: 11px;
 }
 
-.cobalt-sides__label {
-  color: #a1a1aa;
-}
-
-.cobalt-sides__link {
-  justify-self: start;
-  padding: 2px 8px;
-  border: 1px solid #2e2e33;
+/* The link toggle, an icon at the end of a field's label line. */
+#cobalt-root .cobalt-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
   border-radius: 4px;
   background: none;
-  color: #a1a1aa;
-  font: inherit;
-  font-size: 11px;
+  color: #71717a;
   cursor: pointer;
 }
 
-.cobalt-sides__link--on {
-  border-color: #3b82f6;
-  color: #93c5fd;
+#cobalt-root .cobalt-link:hover {
+  background: #26262a;
+  color: #e4e4e7;
 }
+
+#cobalt-root .cobalt-link--on {
+  color: #60a5fa;
+}
+
+
+
 
 #cobalt-root .cobalt-richtext {
   box-sizing: border-box;
