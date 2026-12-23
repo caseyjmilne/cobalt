@@ -60,7 +60,7 @@ beforeEach(() => {
   root = createRoot(container);
   useDocumentStore.getState().setDocument(fixture());
   useEditorStore.setState({ selectedId: null, hoveredId: null, activeBreakpointId: 'desktop', editing: null });
-  usePanelStore.setState({ collapsed: new Set() });
+  usePanelStore.setState({ toggled: new Set() });
 });
 
 afterEach(() => {
@@ -402,7 +402,7 @@ describe('collapsible style sections', () => {
     openStyleTab();
   });
 
-  it('groups the style controls under open, titled sections', () => {
+  it('groups the style controls under titled sections, closed at first', () => {
     expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual([
       'Spacing',
       'Position',
@@ -411,31 +411,40 @@ describe('collapsible style sections', () => {
       'Border',
       'Effects',
     ]);
-    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('true');
-    expect(body('Spacing').hidden).toBe(false);
+    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('false');
+    expect(body('Spacing').hidden).toBe(true);
     expect(body('Spacing').textContent).toContain('Padding');
   });
 
-  it('collapses and expands from the heading', () => {
+  it('opens and closes from the heading', () => {
     click(toggle('Spacing'));
-    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('false');
-    expect(body('Spacing').hidden).toBe(true);
-    expect(body('Typography').hidden).toBe(false);
+    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('true');
+    expect(body('Spacing').hidden).toBe(false);
+    expect(body('Typography').hidden).toBe(true);
 
     click(toggle('Spacing'));
-    expect(body('Spacing').hidden).toBe(false);
+    expect(body('Spacing').hidden).toBe(true);
   });
 
-  it('remembers collapsed sections when another element is selected', () => {
+  it('remembers the sections opened on each element', () => {
     click(toggle('Spacing'));
 
     const document = insertNode(useDocumentStore.getState().document, { type: 'box', parentId: 'root', id: 'n_box0001' }).document;
     act(() => useDocumentStore.getState().setDocument(document));
     act(() => useEditorStore.getState().setSelected('n_box0001'));
 
+    // Another element: its own sections, all closed.
     expect([...container.querySelectorAll('.cobalt-section__toggle')].map((button) => button.textContent)).toEqual(['Spacing', 'Size', 'Position', 'Background', 'Border', 'Effects']);
     expect(body('Spacing').hidden).toBe(true);
-    expect(body('Background').hidden).toBe(false);
+    click(toggle('Size'));
+
+    // Back to the first: Spacing still open there; and the box keeps Size open.
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    expect(body('Spacing').hidden).toBe(false);
+    expect(body('Typography').hidden).toBe(true);
+    act(() => useEditorStore.getState().setSelected('n_box0001'));
+    expect(body('Size').hidden).toBe(false);
+    expect(body('Spacing').hidden).toBe(true);
   });
 });
 

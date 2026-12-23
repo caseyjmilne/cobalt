@@ -21,7 +21,7 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  usePanelStore.setState({ collapsed: new Set() });
+  usePanelStore.setState({ toggled: new Set() });
   useDocumentStore.getState().setDocument(structuredClone(minimal) as Document);
   useDocumentStore.getState().renameNode('n_title1', 'A');
   useDocumentStore.getState().setNodeFlags('n_hero01', { locked: true });

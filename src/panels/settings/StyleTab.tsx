@@ -41,7 +41,8 @@ export default function StyleTab({ nodeId, groups, parts = [], layout = null }: 
       {layout && !part && <LayoutSection nodeId={nodeId} layout={layout} />}
       {shown.length === 0 && <p className="cobalt-settings__empty">No style settings for this {part ? 'part' : 'element'}.</p>}
       {shown.map((group) => (
-        <Section key={group.id} id={`style:${group.id}`} title={group.label}>
+        // Closed until opened; what is opened is remembered for this element.
+        <Section key={group.id} id={`style:${group.id}`} title={group.label} defaultOpen={false} scope={nodeId}>
           <div className="cobalt-fields">
             {group.controls.map((def) => (
               <ShownWhen key={def.key} nodeId={nodeId} def={def}>
@@ -76,7 +77,7 @@ const DIRECTIONS = [
 /** A Flexbox's direction and gap, per breakpoint (they are the node's own, not its classes'). */
 function LayoutSection({ nodeId, layout }: { nodeId: NodeId; layout: ElementLayout }) {
   return (
-    <Section id="style:layout" title="Layout">
+    <Section id="style:layout" title="Layout" defaultOpen={false} scope={nodeId}>
       {layout.settings.includes('direction') && <LayoutField nodeId={nodeId} setting="direction" label="Direction" />}
       {layout.settings.includes('gap') && <LayoutField nodeId={nodeId} setting="gap" label="Gap" />}
     </Section>
