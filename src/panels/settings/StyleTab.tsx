@@ -165,7 +165,7 @@ function GapField({ nodeId }: { nodeId: NodeId }) {
   const both = (next: string) => write({ gap: next, columnGap: null, rowGap: null });
 
   return (
-    <Field label="Gap" setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} label="Link columns and rows" onToggle={() => setLinked(!linked)} />}>
+    <Field label="Gap" setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} name="gap" onToggle={() => setLinked(!linked)} />}>
       <div className="cobalt-pairs">
         <label className="cobalt-pairs__item">
           <span className="cobalt-pairs__label">Columns</span>
@@ -296,15 +296,15 @@ function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
 
 const SIDE_LABELS = ['Top', 'Right', 'Bottom', 'Left'];
 
-/** Links (or unlinks) values typed together: an icon on the field's label line. */
-function LinkButton({ linked, label, onToggle }: { linked: boolean; label: string; onToggle: () => void }) {
+/** Links (or unlinks) values typed together: an icon on the field's label line. Its tooltip names what a click does. */
+function LinkButton({ linked, name, onToggle }: { linked: boolean; name: string; onToggle: () => void }) {
   return (
     <button
       type="button"
       className={`cobalt-link${linked ? ' cobalt-link--on' : ''}`}
       aria-pressed={linked}
-      aria-label={label}
-      title={linked ? `${label}: linked, typing in one sets all` : `${label}: each set on its own`}
+      aria-label={`Link ${name}`}
+      title={linked ? `Unlink ${name}` : `Link ${name}`}
       onClick={onToggle}
     >
       {linked ? (
@@ -348,7 +348,7 @@ function SidesField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
   };
 
   return (
-    <Field label={def.label} setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} label={`Link ${def.label.toLowerCase()} sides`} onToggle={() => setLinked(!linked)} />}>
+    <Field label={def.label} setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} name={def.label.toLowerCase()} onToggle={() => setLinked(!linked)} />}>
       <div className="cobalt-pairs">
         {sides.map((side, index) => (
           <label key={side} className="cobalt-pairs__item">

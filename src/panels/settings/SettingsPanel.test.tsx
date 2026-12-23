@@ -264,7 +264,9 @@ describe('Style tab', () => {
     blur(sides()[2]);
     expect(styles().base).toMatchObject({ paddingTop: '12px', paddingRight: '12px', paddingBottom: '12px', paddingLeft: '12px' });
 
+    expect(link.title).toBe('Unlink padding');
     click(link);
+    expect(link.title).toBe('Link padding');
     type(sides()[3], '4');
     blur(sides()[3]);
     expect(styles().base).toMatchObject({ paddingTop: '12px', paddingRight: '12px', paddingBottom: '12px', paddingLeft: '4px' });
@@ -664,12 +666,13 @@ describe('Flexbox gap', () => {
   });
 
   const layout = () => useDocumentStore.getState().document.nodes.n_flex0001.layout?.base;
-  const link = () => container.querySelector<HTMLButtonElement>('[aria-label="Link columns and rows"]')!;
+  const link = () => container.querySelector<HTMLButtonElement>('[aria-label="Link gap"]')!;
   const input = (label: string) => container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
 
   it('shows columns and rows always; linked, typing in one sets both', () => {
     expect(link().getAttribute('aria-pressed')).toBe('true');
     expect(link().textContent).toBe('');
+    expect(link().title).toBe('Unlink gap');
     expect(input('Column gap').value).toBe('16');
     expect(input('Row gap').value).toBe('16');
 
