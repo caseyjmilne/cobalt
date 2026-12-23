@@ -827,6 +827,17 @@ body.cobalt-editor {
   color: #71717a;
 }
 
+/* A section's fields: full width, or half (two side by side, e.g. the four offsets). */
+.cobalt-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 8px;
+}
+
+.cobalt-fields__full {
+  grid-column: 1 / -1;
+}
+
 .cobalt-field {
   margin-bottom: 10px;
 }

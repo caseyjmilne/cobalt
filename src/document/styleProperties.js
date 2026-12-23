@@ -59,5 +59,9 @@ export const STYLE_PROPERTIES = Object.freeze([
   "order",
   "position",
   "zIndex",
-  "scrollMarginTop"
+  "scrollMarginTop",
+  "top",
+  "right",
+  "bottom",
+  "left"
 ]);

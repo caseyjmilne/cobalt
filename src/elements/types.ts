@@ -78,6 +78,8 @@ export interface ControlDef {
   presets?: ControlOption[] | Array<{ value: string; label?: string }>;
   /** Content controls: shown only while another prop has a given value. */
   when?: ControlCondition;
+  /** Takes half the row: two such controls in a row sit side by side. */
+  half?: boolean;
 }
 
 /** Whether a control can be set at a breakpoint other than the base one. */

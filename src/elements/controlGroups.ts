@@ -7,6 +7,7 @@ import type { ControlDef, ControlOption } from './types';
  */
 
 const LENGTH_UNITS = ['px', 'rem', 'em', '%'];
+const POSITIONED = ['relative', 'absolute', 'fixed', 'sticky'];
 const SIZE_UNITS = ['px', '%', 'rem', 'em', 'vw', 'vh'];
 
 const options = (values: string[], labels: Record<string, string> = {}): ControlOption[] =>
@@ -22,6 +23,10 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
       control: 'select',
       options: options(['static', 'relative', 'absolute', 'fixed', 'sticky'], { static: 'Default', relative: 'Relative', absolute: 'Absolute', fixed: 'Fixed', sticky: 'Sticky' }),
     },
+    // Offsets only apply to a positioned element: shown once Position is set to anything but Default.
+    ...(['top', 'right', 'bottom', 'left'] as const).map(
+      (key): ControlDef => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1), control: 'number+unit', units: SIZE_UNITS, half: true, when: { prop: 'position', is: POSITIONED } }),
+    ),
     { key: 'zIndex', label: 'Z-index', control: 'text', placeholder: 'auto' },
     // scroll-margin-top: where the page stops when a #link scrolls to the element, e.g. below a sticky header.
     { key: 'scrollMarginTop', label: 'Anchor offset', control: 'number+unit', units: ['px', 'rem', 'em', 'vh'] },

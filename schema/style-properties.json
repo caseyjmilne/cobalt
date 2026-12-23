@@ -59,6 +59,10 @@
     "order",
     "position",
     "zIndex",
-    "scrollMarginTop"
+    "scrollMarginTop",
+    "top",
+    "right",
+    "bottom",
+    "left"
   ]
 }

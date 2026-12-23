@@ -65,5 +65,9 @@ final class StyleProperties {
 		'position',
 		'zIndex',
 		'scrollMarginTop',
+		'top',
+		'right',
+		'bottom',
+		'left',
 	);
 }

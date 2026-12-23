@@ -85,7 +85,7 @@ Optional keys on a prop:
 | `background` | backgroundColor, backgroundImage, backgroundSize, backgroundPosition, backgroundRepeat |
 | `border` | border and its sides, borderWidth, borderStyle, borderColor, borderRadius |
 | `size` | width, height, min/max width and height, aspectRatio, overflow |
-| `position` | position, zIndex, scrollMarginTop (Anchor offset) |
+| `position` | position, top, right, bottom, left (shown once positioned), zIndex, scrollMarginTop (Anchor offset) |
 | `effects` | opacity, boxShadow, transform, transition, filter, cursor |
 | `media` | objectFit, objectPosition |
 | `flexChild` | flexGrow, flexShrink, flexBasis, alignSelf, order. Every element has it unless its styles turn it off (`"flexChild": false`). The Style tab shows it only inside a flex container |

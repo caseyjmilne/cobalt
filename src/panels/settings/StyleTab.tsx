@@ -42,11 +42,17 @@ export default function StyleTab({ nodeId, groups, parts = [], layout = null }: 
       {shown.length === 0 && <p className="cobalt-settings__empty">No style settings for this {part ? 'part' : 'element'}.</p>}
       {shown.map((group) => (
         <Section key={group.id} id={`style:${group.id}`} title={group.label}>
-          {group.controls.map((def) => (
-            <SharedOnly key={def.key} def={def}>
-              {def.control === 'sides' ? <SidesField nodeId={nodeId} def={def} /> : <StyleField nodeId={nodeId} def={def} />}
-            </SharedOnly>
-          ))}
+          <div className="cobalt-fields">
+            {group.controls.map((def) => (
+              <ShownWhen key={def.key} nodeId={nodeId} def={def}>
+                <div className={def.half ? 'cobalt-fields__half' : 'cobalt-fields__full'}>
+                  <SharedOnly def={def}>
+                    {def.control === 'sides' ? <SidesField nodeId={nodeId} def={def} /> : <StyleField nodeId={nodeId} def={def} />}
+                  </SharedOnly>
+                </div>
+              </ShownWhen>
+            ))}
+          </div>
         </Section>
       ))}
     </>
@@ -118,6 +124,23 @@ function PartPicker({ parts, value }: { parts: ElementPart[]; value: string | nu
       />
     </div>
   );
+}
+
+/**
+ * A control with `when` shows only while another style property has one of those values where it
+ * is being edited (this breakpoint and state, from the element or its classes): offsets once the
+ * element is positioned.
+ */
+function ShownWhen({ nodeId, def, children }: { nodeId: NodeId; def: ControlDef; children: React.ReactNode }) {
+  const breakpointId = useEditorStore((state) => state.activeBreakpointId);
+  const editState = useEditorStore((state) => state.activeState);
+  const part = useEditorStore((state) => state.activePart ?? undefined);
+  const value = useDocumentStore((state) =>
+    def.when ? resolveStyle(state.document, nodeId, breakpointId, def.when.prop, { classes: state.classes, state: editState, part }).value : undefined,
+  );
+  if (!def.when) return <>{children}</>;
+  const expected = Array.isArray(def.when.is) ? def.when.is : [def.when.is];
+  return expected.some((candidate) => String(candidate) === value) ? <>{children}</> : null;
 }
 
 /** A style control marked `responsive: false` is editable on the base breakpoint only. */

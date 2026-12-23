@@ -591,3 +591,33 @@ describe('Advanced > Visibility', () => {
 });
 
 
+
+describe('position offsets', () => {
+  beforeEach(() => {
+    act(() => useEditorStore.getState().setSelected('n_title1'));
+    render(<SettingsPanel />);
+    openStyleTab();
+  });
+
+  const offsets = () => ['Top', 'Right', 'Bottom', 'Left'].filter((label) => [...container.querySelectorAll('.cobalt-field__label')].some((element) => element.textContent === label));
+
+  it('show only once the element is positioned, two to a row', () => {
+    expect(offsets()).toEqual([]);
+
+    act(() => useDocumentStore.getState().setStyle('n_title1', 'desktop', 'position', 'absolute', { target: 'local', state: 'normal' }));
+    expect(offsets()).toEqual(['Top', 'Right', 'Bottom', 'Left']);
+    expect(field('Top').closest('.cobalt-fields__half')).not.toBeNull();
+    expect(field('Position').closest('.cobalt-fields__full')).not.toBeNull();
+
+    act(() => useDocumentStore.getState().setStyle('n_title1', 'desktop', 'position', 'static', { target: 'local', state: 'normal' }));
+    expect(offsets()).toEqual([]);
+  });
+
+  it('follow a position set by a class', () => {
+    act(() => {
+      const classId = useDocumentStore.getState().createClassOn('n_title1', 'pinned')!;
+      useDocumentStore.getState().setStyle('n_title1', 'desktop', 'position', 'fixed', { target: classId, state: 'normal' });
+    });
+    expect(offsets()).toEqual(['Top', 'Right', 'Bottom', 'Left']);
+  });
+});
