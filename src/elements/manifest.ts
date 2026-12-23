@@ -30,7 +30,7 @@ export interface ElementManifest {
   template?: TemplateTag;
   defaultStyles?: Styles;
   /** A container always laid out in this mode; users set its settings (flex: direction, gap) per breakpoint. */
-  layout?: { mode: LayoutModeName; default?: Partial<Record<'direction' | 'gap', string>> };
+  layout?: { mode: LayoutModeName; default?: Partial<Record<LayoutSettingName, string>> };
   /** Inner pieces of the element styled on their own (a template tag names one with `part`). */
   parts?: Record<string, { title: string; styles: StylesDeclaration }>;
 }
@@ -120,9 +120,15 @@ export function manifestErrors(manifest: ElementManifest): string[] {
 }
 
 /** The layouts an element can have, and the settings users edit in each (as ElementManifest.php). */
-export const LAYOUT_MODES = { flex: ['direction', 'gap'] } as const;
+export const LAYOUT_MODES = { flex: ['direction', 'justify', 'align', 'gap'] } as const;
+export type LayoutSettingName = (typeof LAYOUT_MODES)['flex'][number];
 export type LayoutModeName = keyof typeof LAYOUT_MODES;
 export const FLEX_DIRECTIONS = ['row', 'column', 'row-reverse', 'column-reverse'] as const;
+/** justify-content and align-items, as layout values (the CSS compilers map them). */
+export const FLEX_JUSTIFY = ['start', 'center', 'end', 'between', 'around', 'evenly'] as const;
+export const FLEX_ALIGN = ['start', 'center', 'end', 'stretch', 'baseline'] as const;
+/** The values an enumerated layout setting takes. */
+export const LAYOUT_VALUES: Partial<Record<LayoutSettingName, readonly string[]>> = { direction: FLEX_DIRECTIONS, justify: FLEX_JUSTIFY, align: FLEX_ALIGN };
 
 function layoutErrors(layout: unknown, allowed: string[] | null): string[] {
   if (!layout || typeof layout !== 'object' || Array.isArray(layout)) return ['layout: must be { mode, default? }'];
@@ -134,7 +140,7 @@ function layoutErrors(layout: unknown, allowed: string[] | null): string[] {
   const settings: readonly string[] = LAYOUT_MODES[mode as LayoutModeName];
   for (const [key, value] of Object.entries(defaults)) {
     if (!settings.includes(key)) errors.push(`layout.default.${key}: not a ${mode} setting (${settings.join(', ')})`);
-    else if (key === 'direction' && !(FLEX_DIRECTIONS as readonly unknown[]).includes(value)) errors.push(`layout.default.direction: must be one of ${FLEX_DIRECTIONS.join(', ')}`);
+    else if (LAYOUT_VALUES[key as LayoutSettingName] && !(LAYOUT_VALUES[key as LayoutSettingName] as readonly unknown[]).includes(value)) errors.push(`layout.default.${key}: must be one of ${LAYOUT_VALUES[key as LayoutSettingName]!.join(', ')}`);
     else if (key === 'gap' && (typeof value !== 'string' || /[;{}<]|url\(|expression\(/i.test(value))) errors.push('layout.default.gap: must be a CSS length, e.g. "16px"');
   }
   return errors;

@@ -1,7 +1,7 @@
 import { getElement } from '../elements/registry';
 import { isAllowedStyleProperty, isSafeStyleValue } from './styleSafety';
 import { bucketFor, writeStyleValue, type EditState } from './styles';
-import { FLEX_DIRECTIONS } from '../elements/manifest';
+import { LAYOUT_VALUES } from '../elements/manifest';
 import type { PatternNode } from '../elements/patterns';
 import type { BreakpointId, Document, FrameValues, LayoutMode, LayoutValues, Node, NodeId, Props, Styles } from './types';
 
@@ -330,7 +330,7 @@ export function setStyle(
   return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
 }
 
-export type LayoutSetting = 'direction' | 'gap';
+export type LayoutSetting = 'direction' | 'justify' | 'align' | 'gap';
 
 /**
  * Sets (or with null removes, to inherit again) a layout setting of a node at a breakpoint. Only
@@ -344,7 +344,8 @@ export function setLayout(document: Document, id: NodeId, breakpointId: Breakpoi
   if (!document.breakpoints.some((breakpoint) => breakpoint.id === breakpointId)) throw new MutationError(`Unknown breakpoint "${breakpointId}".`);
 
   const trimmed = value?.trim() ?? '';
-  if (trimmed !== '' && key === 'direction' && !(FLEX_DIRECTIONS as readonly string[]).includes(trimmed)) throw new MutationError(`"${trimmed}" is not a flex direction.`);
+  const allowed = LAYOUT_VALUES[key];
+  if (trimmed !== '' && allowed && !allowed.includes(trimmed)) throw new MutationError(`"${trimmed}" is not a flex ${key === 'direction' ? 'direction' : `${key} value`}.`);
   if (trimmed !== '' && key === 'gap' && !isSafeStyleValue(trimmed)) throw new MutationError('Unsafe value for "gap".');
 
   const bucket = bucketFor(document, breakpointId);

@@ -184,9 +184,16 @@ final class ElementManifest {
 	 * @return string[]
 	 */
 	/** The layouts an element can have (`layout.mode`), and the settings users edit in each. */
-	const LAYOUT_MODES = array( 'flex' => array( 'direction', 'gap' ) );
+	const LAYOUT_MODES = array( 'flex' => array( 'direction', 'justify', 'align', 'gap' ) );
 
 	const FLEX_DIRECTIONS = array( 'row', 'column', 'row-reverse', 'column-reverse' );
+
+	/** The values each enumerated layout setting takes (justify-content and align-items as the CSS compilers map them). */
+	const LAYOUT_VALUES = array(
+		'direction' => self::FLEX_DIRECTIONS,
+		'justify'   => array( 'start', 'center', 'end', 'between', 'around', 'evenly' ),
+		'align'     => array( 'start', 'center', 'end', 'stretch', 'baseline' ),
+	);
 
 	/**
 	 * Problems with `layout`: { mode, default? }, a container always laid out that way.
@@ -219,8 +226,8 @@ final class ElementManifest {
 		foreach ( $default as $key => $value ) {
 			if ( ! in_array( $key, self::LAYOUT_MODES[ $mode ], true ) ) {
 				$errors[] = sprintf( 'layout.default.%s: not a %s setting (%s)', $key, $mode, implode( ', ', self::LAYOUT_MODES[ $mode ] ) );
-			} elseif ( 'direction' === $key && ! in_array( $value, self::FLEX_DIRECTIONS, true ) ) {
-				$errors[] = sprintf( 'layout.default.direction: must be one of %s', implode( ', ', self::FLEX_DIRECTIONS ) );
+			} elseif ( isset( self::LAYOUT_VALUES[ $key ] ) && ! in_array( $value, self::LAYOUT_VALUES[ $key ], true ) ) {
+				$errors[] = sprintf( 'layout.default.%s: must be one of %s', $key, implode( ', ', self::LAYOUT_VALUES[ $key ] ) );
 			} elseif ( 'gap' === $key && ( ! is_string( $value ) || preg_match( '/[;{}<]|url\(|expression\(/i', $value ) ) ) {
 				$errors[] = 'layout.default.gap: must be a CSS length, e.g. "16px"';
 			}

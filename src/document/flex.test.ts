@@ -12,7 +12,7 @@ const withFlex = () => insertNode(structuredClone(minimal) as Document, { type: 
 
 describe('Flexbox', () => {
   it('is a container that starts as a row with a gap', () => {
-    expect(getElement('flex')).toMatchObject({ label: 'Flexbox', position: 15, allowedChildren: null, layout: { mode: 'flex', settings: ['direction', 'gap'] } });
+    expect(getElement('flex')).toMatchObject({ label: 'Flexbox', position: 15, allowedChildren: null, layout: { mode: 'flex', settings: ['direction', 'justify', 'align', 'gap'] } });
     const document = withFlex();
     expect(document.nodes.n_flex0001.layout).toEqual({ base: { mode: 'flex', direction: 'row', gap: '16px' } });
     expect(validateDocument(document)).toEqual([]);
@@ -30,6 +30,18 @@ describe('Flexbox', () => {
 
     // Removing the override inherits again, and the emptied breakpoint goes.
     expect(setLayout(document, 'n_flex0001', 'mobile', 'direction', null).nodes.n_flex0001.layout?.mobile).toBeUndefined();
+  });
+
+  it('justifies and aligns its children, per breakpoint', () => {
+    let document = setLayout(withFlex(), 'n_flex0001', 'desktop', 'justify', 'between');
+    document = setLayout(document, 'n_flex0001', 'desktop', 'align', 'center');
+    document = setLayout(document, 'n_flex0001', 'mobile', 'justify', 'start');
+    expect(document.nodes.n_flex0001.layout).toEqual({ base: { mode: 'flex', direction: 'row', gap: '16px', justify: 'between', align: 'center' }, mobile: { justify: 'start' } });
+    const css = generateCss(document);
+    expect(css).toContain('align-items: center;');
+    expect(css).toMatch(/justify-content: space-between;[\s\S]*@media \(max-width: 767px\) \{[\s\S]*justify-content: flex-start;/);
+    expect(() => setLayout(document, 'n_flex0001', 'desktop', 'justify', 'space-between')).toThrow('not a flex justify value');
+    expect(() => setLayout(document, 'n_flex0001', 'desktop', 'align', 'middle')).toThrow('not a flex align value');
   });
 
   it('refuses other settings, bad values and elements without a layout', () => {

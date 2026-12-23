@@ -4,7 +4,7 @@ import type { ClassState } from '../../document/classes';
 import { resolveStyle, type ResolvedStyle, type StyleTargetId } from '../../document/styles';
 import type { NodeId } from '../../document/types';
 import { useEditorStore } from '../../editor/editorStore';
-import { isResponsiveControl, type ControlDef, type ControlGroup, type ElementLayout, type ElementPart } from '../../elements/types';
+import { isResponsiveControl, type ControlDef, type ControlGroup, type ControlOption, type ElementLayout, type ElementPart } from '../../elements/types';
 import { resolveLayout, type LayoutSetting } from '../../document/mutations';
 import { breakpointIndex, layoutModeAt } from '../../document/responsive';
 import { NumberUnitInput, SegmentedInput } from './inputs';
@@ -67,6 +67,25 @@ const arrow = (deg: number) => (
   </svg>
 );
 
+// Text for now: each option can take an `icon` later, as Direction's do.
+const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
+  justify: [
+    { value: 'start', label: 'Start' },
+    { value: 'center', label: 'Center' },
+    { value: 'end', label: 'End' },
+    { value: 'between', label: 'Between', title: 'Space between' },
+    { value: 'around', label: 'Around', title: 'Space around' },
+    { value: 'evenly', label: 'Evenly', title: 'Space evenly' },
+  ],
+  align: [
+    { value: 'start', label: 'Start' },
+    { value: 'center', label: 'Center' },
+    { value: 'end', label: 'End' },
+    { value: 'stretch', label: 'Stretch' },
+    { value: 'baseline', label: 'Baseline' },
+  ],
+};
+
 const DIRECTIONS = [
   { value: 'row', label: 'Row', icon: arrow(0) },
   { value: 'column', label: 'Column', icon: arrow(90) },
@@ -79,6 +98,8 @@ function LayoutSection({ nodeId, layout }: { nodeId: NodeId; layout: ElementLayo
   return (
     <Section id="style:layout" title="Layout" defaultOpen={false} scope={nodeId}>
       {layout.settings.includes('direction') && <LayoutField nodeId={nodeId} setting="direction" label="Direction" />}
+      {layout.settings.includes('justify') && <LayoutField nodeId={nodeId} setting="justify" label="Justify content" />}
+      {layout.settings.includes('align') && <LayoutField nodeId={nodeId} setting="align" label="Align items" />}
       {layout.settings.includes('gap') && <LayoutField nodeId={nodeId} setting="gap" label="Gap" />}
     </Section>
   );
@@ -98,6 +119,8 @@ function LayoutField({ nodeId, setting, label }: { nodeId: NodeId; setting: Layo
     <Field label={label} htmlFor={id} setHere={setHere} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid} inline={setting === 'direction'}>
       {setting === 'direction' ? (
         <SegmentedInput id={id} label={label} value={value ?? 'row'} commit={commit} muted={!setHere} options={DIRECTIONS} />
+      ) : LAYOUT_OPTIONS[setting] ? (
+        <SegmentedInput id={id} label={label} value={value ?? ''} commit={commit} muted={!setHere} options={LAYOUT_OPTIONS[setting]!} />
       ) : (
         <NumberUnitInput id={id} label={label} value={value ?? ''} commit={commit} muted={!setHere} units={['px', 'rem', 'em', '%']} />
       )}

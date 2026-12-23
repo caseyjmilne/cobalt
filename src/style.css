@@ -674,6 +674,23 @@ body.cobalt-editor {
   cursor: pointer;
 }
 
+/* On its own line, a row of options fills it and shares it evenly (e.g. the six justify values). */
+.cobalt-field:not(.cobalt-field--inline) > .cobalt-segmented {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.cobalt-field:not(.cobalt-field--inline) > .cobalt-segmented .cobalt-segmented__option {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
 /* An icon-only option: the icon centred, square-ish. */
 .cobalt-segmented__option:has(> svg) {
   display: inline-flex;
