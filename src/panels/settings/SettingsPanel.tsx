@@ -11,7 +11,7 @@ import StyleTab from './StyleTab';
 type Tab = 'content' | 'style' | 'advanced';
 
 const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'content', label: 'Content' },
+  { id: 'content', label: 'General' },
   { id: 'style', label: 'Style' },
   { id: 'advanced', label: 'Advanced' },
 ];

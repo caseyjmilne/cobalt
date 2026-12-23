@@ -53,7 +53,7 @@ export interface ControlOption {
 }
 
 export interface ControlDef {
-  /** A prop name (Content tab) or a camelCase CSS property (Style tab). */
+  /** A prop name (General tab) or a camelCase CSS property (Style tab). */
   key: string;
   label: string;
   control: ControlType;

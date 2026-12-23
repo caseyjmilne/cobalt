@@ -68,7 +68,7 @@ Optional keys on a prop:
 
 - `label`: the field label (defaults to the prop name).
 - `default`: used when a node has no value. Must match the type (and `enum`).
-- `control`: a built-in control (`text`, `select`, `segmented`, `number+unit`, `color`, `rich-text`, `font`: a searchable Google font picker), a plugin control (`vendor/name`, see [JavaScript API](javascript-api.md)), or `none` to hide the prop from the Content tab.
+- `control`: a built-in control (`text`, `select`, `segmented`, `number+unit`, `color`, `rich-text`, `font`: a searchable Google font picker), a plugin control (`vendor/name`, see [JavaScript API](javascript-api.md)), or `none` to hide the prop from the General tab.
 - `placeholder`: shown in an empty field.
 - `presets`: quick values offered under the field.
 - `when`: show the field only while another prop has one of these values: `{ "prop": "variant", "is": "link" }` or `"is": ["link", "outline"]`.

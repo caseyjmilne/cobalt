@@ -20,7 +20,7 @@ export interface ElementManifest {
   inserter?: boolean;
   /** The place in the Elements panel: lower first (Cobalt's own: Box 10, Text 20). */
   position?: number;
-  /** In the order their controls show in the Content tab. */
+  /** In the order their controls show in the General tab. */
   props: Record<string, PropDef>;
   /** allowed: child types (null: any, []: none); parent: only inside these types; max: most children. */
   children?: { allowed?: string[] | null; parent?: string[] | null; max?: number | null };
@@ -68,7 +68,7 @@ export interface ElementBehaviour {
   render: ElementDefinition['render'];
 }
 
-/** The control a prop type gets in the Content tab. */
+/** The control a prop type gets in the General tab. */
 const CONTROL_FOR: Record<PropType, ControlType> = {
   string: 'text',
   'rich-text': 'rich-text',

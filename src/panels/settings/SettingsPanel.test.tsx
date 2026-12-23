@@ -99,7 +99,7 @@ describe('SettingsPanel shell', () => {
   });
 });
 
-describe('Content tab', () => {
+describe('General tab', () => {
   it('changing tag updates the props and re-renders the canvas element', () => {
     act(() => useEditorStore.getState().setSelected('n_title1'));
     render(
