@@ -297,6 +297,9 @@ function layoutDeclarations(layout: LayoutValues | undefined): string[] {
     add('flex-direction', layout.direction);
     add('flex-wrap', layout.wrap ? 'wrap' : undefined);
     add('gap', safe(layout.gap));
+    // Separate column and row gaps, after gap so they win over it.
+    add('column-gap', safe(layout.columnGap));
+    add('row-gap', safe(layout.rowGap));
     add('align-items', layout.align && ALIGN[layout.align]);
     add('justify-content', layout.justify && JUSTIFY[layout.justify]);
   } else if (layout?.mode === 'grid') {

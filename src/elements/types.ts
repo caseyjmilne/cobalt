@@ -105,8 +105,8 @@ export interface ElementControls {
 /** An element's fixed layout: its mode, the settings users edit, and new nodes' values. */
 export interface ElementLayout {
   mode: 'flex';
-  settings: Array<'direction' | 'justify' | 'align' | 'gap'>;
-  default: Partial<Record<'direction' | 'justify' | 'align' | 'gap', string>>;
+  settings: Array<'direction' | 'justify' | 'align' | 'gap' | 'columnGap' | 'rowGap'>;
+  default: Partial<Record<'direction' | 'justify' | 'align' | 'gap' | 'columnGap' | 'rowGap', string>>;
 }
 
 /** A part of an element: its style properties and Style tab groups. */

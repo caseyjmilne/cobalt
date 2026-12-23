@@ -100,7 +100,7 @@ function LayoutSection({ nodeId, layout }: { nodeId: NodeId; layout: ElementLayo
       {layout.settings.includes('direction') && <LayoutField nodeId={nodeId} setting="direction" label="Direction" />}
       {layout.settings.includes('justify') && <LayoutField nodeId={nodeId} setting="justify" label="Justify content" />}
       {layout.settings.includes('align') && <LayoutField nodeId={nodeId} setting="align" label="Align items" />}
-      {layout.settings.includes('gap') && <LayoutField nodeId={nodeId} setting="gap" label="Gap" />}
+      {layout.settings.includes('gap') && <GapField nodeId={nodeId} />}
     </Section>
   );
 }
@@ -124,6 +124,66 @@ function LayoutField({ nodeId, setting, label }: { nodeId: NodeId; setting: Layo
       ) : (
         <NumberUnitInput id={id} label={label} value={value ?? ''} commit={commit} muted={!setHere} units={['px', 'rem', 'em', '%']} />
       )}
+    </Field>
+  );
+}
+
+/**
+ * Gap: one value for columns and rows (linked), or each on its own. Linked writes `gap` and clears
+ * the separate ones here; unlinked writes `columnGap` / `rowGap`, which win over `gap`.
+ */
+function GapField({ nodeId }: { nodeId: NodeId }) {
+  const breakpointId = useEditorStore((state) => state.activeBreakpointId);
+  const read = (key: LayoutSetting) => (state: { document: Parameters<typeof resolveLayout>[0] }) => resolveLayout(state.document, nodeId, breakpointId, key);
+  const gap = useDocumentStore((state) => read('gap')(state).value);
+  const gapSource = useDocumentStore((state) => read('gap')(state).sourceBreakpointId);
+  const column = useDocumentStore((state) => read('columnGap')(state).value);
+  const columnSource = useDocumentStore((state) => read('columnGap')(state).sourceBreakpointId);
+  const row = useDocumentStore((state) => read('rowGap')(state).value);
+  const rowSource = useDocumentStore((state) => read('rowGap')(state).sourceBreakpointId);
+  const breakpoints = useDocumentStore((state) => state.document.breakpoints);
+  const [linked, setLinked] = useState(() => column === undefined && row === undefined);
+  const [invalid, setInvalid] = useState(false);
+
+  const sources = [gapSource, columnSource, rowSource];
+  const setHere = sources.includes(breakpointId);
+  const from = setHere ? undefined : sources.find((source) => source !== undefined);
+  const inheritedFrom = from ? breakpoints.find((breakpoint) => breakpoint.id === from)?.label : undefined;
+
+  const write = (values: Partial<Record<LayoutSetting, string | null>>) => {
+    const store = useDocumentStore.getState();
+    setInvalid(!Object.entries(values).every(([key, value]) => store.setLayout(nodeId, breakpointId, key as LayoutSetting, value === '' ? null : value)));
+  };
+  const units = ['px', 'rem', 'em', '%'];
+
+  return (
+    <Field label="Gap" setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid}>
+      <div className="cobalt-sides">
+        {linked ? (
+          <NumberUnitInput label="Gap (columns and rows)" value={column ?? row ?? gap ?? ''} units={units} muted={!setHere} commit={(next) => write({ gap: next, columnGap: null, rowGap: null })} />
+        ) : (
+          <div className="cobalt-gap">
+            <label className="cobalt-gap__side">
+              <span className="cobalt-sides__label">Columns</span>
+              <NumberUnitInput label="Column gap" value={column ?? gap ?? ''} units={units} muted={columnSource !== breakpointId} commit={(next) => write({ columnGap: next })} />
+            </label>
+            <label className="cobalt-gap__side">
+              <span className="cobalt-sides__label">Rows</span>
+              <NumberUnitInput label="Row gap" value={row ?? gap ?? ''} units={units} muted={rowSource !== breakpointId} commit={(next) => write({ rowGap: next })} />
+            </label>
+          </div>
+        )}
+        <button
+          type="button"
+          className={`cobalt-sides__link${linked ? ' cobalt-sides__link--on' : ''}`}
+          aria-pressed={linked}
+          aria-label="Link columns and rows"
+          title={linked ? 'Linked: one gap for columns and rows' : 'Set the column and row gaps separately'}
+          onClick={() => setLinked(!linked)}
+        >
+          {linked ? '⛓ Columns and rows' : '⛓ Separate'}
+        </button>
+      </div>
     </Field>
   );
 }

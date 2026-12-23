@@ -1195,6 +1195,19 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   align-items: center;
 }
 
+/* Gap, unlinked: columns and rows side by side, each labelled above its input. */
+.cobalt-gap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.cobalt-gap__side {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+}
+
 .cobalt-sides__label {
   color: #a1a1aa;
 }

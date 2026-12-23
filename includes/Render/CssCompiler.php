@@ -450,6 +450,9 @@ class CssCompiler {
 			$add( 'flex-direction', in_array( $direction, array( 'row', 'column', 'row-reverse', 'column-reverse' ), true ) ? $direction : null );
 			$add( 'flex-wrap', ! empty( $layout['wrap'] ) ? 'wrap' : null );
 			$add( 'gap', $safe( $layout['gap'] ?? null ) );
+			// Separate column and row gaps, after gap so they win over it.
+			$add( 'column-gap', $safe( $layout['columnGap'] ?? null ) );
+			$add( 'row-gap', $safe( $layout['rowGap'] ?? null ) );
 			$add( 'align-items', $align );
 			$add( 'justify-content', $justify );
 		} elseif ( 'grid' === $mode ) {

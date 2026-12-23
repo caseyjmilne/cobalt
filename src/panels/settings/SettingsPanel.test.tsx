@@ -643,3 +643,38 @@ describe('position values', () => {
     expect(useDocumentStore.getState().document.nodes.n_title1.styles.base?.position).toBe('static');
   });
 });
+
+describe('Flexbox gap', () => {
+  beforeEach(() => {
+    const document = insertNode(useDocumentStore.getState().document, { type: 'flex', parentId: 'root', id: 'n_flex0001' }).document;
+    act(() => useDocumentStore.getState().setDocument(document));
+    act(() => useEditorStore.getState().setSelected('n_flex0001'));
+    render(<SettingsPanel />);
+    openStyleTab();
+  });
+
+  const layout = () => useDocumentStore.getState().document.nodes.n_flex0001.layout?.base;
+  const link = () => container.querySelector<HTMLButtonElement>('[aria-label="Link columns and rows"]')!;
+  const input = (label: string) => container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+
+  it('is one value for columns and rows until unlinked', () => {
+    expect(link().getAttribute('aria-pressed')).toBe('true');
+    expect(input('Gap (columns and rows)').value).toBe('16');
+
+    click(link());
+    expect(input('Column gap').value).toBe('16');
+    type(input('Column gap'), '24');
+    blur(input('Column gap'));
+    type(input('Row gap'), '8');
+    blur(input('Row gap'));
+    expect(layout()).toMatchObject({ gap: '16px', columnGap: '24px', rowGap: '8px' });
+
+    // Linked again: one value, and the separate ones go.
+    click(link());
+    type(input('Gap (columns and rows)'), '12');
+    blur(input('Gap (columns and rows)'));
+    expect(layout()).toMatchObject({ gap: '12px' });
+    expect(layout()?.columnGap).toBeUndefined();
+    expect(layout()?.rowGap).toBeUndefined();
+  });
+});

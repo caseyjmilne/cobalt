@@ -120,7 +120,7 @@ export function manifestErrors(manifest: ElementManifest): string[] {
 }
 
 /** The layouts an element can have, and the settings users edit in each (as ElementManifest.php). */
-export const LAYOUT_MODES = { flex: ['direction', 'justify', 'align', 'gap'] } as const;
+export const LAYOUT_MODES = { flex: ['direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap'] } as const;
 export type LayoutSettingName = (typeof LAYOUT_MODES)['flex'][number];
 export type LayoutModeName = keyof typeof LAYOUT_MODES;
 export const FLEX_DIRECTIONS = ['row', 'column', 'row-reverse', 'column-reverse'] as const;
@@ -141,7 +141,7 @@ function layoutErrors(layout: unknown, allowed: string[] | null): string[] {
   for (const [key, value] of Object.entries(defaults)) {
     if (!settings.includes(key)) errors.push(`layout.default.${key}: not a ${mode} setting (${settings.join(', ')})`);
     else if (LAYOUT_VALUES[key as LayoutSettingName] && !(LAYOUT_VALUES[key as LayoutSettingName] as readonly unknown[]).includes(value)) errors.push(`layout.default.${key}: must be one of ${LAYOUT_VALUES[key as LayoutSettingName]!.join(', ')}`);
-    else if (key === 'gap' && (typeof value !== 'string' || /[;{}<]|url\(|expression\(/i.test(value))) errors.push('layout.default.gap: must be a CSS length, e.g. "16px"');
+    else if (['gap', 'columnGap', 'rowGap'].includes(key) && (typeof value !== 'string' || /[;{}<]|url\(|expression\(/i.test(value))) errors.push(`layout.default.${key}: must be a CSS length, e.g. "16px"`);
   }
   return errors;
 }

@@ -184,7 +184,7 @@ final class ElementManifest {
 	 * @return string[]
 	 */
 	/** The layouts an element can have (`layout.mode`), and the settings users edit in each. */
-	const LAYOUT_MODES = array( 'flex' => array( 'direction', 'justify', 'align', 'gap' ) );
+	const LAYOUT_MODES = array( 'flex' => array( 'direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap' ) );
 
 	const FLEX_DIRECTIONS = array( 'row', 'column', 'row-reverse', 'column-reverse' );
 
@@ -228,8 +228,8 @@ final class ElementManifest {
 				$errors[] = sprintf( 'layout.default.%s: not a %s setting (%s)', $key, $mode, implode( ', ', self::LAYOUT_MODES[ $mode ] ) );
 			} elseif ( isset( self::LAYOUT_VALUES[ $key ] ) && ! in_array( $value, self::LAYOUT_VALUES[ $key ], true ) ) {
 				$errors[] = sprintf( 'layout.default.%s: must be one of %s', $key, implode( ', ', self::LAYOUT_VALUES[ $key ] ) );
-			} elseif ( 'gap' === $key && ( ! is_string( $value ) || preg_match( '/[;{}<]|url\(|expression\(/i', $value ) ) ) {
-				$errors[] = 'layout.default.gap: must be a CSS length, e.g. "16px"';
+			} elseif ( in_array( $key, array( 'gap', 'columnGap', 'rowGap' ), true ) && ( ! is_string( $value ) || preg_match( '/[;{}<]|url\(|expression\(/i', $value ) ) ) {
+				$errors[] = "layout.default.$key: must be a CSS length, e.g. \"16px\"";
 			}
 		}
 		return $errors;

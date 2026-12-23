@@ -330,7 +330,7 @@ export function setStyle(
   return { ...document, nodes: { ...document.nodes, [id]: { ...node, styles } } };
 }
 
-export type LayoutSetting = 'direction' | 'justify' | 'align' | 'gap';
+export type LayoutSetting = 'direction' | 'justify' | 'align' | 'gap' | 'columnGap' | 'rowGap';
 
 /**
  * Sets (or with null removes, to inherit again) a layout setting of a node at a breakpoint. Only
@@ -346,7 +346,7 @@ export function setLayout(document: Document, id: NodeId, breakpointId: Breakpoi
   const trimmed = value?.trim() ?? '';
   const allowed = LAYOUT_VALUES[key];
   if (trimmed !== '' && allowed && !allowed.includes(trimmed)) throw new MutationError(`"${trimmed}" is not a flex ${key === 'direction' ? 'direction' : `${key} value`}.`);
-  if (trimmed !== '' && key === 'gap' && !isSafeStyleValue(trimmed)) throw new MutationError('Unsafe value for "gap".');
+  if (trimmed !== '' && !allowed && !isSafeStyleValue(trimmed)) throw new MutationError(`Unsafe value for "${key}".`);
 
   const bucket = bucketFor(document, breakpointId);
   const values: Record<string, unknown> = { ...node.layout?.[bucket] };

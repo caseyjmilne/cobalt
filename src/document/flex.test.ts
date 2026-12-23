@@ -12,7 +12,7 @@ const withFlex = () => insertNode(structuredClone(minimal) as Document, { type: 
 
 describe('Flexbox', () => {
   it('is a container that starts as a row with a gap', () => {
-    expect(getElement('flex')).toMatchObject({ label: 'Flexbox', position: 15, allowedChildren: null, layout: { mode: 'flex', settings: ['direction', 'justify', 'align', 'gap'] } });
+    expect(getElement('flex')).toMatchObject({ label: 'Flexbox', position: 15, allowedChildren: null, layout: { mode: 'flex', settings: ['direction', 'justify', 'align', 'gap', 'columnGap', 'rowGap'] } });
     const document = withFlex();
     expect(document.nodes.n_flex0001.layout).toEqual({ base: { mode: 'flex', direction: 'row', gap: '16px' } });
     expect(validateDocument(document)).toEqual([]);
@@ -42,6 +42,15 @@ describe('Flexbox', () => {
     expect(css).toMatch(/justify-content: space-between;[\s\S]*@media \(max-width: 767px\) \{[\s\S]*justify-content: flex-start;/);
     expect(() => setLayout(document, 'n_flex0001', 'desktop', 'justify', 'space-between')).toThrow('not a flex justify value');
     expect(() => setLayout(document, 'n_flex0001', 'desktop', 'align', 'middle')).toThrow('not a flex align value');
+  });
+
+  it('has separate column and row gaps, which win over gap', () => {
+    let document = setLayout(withFlex(), 'n_flex0001', 'desktop', 'columnGap', '24px');
+    document = setLayout(document, 'n_flex0001', 'mobile', 'rowGap', '8px');
+    const css = generateCss(document);
+    expect(css).toContain('gap: 16px;\n  column-gap: 24px;');
+    expect(css).toMatch(/@media \(max-width: 767px\) \{[\s\S]*row-gap: 8px;/);
+    expect(() => setLayout(document, 'n_flex0001', 'desktop', 'rowGap', '1px; color: red')).toThrow('Unsafe value for "rowGap"');
   });
 
   it('refuses other settings, bad values and elements without a layout', () => {

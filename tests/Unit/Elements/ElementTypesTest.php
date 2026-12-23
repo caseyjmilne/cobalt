@@ -288,6 +288,10 @@ class ElementTypesTest extends TestCase {
 			$normalized['nodes']['n_hero01']['layout']
 		);
 		$this->assertStringContainsString( "flex-direction: column;", ( new CssCompiler() )->compile( $normalized ) );
+
+		// Separate column and row gaps, after gap so they win over it (as src/renderer/generateCss.ts).
+		$normalized['nodes']['n_hero01']['layout']['base'] += array( 'gap' => '16px', 'columnGap' => '24px', 'rowGap' => '8px' );
+		$this->assertStringContainsString( "gap: 16px;\n  column-gap: 24px;\n  row-gap: 8px;", ( new CssCompiler() )->compile( $normalized ) );
 	}
 
 	public function testBuiltInsAreFoundByFolderInPositionOrder(): void {
