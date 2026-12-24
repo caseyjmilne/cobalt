@@ -5,7 +5,7 @@ function edge(line: [number, number, number, number]): ReactNode {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
       <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" strokeWidth="1" strokeDasharray="2 2" opacity="0.45" />
-      <line x1={line[0]} y1={line[1]} x2={line[2]} y2={line[3]} strokeWidth="2" />
+      <line x1={line[0]} y1={line[1]} x2={line[2]} y2={line[3]} strokeWidth="1" />
     </svg>
   );
 }
