@@ -1339,6 +1339,11 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   gap: 3px;
 }
 
+.cobalt-pairs__label {
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
 /* The link toggle, an icon at the end of a field's label line. */
 #cobalt-root .cobalt-link {
   display: inline-flex;

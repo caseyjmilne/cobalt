@@ -168,9 +168,11 @@ function GapField({ nodeId }: { nodeId: NodeId }) {
     <Field label="Gap" setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} name="gap" onToggle={() => setLinked(!linked)} />}>
       <div className="cobalt-pairs">
         <div className="cobalt-pairs__item">
+          <span className="cobalt-pairs__label">Columns</span>
           <NumberUnitInput prefix="Columns" label="Column gap" value={column ?? gap ?? ''} units={units} muted={columnSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ columnGap: next }))} />
         </div>
         <div className="cobalt-pairs__item">
+          <span className="cobalt-pairs__label">Rows</span>
           <NumberUnitInput prefix="Rows" label="Row gap" value={row ?? gap ?? ''} units={units} muted={rowSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ rowGap: next }))} />
         </div>
       </div>
@@ -285,7 +287,7 @@ function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
     setInvalid(!useDocumentStore.getState().setStyle(nodeId, breakpointId, def.key, next === '' ? null : next));
   };
   return (
-    <Field label={def.label} htmlFor={id} setHere={setHere} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid} hideLabel={Boolean(def.prefix)}>
+    <Field label={def.label} htmlFor={id} setHere={setHere} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid}>
       <Control id={id} label={def.label} value={value ?? ''} commit={commit} muted={inheritedFrom !== undefined} placeholder={def.placeholder} def={def} />
       <Presets def={def} value={value ?? ''} commit={commit} />
     </Field>
@@ -350,6 +352,7 @@ function SidesField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
       <div className="cobalt-pairs">
         {sides.map((side, index) => (
           <div key={side} className="cobalt-pairs__item">
+            <span className="cobalt-pairs__label">{SIDE_LABELS[index]}</span>
             <NumberUnitInput
               prefix={SIDE_LABELS[index]}
               label={`${def.label} ${SIDE_LABELS[index].toLowerCase()}`}
