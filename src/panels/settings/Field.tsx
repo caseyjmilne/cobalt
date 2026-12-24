@@ -15,13 +15,15 @@ interface FieldProps {
   inline?: boolean;
   /** A small button on the label's line, at its end (e.g. link sides). */
   action?: ReactNode;
+  /** The label is inside the control (a prefix): kept for screen readers, not shown above. */
+  hideLabel?: boolean;
   children: ReactNode;
 }
 
-export default function Field({ label, htmlFor, setHere, inheritedFrom, overrides, invalid, inline, action, children }: FieldProps) {
+export default function Field({ label, htmlFor, setHere, inheritedFrom, overrides, invalid, inline, action, hideLabel, children }: FieldProps) {
   return (
     <div className={`cobalt-field${invalid ? ' cobalt-field--invalid' : ''}${setHere ? ' cobalt-field--set' : ''}${inheritedFrom ? ' cobalt-field--inherited' : ''}${inline ? ' cobalt-field--inline' : ''}`}>
-      <div className="cobalt-field__head">
+      <div className={`cobalt-field__head${hideLabel ? ' cobalt-field__head--hidden' : ''}`}>
         <label className="cobalt-field__label" htmlFor={htmlFor}>
           {setHere && <span className="cobalt-field__dot" title="Set at this breakpoint" />}
           {label}

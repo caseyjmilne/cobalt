@@ -167,14 +167,12 @@ function GapField({ nodeId }: { nodeId: NodeId }) {
   return (
     <Field label="Gap" setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} name="gap" onToggle={() => setLinked(!linked)} />}>
       <div className="cobalt-pairs">
-        <label className="cobalt-pairs__item">
-          <span className="cobalt-pairs__label">Columns</span>
-          <NumberUnitInput label="Column gap" value={column ?? gap ?? ''} units={units} muted={columnSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ columnGap: next }))} />
-        </label>
-        <label className="cobalt-pairs__item">
-          <span className="cobalt-pairs__label">Rows</span>
-          <NumberUnitInput label="Row gap" value={row ?? gap ?? ''} units={units} muted={rowSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ rowGap: next }))} />
-        </label>
+        <div className="cobalt-pairs__item">
+          <NumberUnitInput prefix="Columns" label="Column gap" value={column ?? gap ?? ''} units={units} muted={columnSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ columnGap: next }))} />
+        </div>
+        <div className="cobalt-pairs__item">
+          <NumberUnitInput prefix="Rows" label="Row gap" value={row ?? gap ?? ''} units={units} muted={rowSource !== breakpointId && gapSource !== breakpointId} commit={(next) => (linked ? both(next) : write({ rowGap: next }))} />
+        </div>
       </div>
     </Field>
   );
@@ -287,7 +285,7 @@ function StyleField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
     setInvalid(!useDocumentStore.getState().setStyle(nodeId, breakpointId, def.key, next === '' ? null : next));
   };
   return (
-    <Field label={def.label} htmlFor={id} setHere={setHere} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid}>
+    <Field label={def.label} htmlFor={id} setHere={setHere} inheritedFrom={inheritedFrom} overrides={overrides} invalid={invalid} hideLabel={Boolean(def.prefix)}>
       <Control id={id} label={def.label} value={value ?? ''} commit={commit} muted={inheritedFrom !== undefined} placeholder={def.placeholder} def={def} />
       <Presets def={def} value={value ?? ''} commit={commit} />
     </Field>
@@ -351,16 +349,16 @@ function SidesField({ nodeId, def }: { nodeId: NodeId; def: ControlDef }) {
     <Field label={def.label} setHere={setHere} inheritedFrom={inheritedFrom} invalid={invalid} action={<LinkButton linked={linked} name={def.label.toLowerCase()} onToggle={() => setLinked(!linked)} />}>
       <div className="cobalt-pairs">
         {sides.map((side, index) => (
-          <label key={side} className="cobalt-pairs__item">
-            <span className="cobalt-pairs__label">{SIDE_LABELS[index]}</span>
+          <div key={side} className="cobalt-pairs__item">
             <NumberUnitInput
+              prefix={SIDE_LABELS[index]}
               label={`${def.label} ${SIDE_LABELS[index].toLowerCase()}`}
               value={values[index]}
               units={def.units ?? ['px']}
               muted={!resolved[index].setHere && !shorthand.setHere}
               commit={(next) => write(linked ? sides : [side], next)}
             />
-          </label>
+          </div>
         ))}
       </div>
     </Field>

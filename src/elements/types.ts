@@ -84,6 +84,8 @@ export interface ControlDef {
   when?: ControlCondition;
   /** Takes half the row: two such controls in a row sit side by side. */
   half?: boolean;
+  /** Shown inside the input, before the value, in place of a label above (e.g. an offset's side: Top). */
+  prefix?: string;
 }
 
 /** Whether a control can be set at a breakpoint other than the base one. */

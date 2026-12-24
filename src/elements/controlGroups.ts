@@ -27,7 +27,7 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
     },
     // Offsets only apply to a positioned element: shown once Position is set to anything but Default.
     ...(['top', 'right', 'bottom', 'left'] as const).map(
-      (key): ControlDef => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1), control: 'number+unit', units: SIZE_UNITS, half: true, when: { prop: 'position', is: POSITIONED } }),
+      (key): ControlDef => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1), prefix: key.charAt(0).toUpperCase() + key.slice(1), control: 'number+unit', units: SIZE_UNITS, half: true, when: { prop: 'position', is: POSITIONED } }),
     ),
     { key: 'zIndex', label: 'Z-index', control: 'text', placeholder: 'auto' },
     // scroll-margin-top: where the page stops when a #link scrolls to the element, e.g. below a sticky header.

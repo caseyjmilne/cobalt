@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ControlOption } from '../../elements/types';
 import Select from './Select';
+import { INPUT_ICONS } from './sideIcons';
 import { useDraft } from './useDraft';
 
 /** Props every input shares. `commit('')` means "remove the value". */
@@ -71,7 +72,7 @@ export function parseNumberUnit(value: string): { number: string; unit: string |
  * A number with its unit shown inside the input, at the end; clicking the unit lists the others. A
  * bare number gets the shown unit; other CSS (auto, var()) is kept as typed.
  */
-export function NumberUnitInput({ value, commit, muted, id, label, units }: InputProps & { units: string[] }) {
+export function NumberUnitInput({ value, commit, muted, id, label, units, prefix }: InputProps & { units: string[]; /** Prepended inside the input: the name of what it sets (Top, Columns…), shown as its icon, with the name as tooltip. */ prefix?: string }) {
   const parsed = parseNumberUnit(value);
   // A unit picked while there is no number yet: shown, and used for the number typed next.
   const [picked, setPicked] = useState<string | null>(null);
@@ -86,6 +87,11 @@ export function NumberUnitInput({ value, commit, muted, id, label, units }: Inpu
 
   return (
     <div className={`cobalt-number${mutedClass(muted)}`}>
+      {prefix && (
+        <label className="cobalt-number__prefix" htmlFor={id} title={prefix}>
+          {INPUT_ICONS[prefix] ?? prefix}
+        </label>
+      )}
       <input
         id={id}
         aria-label={label}

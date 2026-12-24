@@ -49,7 +49,7 @@ export function getControl(type: string): ComponentType<ControlProps> | undefine
 registerControl('text', ({ id, label, value, commit, muted, placeholder }) => <TextInput id={id} label={label} value={value} commit={commit} muted={muted} placeholder={placeholder} />);
 registerControl('select', ({ id, label, value, commit, muted, def }) => <SelectInput id={id} label={label} value={value} commit={commit} muted={muted} options={def.options ?? []} />);
 registerControl('segmented', ({ id, label, value, commit, muted, def }) => <SegmentedInput id={id} label={label} value={value} commit={commit} muted={muted} options={def.options ?? []} />);
-registerControl('number+unit', ({ id, label, value, commit, muted, def }) => <NumberUnitInput id={id} label={label} value={value} commit={commit} muted={muted} units={def.units ?? ['px']} />);
+registerControl('number+unit', ({ id, label, value, commit, muted, def }) => <NumberUnitInput id={id} label={label} value={value} commit={commit} muted={muted} units={def.units ?? ['px']} prefix={def.prefix} />);
 registerControl('color', ({ id, label, value, commit, muted }) => <ColorInput id={id} label={label} value={value} commit={commit} muted={muted} />);
 registerControl('code', ({ id, label, value, commit, muted, placeholder }) => <CodeInput id={id} label={label} value={value} commit={commit} muted={muted} placeholder={placeholder} />);
 registerControl('font', ({ id, label, value, commit, muted }) => <FontFamilyInput id={id} label={label} value={value} commit={commit} muted={muted} />);

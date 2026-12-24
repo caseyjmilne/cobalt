@@ -1130,6 +1130,32 @@ ul.cobalt-select__list .cobalt-select__option--selected {
   border-color: #3b82f6;
 }
 
+/* Prepended inside the input, before the number: the icon of the side (Top) or what it sets (Columns). */
+#cobalt-root .cobalt-number__prefix {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0 0 8px;
+  color: #71717a;
+  font-size: 11px;
+  cursor: text;
+  user-select: none;
+}
+
+#cobalt-root .cobalt-number__prefix + .cobalt-number__input {
+  padding-left: 6px;
+}
+
+/* The label is the input's prefix: kept for screen readers only. */
+.cobalt-field__head--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 #cobalt-root .cobalt-number .cobalt-number__input,
 #cobalt-root .cobalt-field--set .cobalt-number .cobalt-number__input {
   flex: 1;
@@ -1311,11 +1337,6 @@ ul.cobalt-select__list .cobalt-select__option--selected {
 .cobalt-pairs__item {
   display: grid;
   gap: 3px;
-}
-
-.cobalt-pairs__label {
-  color: #a1a1aa;
-  font-size: 11px;
 }
 
 /* The link toggle, an icon at the end of a field's label line. */
