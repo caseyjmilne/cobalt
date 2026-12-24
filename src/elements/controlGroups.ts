@@ -94,7 +94,7 @@ export const FEATURE_CONTROLS: Record<StyleFeatureId, ControlDef[]> = {
   ],
   size: [
     // Two to a row: width and height, min, max; then overflow; aspect ratio and object fit; object position.
-    { key: 'width', label: 'Width', control: 'number+unit', units: SIZE_UNITS, half: true, presets: [{ value: 'auto', label: 'Auto' }, { value: '100%', label: 'Full' }, { value: 'fit-content', label: 'Fit' }] },
+    { key: 'width', label: 'Width', control: 'number+unit', units: SIZE_UNITS, half: true },
     { key: 'height', label: 'Height', control: 'number+unit', units: SIZE_UNITS, half: true },
     { key: 'minWidth', label: 'Min width', control: 'number+unit', units: SIZE_UNITS, half: true },
     { key: 'minHeight', label: 'Min height', control: 'number+unit', units: SIZE_UNITS, half: true },
