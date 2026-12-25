@@ -70,7 +70,17 @@ const arrow = (deg: number) => (
 // Text for now: each option can take an `icon` later, as Direction's do.
 const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
   justify: [
-    { value: 'start', label: 'Start' },
+    {
+      value: 'start',
+      label: 'Start',
+      icon: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <line x1="8" y1="21" x2="8" y2="3" />
+          <line x1="12" y1="17" x2="12" y2="7" />
+          <line x1="16" y1="17" x2="16" y2="7" />
+        </svg>
+      ),
+    },
     { value: 'center', label: 'Center' },
     { value: 'end', label: 'End' },
     { value: 'between', label: 'Between', title: 'Space between' },
