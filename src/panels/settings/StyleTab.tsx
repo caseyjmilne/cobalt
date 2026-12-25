@@ -116,7 +116,18 @@ const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
         </svg>
       ),
     },
-    { value: 'around', label: 'Around', title: 'Space around' },
+    {
+      value: 'around',
+      label: 'Around',
+      title: 'Space around',
+      icon: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <line x1="18" y1="21" x2="18" y2="3" />
+          <line x1="6" y1="21" x2="6" y2="3" />
+          <rect x="9" y="7" width="6" height="10" fill="currentColor" stroke="none" />
+        </svg>
+      ),
+    },
     { value: 'evenly', label: 'Evenly', title: 'Space evenly' },
   ],
   wrap: [
