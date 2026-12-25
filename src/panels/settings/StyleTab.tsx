@@ -111,8 +111,8 @@ const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <line x1="18" y1="21" x2="18" y2="3" />
           <line x1="6" y1="21" x2="6" y2="3" />
-          <line x1="10" y1="17" x2="10" y2="7" />
-          <line x1="14" y1="17" x2="14" y2="7" />
+          <line x1="9" y1="17" x2="9" y2="7" />
+          <line x1="15" y1="17" x2="15" y2="7" />
         </svg>
       ),
     },
