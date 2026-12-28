@@ -148,7 +148,17 @@ const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
     { value: 'wrap-reverse', label: 'Reverse', title: 'Wrap onto more lines, in reverse' },
   ],
   align: [
-    { value: 'start', label: 'Start' },
+    {
+      value: 'start',
+      label: 'Start',
+      icon: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <line x1="3" y1="7" x2="21" y2="7" />
+          <line x1="15" y1="8" x2="15" y2="18" />
+          <line x1="9" y1="8" x2="9" y2="16" />
+        </svg>
+      ),
+    },
     { value: 'center', label: 'Center' },
     { value: 'end', label: 'End' },
     { value: 'stretch', label: 'Stretch' },
