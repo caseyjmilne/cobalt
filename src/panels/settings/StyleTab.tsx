@@ -154,8 +154,28 @@ const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
         </svg>
       ),
     },
-    { value: 'wrap', label: 'Wrap', title: 'Wrap onto more lines' },
-    { value: 'wrap-reverse', label: 'Reverse', title: 'Wrap onto more lines, in reverse' },
+    {
+      value: 'wrap',
+      label: 'Wrap',
+      title: 'Wrap onto more lines',
+      icon: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 4v7a4 4 0 0 1-4 4H4" />
+          <path d="m9 10-5 5 5 5" />
+        </svg>
+      ),
+    },
+    {
+      value: 'wrap-reverse',
+      label: 'Reverse',
+      title: 'Wrap onto more lines, in reverse',
+      icon: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m15 10 5 5-5 5" />
+          <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+        </svg>
+      ),
+    },
   ],
   align: [
     {
