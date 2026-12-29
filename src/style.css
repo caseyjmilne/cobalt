@@ -691,6 +691,13 @@ body.cobalt-editor {
   font-size: 11px;
 }
 
+/* On the label's line, icon options are all one size, side by side (Direction, Align items). */
+.cobalt-field--inline .cobalt-segmented .cobalt-segmented__option:has(> svg) {
+  flex: none;
+  width: 30px;
+  padding: 4px 0;
+}
+
 /* An icon-only option: the icon centred, square-ish. */
 .cobalt-segmented__option:has(> svg) {
   display: inline-flex;

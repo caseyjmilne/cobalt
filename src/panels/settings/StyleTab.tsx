@@ -227,7 +227,7 @@ function LayoutField({ nodeId, setting, label }: { nodeId: NodeId; setting: Layo
   const commit = (next: string) => setInvalid(!useDocumentStore.getState().setLayout(nodeId, breakpointId, setting, next === '' ? null : next));
 
   return (
-    <Field label={label} htmlFor={id} setHere={setHere} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid} inline={setting === 'direction'}>
+    <Field label={label} htmlFor={id} setHere={setHere} inheritedFrom={!setHere && source ? sourceLabel : undefined} invalid={invalid} inline={setting === 'direction' || setting === 'align'}>
       {setting === 'direction' ? (
         <SegmentedInput id={id} label={label} value={value ?? 'row'} commit={commit} muted={!setHere} options={DIRECTIONS} />
       ) : LAYOUT_OPTIONS[setting] ? (
