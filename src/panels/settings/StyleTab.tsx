@@ -143,7 +143,17 @@ const LAYOUT_OPTIONS: Partial<Record<LayoutSetting, ControlOption[]>> = {
     },
   ],
   wrap: [
-    { value: 'nowrap', label: 'No wrap', title: 'Keep the items on one line' },
+    {
+      value: 'nowrap',
+      label: 'No wrap',
+      title: 'Keep the items on one line',
+      icon: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m18 8 4 4-4 4" />
+          <path d="M2 12h20" />
+        </svg>
+      ),
+    },
     { value: 'wrap', label: 'Wrap', title: 'Wrap onto more lines' },
     { value: 'wrap-reverse', label: 'Reverse', title: 'Wrap onto more lines, in reverse' },
   ],
