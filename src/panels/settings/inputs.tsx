@@ -40,7 +40,7 @@ export function SelectInput({ value, commit, muted, id, label, options }: InputP
 
 export function SegmentedInput({ value, commit, muted, label, options }: InputProps & { options: ControlOption[] }) {
   return (
-    <div className={`cobalt-segmented${mutedClass(muted)}`} role="radiogroup" aria-label={label}>
+    <div className={`cobalt-segmented${options.every((option) => option.icon) ? ' cobalt-segmented--icons' : ''}${mutedClass(muted)}`} role="radiogroup" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}

@@ -691,8 +691,15 @@ body.cobalt-editor {
   font-size: 11px;
 }
 
-/* On the label's line, icon options are all one size, side by side (Direction, Align items). */
-.cobalt-field--inline .cobalt-segmented .cobalt-segmented__option:has(> svg) {
+/* A row of icons on its own line (Justify content): one size each, aligned right, not stretched. */
+.cobalt-field:not(.cobalt-field--inline) > .cobalt-segmented.cobalt-segmented--icons {
+  width: max-content;
+  margin-left: auto;
+}
+
+/* Icon options are all one size, side by side (Direction, Align items, Justify content, Wrap). */
+.cobalt-field--inline .cobalt-segmented .cobalt-segmented__option:has(> svg),
+.cobalt-field > .cobalt-segmented.cobalt-segmented--icons .cobalt-segmented__option {
   flex: none;
   width: 30px;
   padding: 4px 0;
